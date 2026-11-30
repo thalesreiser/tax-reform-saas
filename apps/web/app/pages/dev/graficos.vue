@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Dev-only showcase of the financial dashboard components (PNL-03.1) with fictional data, for the PR
 // preview. Not linked from the navigation and not indexed; the real page is PNL-03.2.
-import type { ColunaTabela } from "~/components/painel/Tabela.vue"
+import type { ColunaTabela } from "~/components/painel/PainelTabela.vue"
 
 useHead({ title: "Componentes do painel" })
 useSeoMeta({ robots: "noindex, nofollow" })

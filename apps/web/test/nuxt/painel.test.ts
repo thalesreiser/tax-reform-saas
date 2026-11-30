@@ -1,9 +1,9 @@
 // Financial dashboard components (PNL-03.1) in the Nuxt runtime, with fictional data.
 import { mountSuspended } from "@nuxt/test-utils/runtime"
 import { describe, expect, it } from "vitest"
-import PainelGrafico from "../../app/components/painel/Grafico.vue"
+import PainelGrafico from "../../app/components/painel/PainelGrafico.vue"
 import PainelKpiCard from "../../app/components/painel/KpiCard.vue"
-import PainelTabela from "../../app/components/painel/Tabela.vue"
+import PainelTabela from "../../app/components/painel/PainelTabela.vue"
 
 describe("painel components", () => {
   it("shows a KPI with its change in ember when an expense grows", async () => {
