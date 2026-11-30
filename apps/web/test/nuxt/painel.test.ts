@@ -17,7 +17,7 @@ describe("painel components", () => {
       },
     })
     expect(card.classes()).toContain("surface-glass")
-    expect(card.text().replace(/s/g, " ")).toContain("R$ 110,00")
+    expect(card.text().replace(/\s/g, " ")).toContain("R$ 110,00")
     expect(card.find(".pill-increase").text()).toContain("+10%")
     expect(card.text()).toContain("Aumento de 10% em relação ao período anterior")
   })
