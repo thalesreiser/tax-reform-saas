@@ -43,7 +43,7 @@ export const CORES_SERIE: Record<string, string> = {
   Previsto: "#1f6fd1", // azure-600
 }
 
-const TEXTO_SECUNDARIO = "#62628a"; // dusk-500
+const TEXTO_SECUNDARIO = "#62628a" // dusk-500
 const LINHA = "rgba(98,98,138,.18)"
 
 /** Iris fill from 18% to transparent, under the realised cash line only. */
