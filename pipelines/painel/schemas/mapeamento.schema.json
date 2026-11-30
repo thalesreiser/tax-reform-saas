@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "tipo": { "type": "string", "enum": ["csv", "xlsx"] },
+        "mapeamento_colunas": {
+          "type": "object",
+          "properties": {
+            "id_lancamento": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "dt_competencia": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "dt_vencimento": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "dt_pagamento": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "vl_lancamento": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "tp_lancamento": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "nm_categoria": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "nm_conta": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "nm_contraparte": { "type": "string", "minLength": 1, "maxLength": 200 }
+          },
+          "required": ["dt_vencimento", "vl_lancamento", "tp_lancamento", "nm_categoria"],
+          "additionalProperties": false
+        },
+        "separador": { "type": "string", "minLength": 1, "maxLength": 1 },
+        "aba": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "encoding": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "formato_numero": { "default": "br", "type": "string", "enum": ["br", "us"] },
+        "formato_data": {
+          "default": "dd/mm/aaaa",
+          "type": "string",
+          "enum": ["dd/mm/aaaa", "aaaa-mm-dd", "mm/dd/aaaa"]
+        },
+        "regime": { "default": "caixa", "type": "string", "enum": ["caixa", "competencia"] },
+        "kpis_ativos": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "receita",
+              "despesa",
+              "resultado",
+              "fluxo_caixa_realizado",
+              "fluxo_caixa_previsto",
+              "contas_pagar_vencidas",
+              "contas_receber_vencidas",
+              "top_categorias",
+              "comparativo_mes_anterior",
+              "comparativo_ano_anterior"
+            ]
+          }
+        }
+      },
+      "required": ["tipo", "mapeamento_colunas", "kpis_ativos"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "tipo": { "type": "string", "const": "contaazul" },
+        "formato_numero": { "default": "br", "type": "string", "enum": ["br", "us"] },
+        "formato_data": {
+          "default": "dd/mm/aaaa",
+          "type": "string",
+          "enum": ["dd/mm/aaaa", "aaaa-mm-dd", "mm/dd/aaaa"]
+        },
+        "regime": { "default": "caixa", "type": "string", "enum": ["caixa", "competencia"] },
+        "kpis_ativos": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "receita",
+              "despesa",
+              "resultado",
+              "fluxo_caixa_realizado",
+              "fluxo_caixa_previsto",
+              "contas_pagar_vencidas",
+              "contas_receber_vencidas",
+              "top_categorias",
+              "comparativo_mes_anterior",
+              "comparativo_ano_anterior"
+            ]
+          }
+        }
+      },
+      "required": ["tipo", "kpis_ativos"],
+      "additionalProperties": false
+    }
+  ]
+}
