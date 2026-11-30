@@ -25,7 +25,7 @@ select
     dt_pagamento is null and dt_vencimento < {{ dt_referencia() }}     as fl_vencido,
     case
         when dt_pagamento is null and dt_vencimento < {{ dt_referencia() }}
-            then cast({{ dt_referencia() }} - dt_vencimento as integer)
+            then cast({{ dbt.datediff('dt_vencimento', dt_referencia(), 'day') }} as integer)
         else 0
     end                                                                as nr_dias_atraso
 from {{ ref('stg_financeiro__lancamentos') }}
