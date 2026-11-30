@@ -90,10 +90,61 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:integration
 
+  # Financial dashboard pipeline (PNL): ruff, pytest and `dbt build` on the fictional demo with
+  # DuckDB. On pull requests the heavy steps run only when pipelines/painel/ (or this file) changed,
+  # so the job always reports a result to ci-ok instead of being skipped.
+  painel-pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: pipelines/painel
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Detect changes under pipelines/painel/
+        id: changes
+        working-directory: .
+        run: |
+          if [ "${{ github.event_name }}" != pull_request ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "${{ github.event.pull_request.base.sha }}" HEAD \
+            | grep -qE '^(pipelines/painel/|\.github/workflows/ci\.yml$)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No changes under pipelines/painel/, skipping the pipeline checks."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.changes.outputs.run == 'true'
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version-file: pipelines/painel/.python-version
+          enable-cache: true
+          cache-dependency-glob: pipelines/painel/uv.lock
+      - if: steps.changes.outputs.run == 'true'
+        run: uv sync --locked
+      - if: steps.changes.outputs.run == 'true'
+        run: uv run ruff check .
+      - if: steps.changes.outputs.run == 'true'
+        run: uv run ruff format --check .
+      - if: steps.changes.outputs.run == 'true'
+        run: uv run pytest
+      - if: steps.changes.outputs.run == 'true'
+        name: dbt build on the fictional demo (DuckDB)
+        env:
+          PAINEL_DUCKDB: ${{ github.workspace }}/pipelines/painel/dados/demo-bpo.duckdb
+        run: |
+          uv run dbt parse --project-dir dbt --profiles-dir dbt
+          uv run python -m pipeline.gerador_demo --saida dados/
+          uv run python -m pipeline.ingest --cliente clientes/demo-bpo.json --dados .
+          uv run dbt build --project-dir dbt --profiles-dir dbt \
+            --select tag:financeiro tag:comum --vars '{dt_referencia: 2026-11-20}'
+
   # Single required check for branch protection: new jobs only need to be listed here.
   ci-ok:
     if: always()
-    needs: [quality, build, integration]
+    needs: [quality, build, integration, painel-pipeline]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

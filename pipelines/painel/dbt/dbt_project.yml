@@ -1,0 +1,36 @@
+name: painel
+version: '0.1.0'
+config-version: 2
+profile: painel
+
+model-paths: ['models']
+test-paths: ['tests']
+macro-paths: ['macros']
+seed-paths: ['seeds']
+
+vars:
+  # Reference date for open/overdue entries (YYYY-MM-DD); null means current_date.
+  dt_referencia: null
+  # RN-01 basis for the result (Q-02): caixa (dt_pagamento) or competencia (dt_competencia).
+  regime: caixa
+
+models:
+  painel:
+    staging:
+      +materialized: view
+      financeiro:
+        +tags: ['financeiro']
+    intermediate:
+      +materialized: view
+      financeiro:
+        +tags: ['financeiro']
+    marts:
+      +materialized: table
+      comum:
+        +tags: ['comum']
+      financeiro:
+        +tags: ['financeiro']
+
+seeds:
+  painel:
+    +tags: ['comum']

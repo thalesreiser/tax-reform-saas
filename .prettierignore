@@ -11,3 +11,5 @@ apps/api/drizzle/meta
 # Engine OpenAPI documents (compared byte for byte in CI) and the code generated from them.
 packages/engine-client/openapi
 packages/engine-client/src/generated
+# Python pipeline: ruff formats the code; dbt YAML and test fixtures keep their upstream style.
+pipelines/

@@ -1,0 +1,34 @@
+version: 2
+
+models:
+  - name: stg_financeiro__lancamentos
+    description: Standardized entries. Grain one row per entry (`id_lancamento`).
+    columns:
+      - name: id_lancamento
+        description: Source id, or a row hash when the client has none.
+        data_tests: [not_null, unique]
+      - name: dt_competencia
+        description: Accrual date; null when not mapped.
+      - name: dt_vencimento
+        description: Due date.
+        data_tests: [not_null]
+      - name: dt_pagamento
+        description: Payment date; null means the entry is open.
+      - name: vl_lancamento
+        description: Absolute amount in BRL; the sign comes from `tp_lancamento`.
+        data_tests: [not_null]
+      - name: tp_lancamento
+        description: '`RECEITA` or `DESPESA`.'
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['RECEITA', 'DESPESA']
+      - name: nm_categoria
+        description: Category name.
+        data_tests: [not_null]
+      - name: nm_conta
+        description: Bank account; `Não informada` when not mapped or empty.
+        data_tests: [not_null]
+      - name: nm_contraparte
+        description: Customer or supplier.
