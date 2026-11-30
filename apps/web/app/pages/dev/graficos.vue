@@ -49,13 +49,7 @@ const linhas = [
         formato="moeda"
         melhor-quando="menor"
       />
-      <PainelKpiCard
-        rotulo="Resultado"
-        :valor="56700"
-        :anterior="19800"
-        formato="moeda"
-        destaque
-      />
+      <PainelKpiCard rotulo="Resultado" :valor="56700" :anterior="19800" formato="moeda" destaque />
       <PainelKpiCard rotulo="Saldo em caixa" :valor="1234567.89" formato="moeda" nota="em 08/06" />
     </div>
     <PainelGraficoBarras
