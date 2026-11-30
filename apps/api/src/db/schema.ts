@@ -1,8 +1,11 @@
 import { sql } from "drizzle-orm"
 import {
+  type AnyPgColumn,
+  boolean,
   char,
   check,
   customType,
+  date,
   index,
   integer,
   jsonb,
@@ -256,6 +259,201 @@ export const clientCreditablePurchases = pgTable(
     ),
   ],
 )
+
+/*
+ * Financial dashboard (PNL-01.2, ADR 010). Office members read through `trs_app`; the marts are
+ * written only by the refresh job through `trs_job` (0010_dashboard_rls.sql), under the same office
+ * policy. Mart columns mirror the dbt marts of `painel-clientes` (dbt/models/marts/financeiro).
+ */
+export const DASHBOARD_UPLOAD_STATUSES = ["pending", "processed", "failed", "expired"] as const
+export const DASHBOARD_RUN_STATUSES = ["queued", "running", "succeeded", "failed"] as const
+export const DASHBOARD_RUN_SOURCES = ["upload", "conta_azul"] as const
+export const ENTRY_TYPES = ["RECEITA", "DESPESA"] as const
+
+/** Column mapping of a client's spreadsheet; its shape is validated by the API (PNL-02.1). */
+export const dashboardClientMappings = pgTable("dashboard_client_mappings", {
+  clientId: uuid("client_id")
+    .primaryKey()
+    .references(() => clients.id, { onDelete: "cascade" }),
+  officeId: uuid("office_id")
+    .notNull()
+    .references(() => offices.id),
+  config: jsonb("config").$type<Record<string, unknown>>().notNull(),
+  version: integer("version").notNull().default(1),
+  updatedBy: uuid("updated_by"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+})
+
+/** Metadata of an uploaded file; the file itself is in private storage (PNL-02.2). */
+export const dashboardUploads = pgTable(
+  "dashboard_uploads",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    officeId: uuid("office_id")
+      .notNull()
+      .references(() => offices.id),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => clients.id, { onDelete: "cascade" }),
+    storagePath: text("storage_path").notNull(),
+    originalFilename: text("original_filename").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    status: text("status").notNull().default("pending"),
+    uploadedBy: uuid("uploaded_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** The file is deleted from storage after this instant (90 days, PNL-02.2). */
+    retainUntil: timestamp("retain_until", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    index("dashboard_uploads_client_id_idx").on(t.clientId),
+    check(
+      "dashboard_uploads_status_check",
+      sql`${t.status} in (${inList(DASHBOARD_UPLOAD_STATUSES)})`,
+    ),
+  ],
+)
+
+/** One refresh of a client's marts: ingest, `dbt build`, load (PNL-02.3). */
+export const dashboardRefreshRuns = pgTable(
+  "dashboard_refresh_runs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    officeId: uuid("office_id")
+      .notNull()
+      .references(() => offices.id),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => clients.id, { onDelete: "cascade" }),
+    source: text("source").notNull(),
+    uploadId: uuid("upload_id").references(() => dashboardUploads.id, { onDelete: "set null" }),
+    status: text("status").notNull().default("queued"),
+    /** `dt_referencia` and `regime` (`caixa` or `competencia`) of the dbt run. */
+    referenceDate: date("reference_date"),
+    regime: text("regime"),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    /** NULL until dbt ran; false keeps the previous load. */
+    dbtTestsPassed: boolean("dbt_tests_passed"),
+    /** Counts of passed, failed and skipped tests; never client data. */
+    dbtTestSummary: jsonb("dbt_test_summary").$type<Record<string, number>>(),
+    error: text("error"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("dashboard_refresh_runs_client_id_created_at_idx").on(t.clientId, t.createdAt.desc()),
+    check(
+      "dashboard_refresh_runs_source_check",
+      sql`${t.source} in (${inList(DASHBOARD_RUN_SOURCES)})`,
+    ),
+    check(
+      "dashboard_refresh_runs_status_check",
+      sql`${t.status} in (${inList(DASHBOARD_RUN_STATUSES)})`,
+    ),
+    check("dashboard_refresh_runs_regime_check", sql`${t.regime} in ('caixa', 'competencia')`),
+  ],
+)
+
+/** Office, client and the run that loaded the row: the columns every mart starts with. */
+const martKeys = () => ({
+  id: uuid("id").primaryKey().defaultRandom(),
+  officeId: uuid("office_id")
+    .notNull()
+    .references(() => offices.id),
+  clientId: uuid("client_id")
+    .notNull()
+    .references(() => clients.id, { onDelete: "cascade" }),
+  refreshRunId: uuid("refresh_run_id")
+    .notNull()
+    .references(() => dashboardRefreshRuns.id),
+})
+
+const entryTypeCheck = (name: string, column: AnyPgColumn) =>
+  check(name, sql`${column} in (${inList(ENTRY_TYPES)})`)
+
+/** `fct_resultado_mensal`: one row per client and month. */
+export const dashboardMonthlyResults = pgTable(
+  "dashboard_monthly_results",
+  {
+    ...martKeys(),
+    dtInicioMes: date("dt_inicio_mes").notNull(),
+    vlReceita: amount("vl_receita").notNull(),
+    vlDespesa: amount("vl_despesa").notNull(),
+    vlResultado: amount("vl_resultado").notNull(),
+  },
+  (t) => [unique("dashboard_monthly_results_month_key").on(t.clientId, t.dtInicioMes)],
+)
+
+/** `fct_fluxo_caixa_diario`: one row per client and day with movement. */
+export const dashboardDailyCashFlow = pgTable(
+  "dashboard_daily_cash_flow",
+  {
+    ...martKeys(),
+    dtData: date("dt_data").notNull(),
+    vlEntradaRealizada: amount("vl_entrada_realizada").notNull(),
+    vlSaidaRealizada: amount("vl_saida_realizada").notNull(),
+    vlSaldoRealizado: amount("vl_saldo_realizado").notNull(),
+    vlEntradaPrevista: amount("vl_entrada_prevista").notNull(),
+    vlSaidaPrevista: amount("vl_saida_prevista").notNull(),
+    vlSaldoPrevisto: amount("vl_saldo_previsto").notNull(),
+  },
+  (t) => [unique("dashboard_daily_cash_flow_day_key").on(t.clientId, t.dtData)],
+)
+
+/** `fct_lancamento_vencido`, with the category and account names taken from the dims. */
+export const dashboardOverdueEntries = pgTable(
+  "dashboard_overdue_entries",
+  {
+    ...martKeys(),
+    idLancamento: text("id_lancamento").notNull(),
+    tpLancamento: text("tp_lancamento").notNull(),
+    nmCategoria: text("nm_categoria"),
+    nmConta: text("nm_conta"),
+    nmContraparte: text("nm_contraparte"),
+    dtVencimento: date("dt_vencimento").notNull(),
+    vlLancamento: amount("vl_lancamento").notNull(),
+    nrDiasAtraso: integer("nr_dias_atraso").notNull(),
+  },
+  (t) => [
+    unique("dashboard_overdue_entries_entry_key").on(t.clientId, t.idLancamento),
+    entryTypeCheck("dashboard_overdue_entries_type_check", t.tpLancamento),
+  ],
+)
+
+/** Category totals per month and type (`top_categorias` of the export), ranked largest first. */
+export const dashboardCategoryTotals = pgTable(
+  "dashboard_category_totals",
+  {
+    ...martKeys(),
+    dtInicioMes: date("dt_inicio_mes").notNull(),
+    tpLancamento: text("tp_lancamento").notNull(),
+    nmCategoria: text("nm_categoria").notNull(),
+    vlTotal: amount("vl_total").notNull(),
+    nrPosicao: integer("nr_posicao").notNull(),
+  },
+  (t) => [
+    unique("dashboard_category_totals_key").on(
+      t.clientId,
+      t.dtInicioMes,
+      t.tpLancamento,
+      t.nmCategoria,
+    ),
+    entryTypeCheck("dashboard_category_totals_type_check", t.tpLancamento),
+  ],
+)
+
+/**
+ * Conta Azul connection of an office (ADR 011). The encrypted token columns are not here yet: the
+ * repository has no column-encryption approach to follow (open question of PNL-01.2).
+ */
+export const contaAzulConnections = pgTable("conta_azul_connections", {
+  officeId: uuid("office_id")
+    .primaryKey()
+    .references(() => offices.id),
+  status: text("status").notNull().default("pending"),
+  connectedBy: uuid("connected_by"),
+  connectedAt: timestamp("connected_at", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+})
 
 /**
  * Audited actions (RF-18). Adding one: append it here (`db:generate` writes `ALTER TYPE ... ADD
