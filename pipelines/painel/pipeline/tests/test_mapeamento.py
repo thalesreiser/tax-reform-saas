@@ -37,7 +37,7 @@ def test_defaults() -> None:
 
 
 def test_models_match_schema_fields() -> None:
-    arquivo, contaazul = (v for v in _SCHEMA["anyOf"])
+    arquivo, contaazul = (v for v in _SCHEMA["oneOf"])
     assert set(MapeamentoArquivo.model_fields) == set(arquivo["properties"])
     assert set(MapeamentoContaAzul.model_fields) == set(contaazul["properties"])
     colunas = arquivo["properties"]["mapeamento_colunas"]

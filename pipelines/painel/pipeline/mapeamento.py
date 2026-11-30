@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError,
 
 SCHEMA_PATH = Path(__file__).resolve().parents[1] / "schemas" / "mapeamento.schema.json"
 _SCHEMA: dict[str, Any] = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
-_ARQUIVO, _CONTAAZUL = (v["properties"] for v in _SCHEMA["anyOf"])
+_ARQUIVO, _CONTAAZUL = (v["properties"] for v in _SCHEMA["oneOf"])
 _COLUNAS = _ARQUIVO["mapeamento_colunas"]
 
 KPIS: frozenset[str] = frozenset(_ARQUIVO["kpis_ativos"]["items"]["enum"])
