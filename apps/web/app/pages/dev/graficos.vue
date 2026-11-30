@@ -13,18 +13,15 @@ const mensal = [
   { nome: "Resultado", valores: [40800, 24600, 50700, 41800, 19800, 56700] },
 ]
 const dias = Array.from({ length: 14 }, (_, i) => `${String(i + 1).padStart(2, "0")}/06`)
+const mil = (v: number | null) => (v === null ? null : v * 1000)
 const fluxo = [
   {
     nome: "Realizado",
-    valores: [52, 55, 49, 61, 66, 63, 70, 74, null, null, null, null, null, null].map((v) =>
-      v === null ? null : v * 1000,
-    ),
+    valores: [52, 55, 49, 61, 66, 63, 70, 74, null, null, null, null, null, null].map(mil),
   },
   {
     nome: "Previsto",
-    valores: [null, null, null, null, null, null, null, 74, 71, 78, 83, 80, 88, 91].map((v) =>
-      v === null ? null : v * 1000,
-    ),
+    valores: [null, null, null, null, null, null, null, 74, 71, 78, 83, 80, 88, 91].map(mil),
   },
 ]
 const colunas: ColunaTabela[] = [
