@@ -29,10 +29,7 @@ export const dashboardMappingResponseSchema = z.object({
 type MappingResponse = z.output<typeof dashboardMappingResponseSchema>
 
 async function load(tx: OfficeTx, clientId: string, lock = false): Promise<MappingResponse> {
-  const [client] = await tx
-    .select({ id: clients.id })
-    .from(clients)
-    .where(eq(clients.id, clientId))
+  const [client] = await tx.select().from(clients).where(eq(clients.id, clientId))
   if (client === undefined) throw httpError(404, "Client not found.")
   const query = tx
     .select()
@@ -117,7 +114,9 @@ export const dashboardMappingRoutes: FastifyPluginAsyncZod<DashboardMappingRoute
           updatedAt: new Date(),
         }
         if (before.version === 0) {
-          await tx.insert(dashboardClientMappings).values({ ...values, clientId, officeId: office.id })
+          await tx
+            .insert(dashboardClientMappings)
+            .values({ ...values, clientId, officeId: office.id })
         } else {
           await tx
             .update(dashboardClientMappings)

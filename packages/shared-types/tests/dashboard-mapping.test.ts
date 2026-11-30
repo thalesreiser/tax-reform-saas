@@ -44,6 +44,7 @@ describe("dashboard mapping schema", () => {
   })
 
   const base = { tipo: "csv", kpis_ativos: ["receita"] }
+  const twice = ["receita", "receita"]
   const columns = {
     dt_vencimento: "Vencimento",
     vl_lancamento: "Valor",
@@ -56,7 +57,7 @@ describe("dashboard mapping schema", () => {
     ["an unknown source", { ...base, tipo: "pdf", mapeamento_colunas: columns }],
     ["a file source without columns", base],
     ["an unknown KPI", { ...base, mapeamento_colunas: columns, kpis_ativos: ["lucro"] }],
-    ["a repeated KPI", { ...base, mapeamento_colunas: columns, kpis_ativos: ["receita", "receita"] }],
+    ["a repeated KPI", { ...base, mapeamento_colunas: columns, kpis_ativos: twice }],
     ["no KPI", { ...base, mapeamento_colunas: columns, kpis_ativos: [] }],
     ["an unknown regime", { ...base, mapeamento_colunas: columns, regime: "misto" }],
     ["an unknown date format", { ...base, mapeamento_colunas: columns, formato_data: "dd.mm" }],
