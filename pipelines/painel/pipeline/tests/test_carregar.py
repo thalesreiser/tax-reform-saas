@@ -81,9 +81,7 @@ def test_mapear_linhas_prefixes_tenant_and_run():
     mart = carregar.MARTS[0]
     run = uuid.uuid4()
     row = (date(2026, 1, 1), 1, 2, 3)
-    assert carregar.mapear_linhas(mart, [row], OFFICE, CLIENT, run) == [
-        (OFFICE, CLIENT, run, *row)
-    ]
+    assert carregar.mapear_linhas(mart, [row], OFFICE, CLIENT, run) == [(OFFICE, CLIENT, run, *row)]
     with pytest.raises(ValueError):
         carregar.mapear_linhas(mart, [(1, 2)], OFFICE, CLIENT, run)
 
