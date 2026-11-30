@@ -287,6 +287,8 @@ is still open there as Q-02. Target: January 2027, after BE-02.2 and FE-01.3.
   move to the web app; the ingestion and dbt models move unchanged.
 - **PNL-02.3:** GitHub Actions cron in this repository, credentials in secrets, files processed on the
   runner and never committed; a failing dbt test keeps the previous load (RNF-04 of `painel-clientes`).
+  Conta Azul OAuth tokens per office are read at run time from an encrypted Postgres column, not
+  from GitHub secrets ([ADR 011](adr/011-conta-azul-token-storage.md)).
 - **PNL-03.5:** from WEB-02.4 of `painel-clientes`. Decided on 2026-11-30: the office colour is used
   only on the logo and name in the header; everything else follows Aurora.
 - **PNL-03.6:** from INT-02.1 (RF-10) of `painel-clientes`. Needs a transactional e-mail provider,
