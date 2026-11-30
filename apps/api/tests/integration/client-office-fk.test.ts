@@ -17,6 +17,8 @@ let db: TestDatabase
 let officeA: string
 let officeB: string
 let clientB: string
+/** Client of office B without a fiscal profile (its primary key is the client). */
+let clientB2: string
 let runB: string
 
 /** Columns besides office_id and client_id that each table needs; `$3` is a run of client B. */
@@ -77,11 +79,12 @@ beforeAll(async () => {
   officeA = await createOffice(db.app, "Escritório FK A")
   officeB = await createOffice(db.app, "Escritório FK B")
   clientB = await createClient(db.app, officeB, { cnpj: "TEST0000000201", legalName: "Fictícia B" })
+  clientB2 = await createClient(db.app, officeB, { cnpj: "TEST0000000202", legalName: "Outra B" })
   // Parents of client B in its own office, so only the office mismatch can fail below.
-  await db.admin.query("insert into client_fiscal_profiles (office_id, client_id) values ($1, $2)", [
-    officeB,
-    clientB,
-  ])
+  await db.admin.query(
+    "insert into client_fiscal_profiles (office_id, client_id) values ($1, $2)",
+    [officeB, clientB],
+  )
   const run = await db.admin.query<{ id: string }>(
     "insert into dashboard_refresh_runs (office_id, client_id, source) values ($1, $2, 'upload') returning id",
     [officeB, clientB],
@@ -95,12 +98,14 @@ afterAll(async () => {
 
 describe("client-scoped tables", () => {
   it.each(Object.keys(TABLES))("%s rejects a client of another office", async (table) => {
-    expect(await insertAsAdmin(table, officeA, clientB)).toBe(`${table}_office_client_fk`)
+    const clientId = table === "client_fiscal_profiles" ? clientB2 : clientB
+    expect(await insertAsAdmin(table, officeA, clientId)).toBe(`${table}_office_client_fk`)
   })
 
   it("reject a client of another office through the API role too", async () => {
+    const row = { officeId: officeA, clientId: clientB, config: {} }
     const insert = withOffice(db.app, officeA, (tx) =>
-      tx.insert(dashboardClientMappings).values({ officeId: officeA, clientId: clientB, config: {} }),
+      tx.insert(dashboardClientMappings).values(row),
     )
     expect(await insert.then(() => "inserted", pgErrorCode)).toBe(FOREIGN_KEY_VIOLATION)
   })
