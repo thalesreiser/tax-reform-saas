@@ -14,9 +14,9 @@ repository, one pull request. Estimates are hours of focused work. The stack is 
 | API | 22 | 90 h | 85 h |
 | Web | 17 | 72 h | 72 h |
 | Extension | 6 | 29 h | 29 h |
-| Financial dashboard | 13 | 47 h | 44 h |
+| Financial dashboard | 15 | 54 h | 44 h |
 | Business | 5 | 14 h | 14 h |
-| **Total** | **88** | **348 h** | **338 h** |
+| **Total** | **90** | **355 h** | **338 h** |
 
 At 25 h per week the M scope takes about 13.5 weeks; at 20 h per week, 17 weeks (Q-03). The PNL track adds 44 h of M work.
 
@@ -264,7 +264,7 @@ is still open there as Q-02. Target: January 2027, after BE-02.2 and FE-01.3.
 | PNL-02.3 | Daily scheduled job: ingest, `dbt build`, load in one transaction | — | M | 5 h | PNL-01.3, PNL-02.2 |
 | PNL-02.4 | Failure alert, last-refresh date and stale-data warning | — | M | 2 h | PNL-02.3 |
 
-### PNL-03 - Web (17 h)
+### PNL-03 - Web (24 h)
 
 | ID | Task | Req. | Prio. | Est. | Depends on |
 |---|---|---|---|---|---|
@@ -272,6 +272,8 @@ is still open there as Q-02. Target: January 2027, after BE-02.2 and FE-01.3.
 | PNL-03.2 | Financial dashboard page per client | — | M | 6 h | PNL-03.1, PNL-02.3 |
 | PNL-03.3 | Period filter and print/PDF version | — | M | 3 h | PNL-03.2 |
 | PNL-03.4 | Mapping and upload screens for the accountant | — | M | 4 h | PNL-02.1, PNL-02.2 |
+| PNL-03.5 | Office white label on the dashboard: logo and name from the office branding | RF-08 | S | 3 h | PNL-03.2, FE-02.4 |
+| PNL-03.6 | Monthly dashboard summary by e-mail to the end client | — | S | 4 h | PNL-03.2 |
 
 ### PNL-04 - Business (6 h)
 
@@ -285,6 +287,10 @@ is still open there as Q-02. Target: January 2027, after BE-02.2 and FE-01.3.
   move to the web app; the ingestion and dbt models move unchanged.
 - **PNL-02.3:** GitHub Actions cron in this repository, credentials in secrets, files processed on the
   runner and never committed; a failing dbt test keeps the previous load (RNF-04 of `painel-clientes`).
+- **PNL-03.5:** from WEB-02.4 of `painel-clientes`. Decided on 2026-11-30: the office colour is used
+  only on the logo and name in the header; everything else follows Aurora.
+- **PNL-03.6:** from INT-02.1 (RF-10) of `painel-clientes`. Needs a transactional e-mail provider,
+  which is Thales's decision.
 
 ## Business
 
