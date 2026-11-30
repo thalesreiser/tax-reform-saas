@@ -1,7 +1,7 @@
 # Development plan
 
 Work breakdown in six tracks: **structural (EST), tax engines (MOT), API (BE), web (FE), extension
-(EXT) and business (NEG)**. Each task is one Trello card (pt-BR) and, when it changes the
+(EXT), financial dashboard (PNL) and business (NEG)**. Each task is one Trello card (pt-BR) and, when it changes the
 repository, one pull request. Estimates are hours of focused work. The stack is in
 [ADR 001](adr/001-stack.md); pending items are in [03 - Open questions](03-open-questions.md).
 
@@ -14,10 +14,11 @@ repository, one pull request. Estimates are hours of focused work. The stack is 
 | API | 22 | 90 h | 85 h |
 | Web | 17 | 72 h | 72 h |
 | Extension | 6 | 29 h | 29 h |
+| Financial dashboard | 13 | 47 h | 44 h |
 | Business | 5 | 14 h | 14 h |
-| **Total** | **75** | **301 h** | **294 h** |
+| **Total** | **88** | **348 h** | **338 h** |
 
-At 25 h per week the M scope takes 12 weeks; at 20 h per week, 15 weeks (Q-03).
+At 25 h per week the M scope takes about 13.5 weeks; at 20 h per week, 17 weeks (Q-03). The PNL track adds 44 h of M work.
 
 ## Process
 - **Definition of Ready:** requirement and acceptance criterion written, dependencies done (tasks,
@@ -237,6 +238,53 @@ At 25 h per week the M scope takes 12 weeks; at 20 h per week, 15 weeks (Q-03).
 | EXT-01.4 | Fill the IBS/CBS fields and show validation errors | RF-16 | M | 6 h | EXT-01.3 |
 | EXT-01.5 | Resilience: remote selectors, failure telemetry, copy-paste fallback | RF-16 | M | 4 h | EXT-01.4 |
 | EXT-01.6 | Publish to Chrome Web Store and Edge Add-ons | RF-16 | M | 3 h | EXT-01.5, Q-01 |
+
+## Financial dashboard (PNL)
+
+The financial dashboard of `painel-clientes` becomes a module of this product
+([ADR 010](adr/010-dashboard-module.md)). The accountant maps a client's spreadsheet columns once,
+uploads the exported files, and a daily job loads the results into the client's dashboard. Requirements
+RF-03, RF-05, RF-07, RNF-04 and RN-01 of `painel-clientes` carry over; RN-01 (cash or accrual basis)
+is still open there as Q-02. Target: January 2027, after BE-02.2 and FE-01.3.
+
+### PNL-01 - Foundation (10 h)
+
+| ID | Task | Req. | Prio. | Est. | Depends on |
+|---|---|---|---|---|---|
+| PNL-01.1 | Move `pipeline/` and `dbt/` into `pipelines/painel/`, Python job in CI | — | M | 4 h | EST-02.1 |
+| PNL-01.2 | Tables for mapping, uploads and marts, keyed by office and client, with RLS | — | M | 4 h | BE-02.2 |
+| PNL-01.3 | Portable SQL (`dim_data`, marts) and loader from DuckDB to Postgres | — | M | 2 h | PNL-01.1 |
+
+### PNL-02 - Ingestion (14 h)
+
+| ID | Task | Req. | Prio. | Est. | Depends on |
+|---|---|---|---|---|---|
+| PNL-02.1 | Column-mapping config per client, validated with the shared schema | — | M | 3 h | PNL-01.2 |
+| PNL-02.2 | Upload to a private Storage bucket per office, 90-day retention | — | M | 4 h | PNL-01.2 |
+| PNL-02.3 | Daily scheduled job: ingest, `dbt build`, load in one transaction | — | M | 5 h | PNL-01.3, PNL-02.2 |
+| PNL-02.4 | Failure alert, last-refresh date and stale-data warning | — | M | 2 h | PNL-02.3 |
+
+### PNL-03 - Web (17 h)
+
+| ID | Task | Req. | Prio. | Est. | Depends on |
+|---|---|---|---|---|---|
+| PNL-03.1 | Chart and KPI components with vue-echarts in the Aurora style | — | M | 4 h | FE-01.2 |
+| PNL-03.2 | Financial dashboard page per client | — | M | 6 h | PNL-03.1, PNL-02.3 |
+| PNL-03.3 | Period filter and print/PDF version | — | M | 3 h | PNL-03.2 |
+| PNL-03.4 | Mapping and upload screens for the accountant | — | M | 4 h | PNL-02.1, PNL-02.2 |
+
+### PNL-04 - Business (6 h)
+
+| ID | Task | Req. | Prio. | Est. | Depends on |
+|---|---|---|---|---|---|
+| PNL-04.1 | Add-on billing per end client with an active dashboard | RF-17 | S | 3 h | BE-04.1 |
+| PNL-04.2 | Data processing terms cover uploaded files | — | M | 1 h | NEG-01.3 |
+| PNL-04.3 | Demo office with fictional data; retire the Astro demo | — | M | 2 h | PNL-03.2 |
+
+- **PNL-01.1:** chart option builders and pt-BR formatting from `painel-clientes` (plain TypeScript)
+  move to the web app; the ingestion and dbt models move unchanged.
+- **PNL-02.3:** GitHub Actions cron in this repository, credentials in secrets, files processed on the
+  runner and never committed; a failing dbt test keeps the previous load (RNF-04 of `painel-clientes`).
 
 ## Business
 
