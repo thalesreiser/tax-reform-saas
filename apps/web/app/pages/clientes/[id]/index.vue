@@ -29,9 +29,19 @@ async function onDeleted() {
             {{ client.legalName }}
           </h1>
         </div>
-        <UButton color="error" variant="outline" icon="i-lucide-trash-2" @click="deleting = true">
-          {{ t("clients.actions.delete") }}
-        </UButton>
+        <div class="flex flex-wrap gap-2">
+          <UButton :to="`/clientes/${id}/painel`" variant="outline" icon="i-lucide-chart-column">
+            {{ t("painel.financeiro.abrir") }}
+          </UButton>
+          <UButton
+            color="error"
+            variant="outline"
+            icon="i-lucide-trash-2"
+            @click="deleting = true"
+          >
+            {{ t("clients.actions.delete") }}
+          </UButton>
+        </div>
       </div>
       <UAlert
         v-if="created"

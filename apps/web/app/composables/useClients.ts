@@ -1,3 +1,4 @@
+import type { ClientDashboard, DashboardMapping } from "@trs/shared-types"
 import type { Client, ClientPage, CnpjRecord } from "~/utils/clients"
 
 /** Notice shown on the list after a delete (kept in state, never in the URL: names are fiscal data). */
@@ -28,6 +29,14 @@ export function useClients() {
       id: string,
       body: { legalName: string; tradeName: string | null; notes: string | null },
     ) => api<Client>(`/v1/clients/${encodeURIComponent(id)}`, { method: "PATCH", body }),
+    /** Financial dashboard data; null (204) while the client has no successful load yet. */
+    dashboard: async (id: string) =>
+      (await api<ClientDashboard | null>(`/v1/clients/${encodeURIComponent(id)}/dashboard`)) ??
+      null,
+    dashboardMapping: (id: string) =>
+      api<{ config: DashboardMapping | null }>(
+        `/v1/clients/${encodeURIComponent(id)}/dashboard-mapping`,
+      ),
     remove: (id: string) =>
       api<null>(`/v1/clients/${encodeURIComponent(id)}`, { method: "DELETE" }),
   }

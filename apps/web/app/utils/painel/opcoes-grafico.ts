@@ -22,6 +22,19 @@ export interface AmbienteGrafico {
   semMovimento: boolean
   /** Width of the chart element in px; below LARGURA_ESTREITA the layout gets compact. */
   largura?: number
+  /** Colours of the colour mode; TEMA_CLARO when omitted. */
+  tema?: TemaGrafico
+}
+
+/** Chart colours of one colour mode (ADR 006), passed in by the page. */
+export interface TemaGrafico {
+  texto: string
+  linha: string
+  hoje: string
+  dicaFundo: string
+  dicaTexto: string
+  /** Colour by series name, all at least 3:1 on the page of the mode. */
+  series: Record<string, string>
 }
 
 /** Charts narrower than this (phones) get a bottom legend and short axis labels. */
@@ -43,30 +56,66 @@ export const CORES_SERIE: Record<string, string> = {
   Previsto: "#1f6fd1", // azure-600
 }
 
-const TEXTO_SECUNDARIO = "#62628a" // dusk-500
-const LINHA = "rgba(98,98,138,.18)"
+export const TEMA_CLARO: TemaGrafico = {
+  texto: "#62628a", // dusk-500
+  linha: "rgba(98,98,138,.18)",
+  hoje: "#9494b8", // dusk-400
+  dicaFundo: "#fff",
+  dicaTexto: "#1c1b3a",
+  series: CORES_SERIE,
+}
 
-/** Iris fill from 18% to transparent, under the realised cash line only. */
-const AREA_REALIZADO = {
-  color: {
-    type: "linear",
-    x: 0,
-    y: 0,
-    x2: 0,
-    y2: 1,
-    colorStops: [
-      { offset: 0, color: "rgba(109,74,255,.18)" },
-      { offset: 1, color: "rgba(109,74,255,0)" },
-    ],
+/** Dark mode: the accents at their 400 shades on the night page (ADR 006 dark proposal). */
+export const TEMA_ESCURO: TemaGrafico = {
+  texto: "#9494b8",
+  linha: "rgba(148,148,184,.22)",
+  hoje: "#62628a",
+  dicaFundo: "#1c1b3a",
+  dicaTexto: "#dcdcee",
+  series: {
+    Receita: "#2dd4a7",
+    Despesa: "#fb923c",
+    Resultado: "#9a7dff",
+    Realizado: "#9a7dff",
+    Previsto: "#5cb6ff",
   },
+}
+
+/**
+ * Theme of a colour mode with the office brand colour as the main colour (Resultado and the
+ * realised cash line). Without a valid #rrggbb brand colour the Aurora violet is kept.
+ */
+export function temaGrafico(escuro: boolean, corMarca?: string | null): TemaGrafico {
+  const base = escuro ? TEMA_ESCURO : TEMA_CLARO
+  if (!corMarca || !/^#[0-9a-f]{6}$/i.test(corMarca)) return base
+  return { ...base, series: { ...base.series, Resultado: corMarca, Realizado: corMarca } }
+}
+
+/** Fill from 18% to transparent of the main colour, under the realised cash line only. */
+function areaRealizado(cor: string) {
+  const hex = /^#[0-9a-f]{6}$/i.test(cor) ? cor : "#6d4aff"
+  return {
+    color: {
+      type: "linear",
+      x: 0,
+      y: 0,
+      x2: 0,
+      y2: 1,
+      colorStops: [
+        { offset: 0, color: `${hex}2e` },
+        { offset: 1, color: `${hex}00` },
+      ],
+    },
+  }
 }
 
 function estiloSerie(
   serie: SerieGrafico,
   tipo: ConfigGrafico["tipo"],
   estreito: boolean,
+  tema: TemaGrafico,
 ): Record<string, unknown> {
-  const cor = CORES_SERIE[serie.nome]
+  const cor = tema.series[serie.nome]
   const corItem = cor ? { color: cor } : {}
   if (tipo === "barras") {
     return {
@@ -81,12 +130,15 @@ function estiloSerie(
     smooth: true,
     symbol: "none",
     lineStyle: { ...corItem, width: 2.5, ...(serie.nome === "Previsto" && { type: "dashed" }) },
-    ...(serie.nome === "Realizado" && { areaStyle: AREA_REALIZADO }),
+    ...(serie.nome === "Realizado" && cor && { areaStyle: areaRealizado(cor) }),
   }
 }
 
 /** Dashed vertical "Hoje" line on the reference day, where realised turns into forecast. */
-function marcaHoje(config: ConfigGrafico): Record<string, unknown> | undefined {
+function marcaHoje(
+  config: ConfigGrafico,
+  tema: TemaGrafico,
+): Record<string, unknown> | undefined {
   const ref = indiceReferencia(config)
   const temPrevisto = config.series.some((serie) => serie.nome === "Previsto")
   if (config.tipo !== "linha" || !temPrevisto || ref < 0) return undefined
@@ -94,8 +146,8 @@ function marcaHoje(config: ConfigGrafico): Record<string, unknown> | undefined {
   return {
     silent: true,
     symbol: "none",
-    lineStyle: { color: "#9494b8", type: "dashed", width: 1 }, // dusk-400
-    label: { formatter: "Hoje", position: "insideEndTop", color: TEXTO_SECUNDARIO },
+    lineStyle: { color: tema.hoje, type: "dashed", width: 1 },
+    label: { formatter: "Hoje", position: "insideEndTop", color: tema.texto },
     data: [{ xAxis: config.categorias[ref] }],
   }
 }
@@ -124,7 +176,8 @@ export function montarOpcaoGrafico(
   const formatar = (valor: unknown) => formatarValor(Number(valor), config.formato)
   const estreito = graficoEstreito(ambiente)
   const legenda = config.series.length > 1
-  const marca = marcaHoje(config)
+  const tema = ambiente.tema ?? TEMA_CLARO
+  const marca = marcaHoje(config, tema)
   const rotuloX = rotuloEixoX(config, estreito)
   return {
     animation: !ambiente.semMovimento,
@@ -145,7 +198,7 @@ export function montarOpcaoGrafico(
       ...(estreito ? { bottom: 0, itemGap: 12 } : { top: 0 }),
       icon: "roundRect",
       itemWidth: 10,
-      textStyle: { color: TEXTO_SECUNDARIO },
+      textStyle: { color: tema.texto },
     },
     tooltip: {
       trigger: "axis",
@@ -158,21 +211,21 @@ export function montarOpcaoGrafico(
           dicaNoTopo(ponto, resto[3] as TamanhoDica),
       }),
       valueFormatter: formatar,
-      backgroundColor: "#fff",
-      borderColor: LINHA,
-      textStyle: { color: "#1c1b3a" },
+      backgroundColor: tema.dicaFundo,
+      borderColor: tema.linha,
+      textStyle: { color: tema.dicaTexto },
       extraCssText: "border-radius:12px;box-shadow:0 8px 24px rgb(76 64 180 / .1)",
     },
     xAxis: {
       type: "category",
       data: config.categorias,
       axisLabel: {
-        color: TEXTO_SECUNDARIO,
+        color: tema.texto,
         hideOverlap: true,
         interval: "auto",
         ...(rotuloX && { formatter: rotuloX }),
       },
-      axisLine: { lineStyle: { color: LINHA } },
+      axisLine: { lineStyle: { color: tema.linha } },
       axisTick: { show: false },
     },
     yAxis: {
@@ -180,16 +233,16 @@ export function montarOpcaoGrafico(
       // Compact axis labels ("R$ 120 mil"); the tooltip keeps the full amount.
       axisLabel: {
         formatter: (valor: number) => formatarCompacto(valor, config.formato),
-        color: TEXTO_SECUNDARIO,
+        color: tema.texto,
       },
       axisLine: { show: false },
-      splitLine: { lineStyle: { color: LINHA } },
+      splitLine: { lineStyle: { color: tema.linha } },
     },
     series: config.series.map((serie, i) => ({
       name: serie.nome,
       type: config.tipo === "linha" ? "line" : "bar",
       data: serie.valores,
-      ...estiloSerie(serie, config.tipo, estreito),
+      ...estiloSerie(serie, config.tipo, estreito, tema),
       ...(i === 0 && marca && { markLine: marca }),
     })),
   }

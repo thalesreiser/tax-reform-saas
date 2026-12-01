@@ -9,7 +9,7 @@ defineProps<{
   formato?: FormatoValor
   descricao?: string
   nota?: string
-  corPrimaria?: string
+  corPrimaria?: string | null
 }>()
 </script>
 

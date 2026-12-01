@@ -311,6 +311,9 @@ importers:
       '@trs/eslint-config':
         specifier: workspace:*
         version: link:../../packages/eslint-config
+      '@trs/shared-types':
+        specifier: workspace:*
+        version: link:../../packages/shared-types
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.4
