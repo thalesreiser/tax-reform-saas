@@ -70,6 +70,14 @@ const configSchema = z.object({
     .url({ protocol: /^https?$/, error: "Must be an http(s) URL" })
     .default("https://brasilapi.com.br/api/cnpj/v1"),
   CNPJ_LOOKUP_TIMEOUT_MS: z.coerce.number().int().min(500).max(30_000).default(8000),
+  /**
+   * Supabase project URL for the dashboard's raw files (ADR 010); uploads answer 503 when unset.
+   * The service key (SUPABASE_SERVICE_ROLE_KEY) is read from the environment at call time and is
+   * deliberately not part of this config.
+   */
+  SUPABASE_URL: z.url({ protocol: /^https?$/, error: "Must be an http(s) URL" }).optional(),
+  /** Private bucket of the dashboard uploads (see apps/api/README.md, Dashboard uploads). */
+  DASHBOARD_UPLOADS_BUCKET: z.string().min(3).max(63).default("dashboard-uploads"),
 })
 
 export type Config = z.output<typeof configSchema>

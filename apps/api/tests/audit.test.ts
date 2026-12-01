@@ -32,6 +32,11 @@ const VALID: Record<AuditAction, Record<string, unknown>> = {
   },
   "client.regime_confirmed": { regime: "lucro_presumido" },
   "client.dashboard_mapping_updated": { version: 2 },
+  "client.dashboard_file_uploaded": {
+    uploadId: "6f1c2a3b-4d5e-4f60-8a71-92b3c4d5e6f7",
+    fileType: "csv",
+    sizeBytes: 1024,
+  },
 }
 
 // Personal or fiscal data that must never reach the log, whatever the action.
