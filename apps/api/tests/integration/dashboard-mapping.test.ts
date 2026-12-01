@@ -76,6 +76,20 @@ function call(
   })
 }
 
+/** Audit events about clientA, read as superuser; failed or rejected saves leave none. */
+async function events() {
+  const res = await db.admin.query<{
+    action: string
+    actor_user_id: string
+    actor_role: string
+    metadata: unknown
+  }>(
+    "select action, actor_user_id, actor_role, metadata from audit_events where resource_id = $1 order by occurred_at",
+    [clientA],
+  )
+  return res.rows
+}
+
 describe("dashboard mapping routes", () => {
   it("returns version 0 before the first save", async () => {
     const res = await call(officeA, "GET")
@@ -117,6 +131,25 @@ describe("dashboard mapping routes", () => {
     })
     expect(res.statusCode).toBe(200)
     expect(res.json()).toMatchObject({ version: 2, config: contaAzul })
+  })
+
+  it("audits each save with the actor and the version only", async () => {
+    const rows = await events()
+    expect(rows).toEqual([
+      {
+        action: "client.dashboard_mapping_updated",
+        actor_user_id: owner,
+        actor_role: "owner",
+        metadata: { version: 1 },
+      },
+      {
+        action: "client.dashboard_mapping_updated",
+        actor_user_id: accountant,
+        actor_role: "accountant",
+        metadata: { version: 2 },
+      },
+    ])
+    expect(JSON.stringify(rows)).not.toContain("Vencimento")
   })
 
   it("hides the mapping from another office", async () => {

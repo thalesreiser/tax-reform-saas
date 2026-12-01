@@ -69,6 +69,8 @@ export const AUDIT_METADATA = {
     creditablePurchaseLines: lineCount,
   }),
   "client.regime_confirmed": z.strictObject({ regime: z.enum(FISCAL_REGIMES) }),
+  /** The new version only; the mapping itself (source column names) is never logged. */
+  "client.dashboard_mapping_updated": z.strictObject({ version: z.number().int().min(1) }),
 } satisfies Record<AuditAction, z.ZodType>
 
 /** The kind of resource each action is about; `resourceId` is that resource's id. */
@@ -88,6 +90,7 @@ export const AUDIT_RESOURCE_OF = {
   "client.deleted": "client",
   "client.fiscal_profile_updated": "client",
   "client.regime_confirmed": "client",
+  "client.dashboard_mapping_updated": "client",
 } as const satisfies Record<AuditAction, AuditResourceType>
 
 const actorSchema = z.object({ userId: z.uuid(), role: role.nullable() }).nullable()
