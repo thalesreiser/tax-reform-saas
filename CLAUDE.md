@@ -15,7 +15,7 @@ card.
 ## Tax rules come first
 
 - **The official engines are never modified.** `calculadora-rtc-regime-regular` and
-  `calculadora-rtc-simples-nacional` (Receita Federal, MIT) run as containers pinned to a release tag.
+  `calculadora-rtc-simples-nacional` (Receita Federal, MIT) run as containers pinned to a release commit SHA (the tag is recorded).
   CBS, IBS and IS values always come from them, never from a port or our own formula. Reach them only
   through `packages/engine-client`.
 - **Current-tax rules** (Simples, PIS/Cofins, ICMS, ISS, IPI) live in `packages/tax-legacy`, in tables
