@@ -101,23 +101,17 @@ export class MemoryStorage implements UploadStorage {
   }
 
   put(bucket: string, path: string, body: Buffer, contentType: string): Promise<void> {
-    try {
+    return Promise.resolve().then(() => {
       const objects = this.bucket(bucket)
       if (objects.has(path)) throw new StorageError("Object exists.")
       objects.set(path, { body, contentType })
-      return Promise.resolve()
-    } catch (error) {
-      return Promise.reject(error)
-    }
+    })
   }
 
   remove(bucket: string, paths: string[]): Promise<void> {
-    try {
+    return Promise.resolve().then(() => {
       const objects = this.bucket(bucket)
       for (const path of paths) objects.delete(path)
-      return Promise.resolve()
-    } catch (error) {
-      return Promise.reject(error)
-    }
+    })
   }
 }
