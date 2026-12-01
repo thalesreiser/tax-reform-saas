@@ -259,12 +259,8 @@ def escrever_saidas(relatorio: Relatorio, caminho: str | None) -> None:
         return
     with open(caminho, "a", encoding="utf-8") as saida:
         saida.write(
-            f"succeeded={relatorio.sucesso}
-failed={relatorio.falha}
-"
-            f"without_data={relatorio.sem_dados}
-retention_errors={relatorio.erros_retencao}
-"
+            f"succeeded={relatorio.sucesso}\nfailed={relatorio.falha}\n"
+            f"without_data={relatorio.sem_dados}\nretention_errors={relatorio.erros_retencao}\n"
         )
 
 

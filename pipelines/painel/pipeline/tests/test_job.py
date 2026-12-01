@@ -198,8 +198,7 @@ def test_dbt_never_receives_secrets(monkeypatch, tmp_path):
 
 def test_escrever_saidas_writes_counts_only(tmp_path: Path) -> None:
     saida = tmp_path / "github_output"
-    saida.write_text("configured=true
-", encoding="utf-8")
+    saida.write_text("configured=true\n", encoding="utf-8")
     relatorio = job_mod.Relatorio(sucesso=3, falha=1, sem_dados=2, escritorios_sem_bucket=[OFFICE])
     job_mod.escrever_saidas(relatorio, str(saida))
     assert saida.read_text(encoding="utf-8").splitlines() == [

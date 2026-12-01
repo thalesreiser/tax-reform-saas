@@ -114,19 +114,16 @@ jobs:
         shell: bash
         run: |
           label=painel-refresh-failure
-          issue=$(gh issue list --label "$label" --state open --limit 1             --json number --jq '.[0].number // empty')
+          issue=$(gh issue list --label "$label" --state open --limit 1 \
+            --json number --jq '.[0].number // empty')
           if [ "$RESULT" = "failure" ]; then
-            gh label create "$label" --color B60205               --description 'Daily dashboard refresh failed' 2>/dev/null || true
-            body="Dashboard refresh failed (attempt $GITHUB_RUN_ATTEMPT)."
-            body="$body"$'
-
-'"Clients: $SUCCEEDED succeeded, $FAILED failed, $WITHOUT_DATA without new data."
-            body="$body Retention errors: $RETENTION_ERRORS. (\`?\` = the job stopped before counting.)"
-            body="$body"$'
-
-'"Run: $RUN_URL"$'
-
-'"See docs/runbooks/painel-implantacao.md."
+            gh label create "$label" --color B60205 \
+              --description 'Daily dashboard refresh failed' 2>/dev/null || true
+            nl=$'\n\n'
+            body="Dashboard refresh failed (attempt $GITHUB_RUN_ATTEMPT).${nl}"
+            body+="Clients: $SUCCEEDED succeeded, $FAILED failed, $WITHOUT_DATA without new data."
+            body+=" Retention errors: $RETENTION_ERRORS. (? = the job stopped before counting.)"
+            body+="${nl}Run: $RUN_URL${nl}See docs/runbooks/painel-implantacao.md."
             if [ -n "$issue" ]; then
               gh issue comment "$issue" --body "$body"
             else
