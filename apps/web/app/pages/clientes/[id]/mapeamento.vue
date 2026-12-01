@@ -39,7 +39,7 @@ const salvando = ref(false)
 const erro = ref<string | null>(null)
 const conflito = ref(false)
 const aviso = ref<string | null>(null)
-const avisoEl = useTemplateRef<HTMLElement>("aviso")
+const avisoEl = useTemplateRef<HTMLElement>("caixaAviso")
 
 const m = (chave: string) => t(`painel.mapeamento.${chave}`)
 const arquivo = computed(() => state.tipo !== "contaazul")
@@ -115,7 +115,7 @@ async function recarregar() {
       <div v-else-if="atual">
         <div
           v-if="aviso"
-          ref="aviso"
+          ref="caixaAviso"
           tabindex="-1"
           role="status"
           class="mt-4 rounded-md focus:outline-none"
