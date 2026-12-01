@@ -1,0 +1,80 @@
+{
+  "itens_totais": 3,
+  "itens": [
+    {
+      "id": "r-001",
+      "descricao": "Venda de serviços",
+      "data_vencimento": "2026-10-05",
+      "data_competencia": "2026-10-01",
+      "status": "RECEBIDO",
+      "total": 1500.0,
+      "pago": 1500.0,
+      "nao_pago": 0.0,
+      "data_criacao": "2026-10-01T10:00:00",
+      "data_alteracao": "2026-10-05T12:00:00",
+      "categorias": [
+        {
+          "id": "cat-r1",
+          "nome": "Serviços"
+        },
+        {
+          "id": "cat-r2",
+          "nome": "Consultoria"
+        }
+      ],
+      "centros_custo": [],
+      "cliente": {
+        "id": "c-001",
+        "nome": "Padaria Exemplo Ltda"
+      },
+      "renegociacao": null
+    },
+    {
+      "id": "r-002",
+      "descricao": "Mensalidade",
+      "data_vencimento": "2026-11-10",
+      "data_competencia": "2026-11-01",
+      "status": "RECEBIDO_PARCIAL",
+      "total": 800.0,
+      "pago": 300.0,
+      "nao_pago": 500.0,
+      "data_criacao": "2026-11-01T10:00:00",
+      "data_alteracao": "2026-11-10T12:00:00",
+      "categorias": [
+        {
+          "id": "cat-r1"
+        }
+      ],
+      "centros_custo": [],
+      "cliente": {
+        "id": "c-001",
+        "nome": "Padaria Exemplo Ltda"
+      },
+      "renegociacao": null
+    },
+    {
+      "id": "r-003",
+      "descricao": "Venda perdida",
+      "data_vencimento": "2026-08-10",
+      "data_competencia": "2026-08-01",
+      "status": "PERDIDO",
+      "total": 200.0,
+      "pago": 0,
+      "nao_pago": 200.0,
+      "data_criacao": "2026-08-01T10:00:00",
+      "data_alteracao": "2026-08-10T12:00:00",
+      "categorias": [
+        {
+          "id": "cat-r1",
+          "nome": "Serviços"
+        }
+      ],
+      "centros_custo": [],
+      "cliente": {
+        "id": "c-001",
+        "nome": "Padaria Exemplo Ltda"
+      },
+      "renegociacao": null
+    }
+  ]
+}

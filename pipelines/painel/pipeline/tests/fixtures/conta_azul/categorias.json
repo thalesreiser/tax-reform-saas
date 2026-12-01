@@ -1,0 +1,26 @@
+{
+  "itens_totais": 3,
+  "itens": [
+    {
+      "id": "cat-r1",
+      "nome": "Serviços",
+      "categoria_pai": null,
+      "tipo": "RECEITA",
+      "entrada_dre": null
+    },
+    {
+      "id": "cat-r2",
+      "nome": "Consultoria",
+      "categoria_pai": null,
+      "tipo": "RECEITA",
+      "entrada_dre": null
+    },
+    {
+      "id": "cat-d1",
+      "nome": "Aluguel",
+      "categoria_pai": null,
+      "tipo": "DESPESA",
+      "entrada_dre": null
+    }
+  ]
+}
