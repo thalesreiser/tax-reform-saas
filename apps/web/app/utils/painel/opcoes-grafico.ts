@@ -81,19 +81,46 @@ export const TEMA_ESCURO: TemaGrafico = {
   },
 }
 
+/** Page background stops of each colour mode (ADR 006); the brand colour must pass on all. */
+export const FUNDOS_PAGINA = {
+  claro: ["#eef0ff", "#f1f7ff", "#e8fbf4"],
+  escuro: ["#221956", "#0d0b26", "#112335"],
+} as const
+/** WCAG 1.4.11: graphical objects need 3:1 against what is next to them. */
+export const CONTRASTE_MINIMO_GRAFICO = 3
+
+const HEX = /^#[0-9a-f]{6}$/i
+
+function luminancia(hex: string): number {
+  const canal = (i: number) => {
+    const v = Number.parseInt(hex.slice(i, i + 2), 16) / 255
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  }
+  return 0.2126 * canal(1) + 0.7152 * canal(3) + 0.0722 * canal(5)
+}
+
+/** WCAG contrast ratio of two #rrggbb colours. */
+export function contraste(a: string, b: string): number {
+  const [la, lb] = [luminancia(a), luminancia(b)]
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
+}
+
 /**
  * Theme of a colour mode with the office brand colour as the main colour (Resultado and the
- * realised cash line). Without a valid #rrggbb brand colour the Aurora violet is kept.
+ * realised cash line). The Aurora colour is kept when the brand colour is missing, invalid or
+ * below 3:1 against any stop of the page background of that mode (decided 2026-12-01).
  */
 export function temaGrafico(escuro: boolean, corMarca?: string | null): TemaGrafico {
   const base = escuro ? TEMA_ESCURO : TEMA_CLARO
-  if (!corMarca || !/^#[0-9a-f]{6}$/i.test(corMarca)) return base
+  if (!corMarca || !HEX.test(corMarca)) return base
+  const fundos = FUNDOS_PAGINA[escuro ? "escuro" : "claro"]
+  if (fundos.some((fundo) => contraste(corMarca, fundo) < CONTRASTE_MINIMO_GRAFICO)) return base
   return { ...base, series: { ...base.series, Resultado: corMarca, Realizado: corMarca } }
 }
 
 /** Fill from 18% to transparent of the main colour, under the realised cash line only. */
 function areaRealizado(cor: string) {
-  const hex = /^#[0-9a-f]{6}$/i.test(cor) ? cor : "#6d4aff"
+  const hex = HEX.test(cor) ? cor : "#6d4aff"
   return {
     color: {
       type: "linear",
