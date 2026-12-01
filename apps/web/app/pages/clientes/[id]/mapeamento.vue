@@ -39,7 +39,8 @@ const salvando = ref(false)
 const erro = ref<string | null>(null)
 const conflito = ref(false)
 const aviso = ref<string | null>(null)
-const avisoEl = useTemplateRef<HTMLElement>("caixaAviso")
+// Focus by id: a template ref is not reliable inside the async page under Suspense.
+const focarAviso = () => document.getElementById("mapeamento-aviso")?.focus()
 
 const m = (chave: string) => t(`painel.mapeamento.${chave}`)
 const arquivo = computed(() => state.tipo !== "contaazul")
@@ -65,7 +66,7 @@ async function salvar() {
     aplicar(await saveDashboardMapping(id, corpo, atual.value.version))
     aviso.value = m("salvo")
     await nextTick()
-    avisoEl.value?.focus()
+    focarAviso()
   } catch (e) {
     const chave = erroMapeamentoKey(e, "salvar")
     conflito.value = chave.endsWith(".conflito")
@@ -83,7 +84,7 @@ async function recarregar() {
   conflito.value = false
   aviso.value = m("recarregado")
   await nextTick()
-  avisoEl.value?.focus()
+  focarAviso()
 }
 </script>
 
@@ -115,7 +116,7 @@ async function recarregar() {
       <div v-else-if="atual">
         <div
           v-if="aviso"
-          ref="caixaAviso"
+          id="mapeamento-aviso"
           tabindex="-1"
           role="status"
           class="mt-4 rounded-md focus:outline-none"

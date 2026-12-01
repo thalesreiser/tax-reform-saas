@@ -11,8 +11,10 @@ const api = vi.hoisted(() => ({
   saveDashboardMapping: vi.fn(),
 }))
 mockNuxtImport("useClients", () => () => api)
+// The page reads the client id from the route; the test router has no dynamic pages.
+const { ID } = vi.hoisted(() => ({ ID: "7d1f0c2a-1111-4222-8333-444455556666" }))
+mockNuxtImport("useRoute", () => () => ({ params: { id: ID }, query: {} }))
 
-const ID = "7d1f0c2a-1111-4222-8333-444455556666"
 const ROUTE = `/clientes/${ID}/mapeamento`
 const EMPTY = { clientId: ID, version: 0, config: null, updatedAt: null }
 const fail = (status: number) => Object.assign(new Error("failed"), { response: { status } })
@@ -54,22 +56,23 @@ describe("mapping page", () => {
     expect(api.saveDashboardMapping).not.toHaveBeenCalled()
   })
 
-  it("saves with the version read and shows a focusable notice", async () => {
+  it("saves with the version read and moves focus to the notice", async () => {
     api.saveDashboardMapping.mockImplementation((_id: string, body: unknown) =>
       Promise.resolve({ ...EMPTY, version: 1, config: body }),
     )
-    const w = await mountSuspended(MapeamentoPage, { route: ROUTE })
+    const w = await mountSuspended(MapeamentoPage, { route: ROUTE, attachTo: document.body })
     await fillRequired(w)
     await w.find("form").trigger("submit")
     await settle()
     expect(api.saveDashboardMapping).toHaveBeenCalledWith(
-      expect.any(String),
+      ID,
       expect.objectContaining({ tipo: "csv", regime: "caixa" }),
       0,
     )
     const notice = w.find("[role=status]")
     expect(notice.text()).toContain("Mapeamento salvo.")
-    expect(notice.attributes("tabindex")).toBe("-1")
+    expect(document.activeElement).toBe(notice.element)
+    w.unmount()
   })
 
   it("explains a conflict and reloads the current version", async () => {
