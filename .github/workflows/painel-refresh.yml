@@ -23,6 +23,9 @@ jobs:
     name: Refresh dashboards
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # Secrets are environment secrets of `painel-refresh` (decided by Thales, 2026-12-01), see
+    # docs/runbooks/painel-implantacao.md.
+    environment: painel-refresh
     defaults:
       run:
         working-directory: pipelines/painel
