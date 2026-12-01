@@ -33,6 +33,9 @@ async function onDeleted() {
           <UButton :to="`/clientes/${id}/painel`" variant="outline" icon="i-lucide-chart-column">
             {{ t("painel.financeiro.abrir") }}
           </UButton>
+          <UButton :to="`/clientes/${id}/mapeamento`" variant="outline" icon="i-lucide-columns-3">
+            {{ t("painel.mapeamento.abrir") }}
+          </UButton>
           <UButton color="error" variant="outline" icon="i-lucide-trash-2" @click="deleting = true">
             {{ t("clients.actions.delete") }}
           </UButton>
