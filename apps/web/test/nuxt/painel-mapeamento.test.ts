@@ -27,12 +27,12 @@ async function settle() {
 async function fillRequired(w: {
   find: (s: string) => { setValue: (v: string) => Promise<void> }
 }) {
-  for (const [name, value] of [
-    ["dt_vencimento", "Vencimento"],
-    ["vl_lancamento", "Valor"],
-    ["tp_lancamento", "Tipo"],
-    ["nm_categoria", "Categoria"],
-  ]) {
+  for (const [name, value] of Object.entries({
+    dt_vencimento: "Vencimento",
+    vl_lancamento: "Valor",
+    tp_lancamento: "Tipo",
+    nm_categoria: "Categoria",
+  })) {
     await w.find(`input[name="colunas.${name}"]`).setValue(value)
   }
 }
