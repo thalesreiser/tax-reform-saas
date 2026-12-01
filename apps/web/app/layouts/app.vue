@@ -44,7 +44,11 @@ useHead({
       <div class="hidden w-60 shrink-0 py-8 lg:block print:hidden">
         <AppNav />
       </div>
-      <main id="conteudo" tabindex="-1" class="min-w-0 flex-1 py-8 focus:outline-none sm:py-10 print:py-0">
+      <main
+        id="conteudo"
+        tabindex="-1"
+        class="min-w-0 flex-1 py-8 focus:outline-none sm:py-10 print:py-0"
+      >
         <slot />
       </main>
     </div>
