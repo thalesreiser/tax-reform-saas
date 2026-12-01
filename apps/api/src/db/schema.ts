@@ -506,6 +506,7 @@ export const AUDIT_ACTIONS = [
   "client.deleted",
   "client.fiscal_profile_updated",
   "client.regime_confirmed",
+  "client.dashboard_mapping_updated",
 ] as const
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
 

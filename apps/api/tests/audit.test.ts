@@ -31,6 +31,7 @@ const VALID: Record<AuditAction, Record<string, unknown>> = {
     creditablePurchaseLines: 0,
   },
   "client.regime_confirmed": { regime: "lucro_presumido" },
+  "client.dashboard_mapping_updated": { version: 2 },
 }
 
 // Personal or fiscal data that must never reach the log, whatever the action.

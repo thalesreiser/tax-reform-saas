@@ -2,6 +2,8 @@ import { dashboardMappingSchema } from "@trs/shared-types"
 import { eq } from "drizzle-orm"
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod"
 import { z } from "zod"
+import { recordAudit } from "../audit/events.js"
+import { auditContext } from "../audit/request.js"
 import { currentOffice } from "../auth/plugin.js"
 import { type Db, type OfficeTx, withOffice } from "../db/client.js"
 import { clients, dashboardClientMappings } from "../db/schema.js"
@@ -49,7 +51,8 @@ async function load(tx: OfficeTx, clientId: string, lock = false): Promise<Mappi
 /**
  * Column mapping of a client's dashboard source (PNL-02.1). Owners and accountants have the same
  * access, as for the fiscal profile. PUT replaces the whole mapping with optimistic concurrency
- * (ETag = version, If-Match required: 428 without it, 412 on a stale version).
+ * (ETag = version, If-Match required: 428 without it, 412 on a stale version). Each save is
+ * audited as `client.dashboard_mapping_updated` with the new version only.
  */
 export const dashboardMappingRoutes: FastifyPluginAsyncZod<DashboardMappingRoutesOptions> = (
   app,
@@ -123,6 +126,12 @@ export const dashboardMappingRoutes: FastifyPluginAsyncZod<DashboardMappingRoute
             .set(values)
             .where(eq(dashboardClientMappings.clientId, clientId))
         }
+        await recordAudit(tx, {
+          action: "client.dashboard_mapping_updated",
+          resourceId: clientId,
+          metadata: { version: values.version },
+          ...auditContext(request),
+        })
         return load(tx, clientId)
       })
       return reply.header("etag", etag(mapping.version)).send(mapping)
