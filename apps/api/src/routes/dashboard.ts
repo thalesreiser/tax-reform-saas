@@ -164,7 +164,7 @@ export const dashboardRoutes: FastifyPluginAsyncZod<DashboardRoutesOptions> = (a
       const data = await withOffice(db, currentOffice(request).id, (tx) =>
         load(tx, request.params.id),
       )
-      if (data === null) return reply.code(204).send()
+      if (data === null) return reply.code(204).send(null)
       return reply.send(data)
     },
   )
