@@ -1385,6 +1385,24 @@
           "primaryKey": false,
           "notNull": false
         },
+        "token_ciphertext": {
+          "name": "token_ciphertext",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "token_key_version": {
+          "name": "token_key_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "token_expires_at": {
+          "name": "token_expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp with time zone",
@@ -1412,7 +1430,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "conta_azul_connections_token_check": {
+          "name": "conta_azul_connections_token_check",
+          "value": "(\"conta_azul_connections\".\"token_ciphertext\" is null) = (\"conta_azul_connections\".\"token_key_version\" is null) and (\"conta_azul_connections\".\"token_ciphertext\" is null) = (\"conta_azul_connections\".\"token_expires_at\" is null)"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.dashboard_category_totals": {
@@ -2587,8 +2610,7 @@
         "client.deleted",
         "client.fiscal_profile_updated",
         "client.regime_confirmed",
-        "client.dashboard_mapping_updated",
-        "client.dashboard_file_uploaded"
+        "client.dashboard_mapping_updated"
       ]
     },
     "public.audit_resource_type": {
@@ -2612,6 +2634,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "973440fa-8396-4a79-985d-0c1898d213d1",
+  "id": "d127b13c-0ab6-4292-8d2f-52d0f6dc1869",
   "prevId": "683e8a61-8606-44ce-af29-130f40cc9a0b"
 }
