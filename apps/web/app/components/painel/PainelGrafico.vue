@@ -15,10 +15,10 @@ const props = withDefaults(
     descricao?: string
     /** Small neutral note next to the title, e.g. the reference date. */
     nota?: string
-    /** First series colour when the series has no Aurora colour of its own. */
-    corPrimaria?: string
+    /** Office brand colour: main series (Resultado, Realizado); Aurora violet when absent. */
+    corPrimaria?: string | null
   }>(),
-  { formato: "numero", descricao: undefined, nota: undefined, corPrimaria: "#6d4aff" },
+  { formato: "numero", descricao: undefined, nota: undefined, corPrimaria: null },
 )
 const { t } = useI18n()
 
