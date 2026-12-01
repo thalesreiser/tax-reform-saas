@@ -141,38 +141,76 @@ const colunas = ["arquivo", "tamanho", "status", "enviado", "guardado"] as const
         :description="t(erroArquivoKey(erroLista, 'carregar'))"
       />
       <p v-else-if="!lista?.items.length" class="text-sm text-muted">{{ a("nenhum") }}</p>
-      <div v-else class="overflow-x-auto">
-        <table class="w-full text-left text-sm" :aria-label="a('legenda')">
-          <thead class="text-xs text-muted">
-            <tr>
-              <th v-for="c in colunas" :key="c" scope="col" class="px-2 py-2 font-medium">
-                {{ a(`colunas.${c}`) }}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="item in lista?.items ?? []" :key="item.id" class="border-t border-default">
-              <td class="max-w-48 truncate px-2 py-2" :title="item.originalFilename">
-                {{ item.originalFilename }}
-              </td>
-              <td class="px-2 py-2 whitespace-nowrap tabular-nums">
-                {{ rotuloTamanho(item.sizeBytes) }}
-              </td>
-              <td class="px-2 py-2">
-                <UBadge :color="corStatus[item.status]" variant="subtle">
-                  {{ a(`status.${item.status}`) }}
-                </UBadge>
-              </td>
-              <td class="px-2 py-2 whitespace-nowrap tabular-nums">
+      <template v-else>
+        <!-- Phones: one card per file, like the dashboard tables (decision 2026-12-01). -->
+        <ul class="space-y-2 sm:hidden" :aria-label="a('legenda')" data-cards>
+          <li
+            v-for="item in lista?.items ?? []"
+            :key="item.id"
+            class="rounded-xl border border-default p-3"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <p class="min-w-0 truncate font-medium text-highlighted">{{ item.originalFilename }}</p>
+              <UBadge :color="corStatus[item.status]" variant="subtle" class="shrink-0">
+                {{ a(`status.${item.status}`) }}
+              </UBadge>
+            </div>
+            <dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-2 text-xs text-muted tabular-nums">
+              <dt>{{ a("colunas.tamanho") }}</dt>
+              <dd>{{ rotuloTamanho(item.sizeBytes) }}</dd>
+              <dt>{{ a("colunas.enviado") }}</dt>
+              <dd>
                 <time :datetime="item.createdAt">{{ rotuloDataHora(item.createdAt) }}</time>
-              </td>
-              <td class="px-2 py-2 whitespace-nowrap tabular-nums">
+              </dd>
+              <dt>{{ a("colunas.guardado") }}</dt>
+              <dd>
                 <time :datetime="item.retainUntil">{{ rotuloData(item.retainUntil) }}</time>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+              </dd>
+            </dl>
+          </li>
+        </ul>
+        <div class="hidden overflow-x-auto sm:block">
+          <table class="w-full text-left text-sm">
+            <caption class="sr-only">
+              {{
+                a("legenda")
+              }}
+            </caption>
+            <thead class="text-xs text-muted">
+              <tr>
+                <th v-for="c in colunas" :key="c" scope="col" class="px-2 py-2 font-medium">
+                  {{ a(`colunas.${c}`) }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="item in lista?.items ?? []"
+                :key="item.id"
+                class="border-t border-default"
+              >
+                <td class="max-w-48 truncate px-2 py-2" :title="item.originalFilename">
+                  {{ item.originalFilename }}
+                </td>
+                <td class="px-2 py-2 whitespace-nowrap tabular-nums">
+                  {{ rotuloTamanho(item.sizeBytes) }}
+                </td>
+                <td class="px-2 py-2">
+                  <UBadge :color="corStatus[item.status]" variant="subtle">
+                    {{ a(`status.${item.status}`) }}
+                  </UBadge>
+                </td>
+                <td class="px-2 py-2 whitespace-nowrap tabular-nums">
+                  <time :datetime="item.createdAt">{{ rotuloDataHora(item.createdAt) }}</time>
+                </td>
+                <td class="px-2 py-2 whitespace-nowrap tabular-nums">
+                  <time :datetime="item.retainUntil">{{ rotuloData(item.retainUntil) }}</time>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
     </section>
   </div>
 </template>

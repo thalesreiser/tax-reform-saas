@@ -9,8 +9,10 @@ const clients = vi.hoisted(() => ({ get: vi.fn() }))
 const uploads = vi.hoisted(() => ({ list: vi.fn(), upload: vi.fn() }))
 mockNuxtImport("useClients", () => () => clients)
 mockNuxtImport("useDashboardUploads", () => () => uploads)
+// The page reads the client id from the route; the test router has no dynamic pages.
+const { ID } = vi.hoisted(() => ({ ID: "7d1f0c2a-1111-4222-8333-444455556666" }))
+mockNuxtImport("useRoute", () => () => ({ params: { id: ID }, query: {} }))
 
-const ID = "7d1f0c2a-1111-4222-8333-444455556666"
 const ROUTE = `/clientes/${ID}/arquivos`
 const ITEM = {
   id: "9e9e9e9e-1111-4222-8333-444455556666",
@@ -54,6 +56,11 @@ describe("dashboard files page", () => {
     expect(row).toContain("2 KB")
     expect(row).toContain("Processado")
     expect(row).toContain("30/11/2026")
+    expect(w.find("caption").text()).toBe("Arquivos enviados para este cliente")
+    const card = w.find("[data-cards] li").text()
+    expect(card).toContain("lancamentos-exemplo.csv")
+    expect(card).toContain("Processado")
+    expect(card).toContain("28/02/2027")
   })
 
   it("rejects a wrong type before uploading", async () => {
@@ -68,7 +75,7 @@ describe("dashboard files page", () => {
     const w = await mountSuspended(ArquivosPage, { route: ROUTE })
     const file = new File(["a;b"], "novo.csv", { type: "text/csv" })
     await pick(w, file)
-    expect(uploads.upload).toHaveBeenCalledWith(expect.any(String), file, expect.any(Function))
+    expect(uploads.upload).toHaveBeenCalledWith(ID, file, expect.any(Function))
     expect(w.find("[data-upload-status]").text()).toBe("Arquivo novo.csv enviado.")
     expect(uploads.list).toHaveBeenCalledTimes(2)
   })
