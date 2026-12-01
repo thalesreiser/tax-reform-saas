@@ -72,6 +72,7 @@ function onSoltar(event: DragEvent) {
   void enviar(event.dataTransfer?.files[0])
 }
 
+const itens = computed(() => lista.value?.items ?? [])
 const colunas = ["arquivo", "tamanho", "status", "enviado", "guardado"] as const
 </script>
 
@@ -140,15 +141,11 @@ const colunas = ["arquivo", "tamanho", "status", "enviado", "guardado"] as const
         variant="subtle"
         :description="t(erroArquivoKey(erroLista, 'carregar'))"
       />
-      <p v-else-if="!lista?.items.length" class="text-sm text-muted">{{ a("nenhum") }}</p>
+      <p v-else-if="!itens.length" class="text-sm text-muted">{{ a("nenhum") }}</p>
       <template v-else>
         <!-- Phones: one card per file, like the dashboard tables (decision 2026-12-01). -->
         <ul class="space-y-2 sm:hidden" :aria-label="a('legenda')" data-cards>
-          <li
-            v-for="item in lista?.items ?? []"
-            :key="item.id"
-            class="rounded-xl border border-default p-3"
-          >
+          <li v-for="item in itens" :key="item.id" class="rounded-xl border border-default p-3">
             <div class="flex items-start justify-between gap-3">
               <p class="min-w-0 truncate font-medium text-highlighted">
                 {{ item.originalFilename }}
@@ -161,9 +158,9 @@ const colunas = ["arquivo", "tamanho", "status", "enviado", "guardado"] as const
               <dt>{{ a("colunas.tamanho") }}</dt>
               <dd>{{ rotuloTamanho(item.sizeBytes) }}</dd>
               <dt>{{ a("colunas.enviado") }}</dt>
-              <dd><time :datetime="item.createdAt">{{ rotuloDataHora(item.createdAt) }}</time></dd>
+              <dd>{{ rotuloDataHora(item.createdAt) }}</dd>
               <dt>{{ a("colunas.guardado") }}</dt>
-              <dd><time :datetime="item.retainUntil">{{ rotuloData(item.retainUntil) }}</time></dd>
+              <dd>{{ rotuloData(item.retainUntil) }}</dd>
             </dl>
           </li>
         </ul>
@@ -182,7 +179,7 @@ const colunas = ["arquivo", "tamanho", "status", "enviado", "guardado"] as const
               </tr>
             </thead>
             <tbody>
-              <tr v-for="item in lista?.items ?? []" :key="item.id" class="border-t border-default">
+              <tr v-for="item in itens" :key="item.id" class="border-t border-default">
                 <td class="max-w-48 truncate px-2 py-2" :title="item.originalFilename">
                   {{ item.originalFilename }}
                 </td>
