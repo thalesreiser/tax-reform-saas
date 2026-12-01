@@ -61,7 +61,8 @@ export function retainUntil(from: Date): Date {
 
 /**
  * Deletes, from the office's bucket, the files of the office's uploads whose `retain_until` has
- * passed and marks them `expired`, in the transaction of `withOffice` (run as the job role, which may update the status).
+ * passed and marks them `expired`, in the transaction of `withOffice` (run as the job role, which
+ * may update the status).
  * The objects go first: if storage fails, the transaction rolls back and the next run retries.
  * Returns the number of uploads expired.
  */
@@ -82,7 +83,8 @@ export async function expireUploads(
     )
     .for("update")
   if (due.length === 0) return 0
-  await storage.remove(officeBucket(officeId), due.map((row) => row.path))
+  const paths = due.map((row) => row.path)
+  await storage.remove(officeBucket(officeId), paths)
   await tx
     .update(dashboardUploads)
     .set({ status: "expired" })
