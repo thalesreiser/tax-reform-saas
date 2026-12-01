@@ -145,7 +145,14 @@ class TokenProvider:
             raise ReauthorisationRequired(self.office_id, "no Conta Azul tokens stored")
         if tokens.expires_at - self._config.refresh_margin > self._clock():
             return tokens.access_token
-        return self._refresh(tokens).access_token
+        try:
+            return self._refresh(tokens).access_token
+        except BaseException:
+            # A store that locked the row on load (PostgresTokenStore) lets go of it.
+            release = getattr(self._store, "release", None)
+            if callable(release):
+                release(self.office_id)
+            raise
 
     def _refresh(self, current: TokenSet) -> TokenSet:
         client_id, client_secret = _client_credentials()
