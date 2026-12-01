@@ -236,7 +236,7 @@ const imprimir = () => window.print()
               :items="
                 JANELAS_MENSAIS.map(([k, v]) => ({
                   label: t(`painel.financeiro.janelas.${k}`),
-                  value: v,
+                  value: Number(v),
                 }))
               "
             />
@@ -250,7 +250,7 @@ const imprimir = () => window.print()
               :items="
                 opcoesFluxo.map(([k, v]) => ({
                   label: t(`painel.financeiro.janelasFluxo.${k}`),
-                  value: v,
+                  value: Number(v),
                 }))
               "
             />
