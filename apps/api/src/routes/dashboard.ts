@@ -112,6 +112,20 @@ async function load(tx: OfficeTx, clientId: string): Promise<ClientDashboard | n
     byMonth.set(mes, item)
   }
 
+  // Opening balance (INT-01.4, Conta Azul only): projected = balance + net of the forecast days,
+  // summed in numeric so no float arithmetic touches the amounts.
+  const [saldo] = await rows<NonNullable<ClientDashboard["saldo"]>>(
+    tx,
+    sql`select to_char(b.dt_saldo, 'YYYY-MM-DD') as dt_saldo, b.vl_saldo::float8 as atual,
+          to_char(${ref}::date + ${FORECAST_DAYS}::int, 'YYYY-MM-DD') as dt_previsto,
+          (b.vl_saldo + coalesce((
+            select sum(f.vl_entrada_prevista - f.vl_saida_prevista)
+            from dashboard_daily_cash_flow f
+            where f.client_id = ${clientId} and f.dt_data > ${ref}::date
+              and f.dt_data <= ${ref}::date + ${FORECAST_DAYS}::int), 0))::float8 as previsto
+        from dashboard_cash_balances b where b.client_id = ${clientId}`,
+  )
+
   // Comparison blocks are zero-filled when the month is missing, like the exporter.
   const current = ref.slice(0, 7)
   const totals = (mes: string): Totals =>
@@ -133,6 +147,7 @@ async function load(tx: OfficeTx, clientId: string): Promise<ClientDashboard | n
     fluxo_caixa_diario: cashFlow,
     vencidos: { receber: await overdue("RECEITA"), pagar: await overdue("DESPESA") },
     top_categorias: [...byMonth.values()],
+    ...(saldo === undefined ? {} : { saldo }),
   }
 }
 

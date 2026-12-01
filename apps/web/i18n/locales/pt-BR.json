@@ -256,6 +256,8 @@
         "despesa": "Despesa do mês",
         "resultado": "Resultado do mês",
         "saldoPrevisto": "Saldo previsto ({dias} dias)",
+        "saldoAtual": "Saldo atual",
+        "saldoPrevistoEm": "Saldo previsto em {dia}",
         "pagarVencidas": "Contas a pagar vencidas ({n})",
         "receberVencidas": "Contas a receber vencidas ({n})"
       },

@@ -162,6 +162,24 @@ describe("GET /v1/clients/:id/dashboard", () => {
     ])
   })
 
+  it("adds the opening and projected balance only when a balance was loaded", async () => {
+    expect(clientDashboardSchema.parse((await get(officeA, loaded)).json()).saldo).toBeUndefined()
+    await db.admin.query(
+      `insert into dashboard_cash_balances (office_id, client_id, refresh_run_id, dt_saldo, vl_saldo, nr_contas)
+       select office_id, client_id, refresh_run_id, '2026-10-31', '1000.10', 2
+       from dashboard_monthly_results where client_id = $1 limit 1`,
+      [loaded],
+    )
+    const data = clientDashboardSchema.parse((await get(officeA, loaded)).json())
+    // 1000.10 + (250.00 - 50.00) due on 2026-11-05, inside the 30 forecast days.
+    expect(data.saldo).toEqual({
+      dt_saldo: "2026-10-31",
+      atual: 1000.1,
+      dt_previsto: "2026-11-30",
+      previsto: 1200.1,
+    })
+  })
+
   it("answers 204 while the client has no successful load", async () => {
     expect((await get(officeA, empty)).statusCode).toBe(204)
   })

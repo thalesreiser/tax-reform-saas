@@ -58,6 +58,26 @@ test("cash-flow series split realised and forecast days in whole cents", () => {
   assert.equal(saldoPrevisto(FINANCEIRO), 399.8)
 })
 
+test("with an opening balance the forecast card splits into current and projected balance", () => {
+  const dados = {
+    ...FINANCEIRO,
+    saldo: { dt_saldo: "2026-10-31", atual: 1000.1, dt_previsto: "2026-11-30", previsto: 1399.9 },
+  }
+  const kpis = montarKpis(dados, ["fluxo_caixa_previsto", "resultado"], t)
+  assert.deepEqual(
+    kpis.map((k) => [k.chave, k.rotulo, k.valor]),
+    [
+      ["resultado", "painel.financeiro.kpis.resultado", 500],
+      ["saldo_atual", "painel.financeiro.kpis.saldoAtual", 1000.1],
+      ["fluxo_caixa_previsto", 'painel.financeiro.kpis.saldoPrevistoEm {"dia":"30/11"}', 1399.9],
+    ],
+  )
+  assert.equal(kpis[1]?.nota, 'painel.financeiro.posicao {"dia":"31/10"}')
+  // Without a balance the net-only card stays.
+  const [semSaldo] = montarKpis(FINANCEIRO, ["fluxo_caixa_previsto"], t)
+  assert.equal(semSaldo?.valor, 399.8)
+})
+
 test("cash-flow windows keep only what the data covers", () => {
   assert.deepEqual(
     janelasFluxo(31).map(([chave]) => chave),

@@ -9,7 +9,8 @@ export type DadosFinanceiro = ClientDashboard
 export type KpiChave = (typeof ORDEM_KPIS)[number]
 
 export interface KpiPainel {
-  chave: KpiChave
+  /** `saldo_atual` is the extra card shown with the opening balance (INT-01.4). */
+  chave: KpiChave | "saldo_atual"
   rotulo: string
   valor: number
   formato: FormatoValor
@@ -108,7 +109,9 @@ export function comparativoDoMes(
 
 /**
  * KPI row in ORDEM_KPIS order, filtered by `kpisAtivos`. Revenue, expense and result follow the
- * chosen month; forecast and overdue cards are snapshots at the reference date.
+ * chosen month; forecast and overdue cards are snapshots at the reference date. With an opening
+ * balance (`dados.saldo`), the forecast card becomes "Saldo atual" + "Saldo previsto em dd/mm",
+ * both computed by the API.
  */
 export function montarKpis(
   dados: DadosFinanceiro,
@@ -172,7 +175,25 @@ export function montarKpis(
       nota: posicao,
     },
   }
-  return ORDEM_KPIS.filter((chave) => kpisAtivos.includes(chave)).map((chave) => cards[chave])
+  const saldo = dados.saldo
+  const expandir = (chave: KpiChave): KpiPainel[] => {
+    if (chave !== "fluxo_caixa_previsto" || !saldo) return [cards[chave]]
+    const atual: KpiPainel = {
+      chave: "saldo_atual",
+      rotulo: k("saldoAtual"),
+      valor: saldo.atual,
+      formato: "moeda",
+      melhorQuando: "maior",
+      nota: t("painel.financeiro.posicao", { dia: rotuloDia(saldo.dt_saldo, false) }),
+    }
+    const previsto: KpiPainel = {
+      ...cards.fluxo_caixa_previsto,
+      rotulo: k("saldoPrevistoEm", { dia: rotuloDia(saldo.dt_previsto, false) }),
+      valor: saldo.previsto,
+    }
+    return [atual, previsto]
+  }
+  return ORDEM_KPIS.filter((chave) => kpisAtivos.includes(chave)).flatMap(expandir)
 }
 
 const liquido = (entrada: number, saida: number) =>

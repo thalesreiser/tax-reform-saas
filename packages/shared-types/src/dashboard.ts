@@ -70,6 +70,14 @@ export const clientDashboardSchema = z.strictObject({
       despesa: z.array(categoria).max(5),
     }),
   ),
+  /**
+   * Opening balance (INT-01.4), only when the source sends account balances (Conta Azul):
+   * `atual` = sum of the account balances on `dt_saldo`; `previsto` = `atual` plus the forecast
+   * inflows minus outflows due after dt_referencia up to `dt_previsto` (dt_referencia + 30 days).
+   */
+  saldo: z
+    .strictObject({ dt_saldo: dia, atual: valor, dt_previsto: dia, previsto: valor })
+    .optional(),
 })
 
 export type ClientDashboard = z.output<typeof clientDashboardSchema>
