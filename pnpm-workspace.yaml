@@ -15,9 +15,9 @@ catalog:
   "@nuxt/test-utils": 4.4.0
   "@nuxt/ui": 4.13.1
   "@nuxtjs/i18n": 10.7.0
-  "@sentry/node": 11.19.0
-  "@sentry/nuxt": 11.19.0
-  "@sentry/vue": 11.19.0
+  "@sentry/node": 11.20.0
+  "@sentry/nuxt": 11.20.0
+  "@sentry/vue": 11.20.0
   "@types/node": 24.19.4
   "@types/pg": 8.23.1
   "@vue/test-utils": 2.6.0
@@ -26,7 +26,7 @@ catalog:
   drizzle-kit: 0.31.11
   drizzle-orm: 0.45.4
   echarts: 6.1.0
-  eslint: 10.15.0
+  eslint: 10.16.0
   eslint-config-prettier: 10.1.9
   eslint-plugin-vue: 10.12.1
   fastify: 5.12.8
@@ -51,7 +51,7 @@ catalog:
   vue-router: 5.5.3
   vue-echarts: 8.3.2
   vue-tsc: 3.3.14
-  wrangler: 4.168.0
+  wrangler: 4.169.0
   zod: 4.6.7
 
 engineStrict: true
