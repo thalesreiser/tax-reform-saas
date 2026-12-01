@@ -25,12 +25,27 @@ export function mockFetch(...responses: (Response | Error)[]): FetchMock {
   })
 }
 
+// Requests held by `hangingFetch` until they are aborted. Node's `Request` follows the caller's
+// signal through a weak reference, so a request nothing else holds (its pending promise is only
+// reachable from its own abort listener) can be garbage-collected before the timeout fires; the
+// abort then never arrives and the test hangs. The real fetch keeps the request alive while the
+// call is in flight; this set does the same for the mock.
+const pendingRequests = new Set<Request>()
+
 /** A fetch that never answers, until the request is aborted (as the real fetch does). */
 export function hangingFetch(): FetchMock {
   return vi.fn(
     (request: Request) =>
       new Promise<Response>((_resolve, reject) => {
-        request.signal.addEventListener("abort", () => reject(request.signal.reason as Error))
+        pendingRequests.add(request)
+        request.signal.addEventListener(
+          "abort",
+          () => {
+            pendingRequests.delete(request)
+            reject(request.signal.reason as Error)
+          },
+          { once: true },
+        )
       }),
   )
 }
