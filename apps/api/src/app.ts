@@ -19,6 +19,7 @@ import { configOriginPolicy, isAllowedOrigin } from "./origins.js"
 import { errorHandler, problem, sendProblem } from "./problem.js"
 import { auditRoutes } from "./routes/audit.js"
 import { clientRoutes } from "./routes/clients.js"
+import { dashboardRoutes } from "./routes/dashboard.js"
 import { dashboardMappingRoutes } from "./routes/dashboard-mapping.js"
 import { fiscalProfileRoutes } from "./routes/fiscal-profile.js"
 import { healthRoutes } from "./routes/health.js"
@@ -157,6 +158,7 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
 
   await app.register(fiscalProfileRoutes, { db, authenticate: [app.requireOffice] })
   await app.register(dashboardMappingRoutes, { db, authenticate: [app.requireOffice] })
+  await app.register(dashboardRoutes, { db, authenticate: [app.requireOffice] })
 
   app.get("/openapi.json", { schema: { hide: true } }, () => app.swagger())
 
