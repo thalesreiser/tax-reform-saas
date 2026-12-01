@@ -11,7 +11,7 @@
     "typecheck": "nuxt typecheck",
     "lint": "eslint .",
     "test": "vitest run",
-    "build:cloudflare": "NITRO_PRESET=cloudflare_module nuxt build",
+    "build:cloudflare": "pnpm --filter @trs/shared-types build && NITRO_PRESET=cloudflare_module nuxt build",
     "deploy:cloudflare": "wrangler deploy"
   },
   "dependencies": {
@@ -20,6 +20,7 @@
     "@nuxtjs/i18n": "catalog:",
     "@sentry/nuxt": "catalog:",
     "@sentry/vue": "catalog:",
+    "@trs/shared-types": "workspace:*",
     "echarts": "catalog:",
     "nuxt": "catalog:",
     "tailwindcss": "catalog:",
@@ -32,7 +33,6 @@
     "@iconify-json/lucide": "catalog:",
     "@nuxt/test-utils": "catalog:",
     "@trs/eslint-config": "workspace:*",
-    "@trs/shared-types": "workspace:*",
     "@types/node": "catalog:",
     "@vue/test-utils": "catalog:",
     "eslint": "catalog:",
