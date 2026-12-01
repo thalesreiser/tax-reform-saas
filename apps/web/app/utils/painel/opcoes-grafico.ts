@@ -135,10 +135,7 @@ function estiloSerie(
 }
 
 /** Dashed vertical "Hoje" line on the reference day, where realised turns into forecast. */
-function marcaHoje(
-  config: ConfigGrafico,
-  tema: TemaGrafico,
-): Record<string, unknown> | undefined {
+function marcaHoje(config: ConfigGrafico, tema: TemaGrafico): Record<string, unknown> | undefined {
   const ref = indiceReferencia(config)
   const temPrevisto = config.series.some((serie) => serie.nome === "Previsto")
   if (config.tipo !== "linha" || !temPrevisto || ref < 0) return undefined

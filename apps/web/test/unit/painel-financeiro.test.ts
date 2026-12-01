@@ -26,7 +26,10 @@ test("formats months and days in pt-BR", () => {
 
 test("builds the KPI row in order, filtered by the active KPIs", () => {
   const kpis = montarKpis(FINANCEIRO, ["contas_pagar_vencidas", "resultado", "receita"], t)
-  assert.deepEqual(kpis.map((k) => k.chave), ["receita", "resultado", "contas_pagar_vencidas"])
+  assert.deepEqual(
+    kpis.map((k) => k.chave),
+    ["receita", "resultado", "contas_pagar_vencidas"],
+  )
   assert.equal(kpis[1]?.valor, 500)
   assert.equal(kpis[1]?.anterior, 200)
   assert.equal(kpis[2]?.nota, 'painel.financeiro.posicao {"dia":"31/10"}')
@@ -51,7 +54,10 @@ test("cash-flow series split realised and forecast days in whole cents", () => {
 })
 
 test("cash-flow windows keep only what the data covers", () => {
-  assert.deepEqual(janelasFluxo(31).map(([chave]) => chave), ["ultimos30", "proximos30", "tudo"])
+  assert.deepEqual(
+    janelasFluxo(31).map(([chave]) => chave),
+    ["ultimos30", "proximos30", "tudo"],
+  )
 })
 
 test("chart theme follows the colour mode and the office brand colour", () => {
