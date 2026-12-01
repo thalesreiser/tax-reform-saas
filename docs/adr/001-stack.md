@@ -51,3 +51,9 @@ Option 1.
   must pass before merge.
 - Every stored result records the engine tag and the rule table version.
 - Hosting cost includes two JVM containers (about 512 MB to 1 GB RAM each; measured in MOT-01.1).
+
+## Notes
+
+- 2026-11-30: the engines are pinned to a release commit SHA (the tag is recorded), not to the
+  tag alone, since a tag can be moved. "Pinned tag" and "tag bump" above should be read that way;
+  see [engines/README.md](../../engines/README.md) (PR #65).

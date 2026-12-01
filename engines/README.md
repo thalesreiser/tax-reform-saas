@@ -1,7 +1,7 @@
 # Official engines
 
 The CBS, IBS and IS values come from the Receita Federal engines (MIT), run **unmodified** and
-**pinned to a release tag** ([ADR 001](../docs/adr/001-stack.md),
+**pinned to a release commit SHA** (the tag is recorded) ([ADR 001](../docs/adr/001-stack.md),
 [ADR 004](../docs/adr/004-official-engines-runtime.md)):
 
 | Engine           | Upstream                                                                                               | HTTP                           | Health         |

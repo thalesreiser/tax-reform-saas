@@ -33,7 +33,7 @@ Priorities: **M** must for the MVP, **S** should (right after launch), **C** cou
 
 | ID | Requirement | Prio. |
 |---|---|---|
-| RNF-01 | New taxes come only from the official engines, unmodified, pinned to a release tag | M |
+| RNF-01 | New taxes come only from the official engines, unmodified, pinned to a release commit SHA (the tag is recorded) | M |
 | RNF-02 | Office data is isolated with row-level security; secrets never in the repository | M |
 | RNF-03 | Calculation API p95 below 500 ms for a 20-item invoice | M |
 | RNF-04 | Money uses decimal arithmetic (no floating point); rounding follows the official engine | M |
