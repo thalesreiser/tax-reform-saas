@@ -294,6 +294,44 @@
         "titulo": "Principais categorias do mês",
         "legenda": "Principais categorias de {mes}"
       }
+    },
+    "arquivos": {
+      "abrir": "Arquivos do painel",
+      "titulo": "Arquivos do painel",
+      "intro": "Envie a planilha financeira do cliente em CSV ou XLSX, com até 10 MB. Os arquivos ficam guardados por 90 dias.",
+      "escolher": "Escolher arquivo",
+      "soltar": "ou arraste o arquivo para esta área",
+      "seletor": "Arquivo CSV ou XLSX",
+      "enviando": "Enviando {nome}: {pct}%",
+      "enviado": "Arquivo {nome} enviado.",
+      "recentes": "Envios recentes",
+      "nenhum": "Nenhum arquivo enviado ainda.",
+      "legenda": "Arquivos enviados para este cliente",
+      "colunas": {
+        "arquivo": "Arquivo",
+        "tamanho": "Tamanho",
+        "status": "Situação",
+        "enviado": "Enviado em",
+        "guardado": "Guardado até"
+      },
+      "status": {
+        "pending": "Aguardando processamento",
+        "processed": "Processado",
+        "failed": "Falhou",
+        "expired": "Expirado"
+      },
+      "erros": {
+        "tipo": "Formato não aceito. Envie um arquivo .csv ou .xlsx.",
+        "tamanho": "O arquivo passa de 10 MB. Reduza o período ou divida a planilha.",
+        "vazio": "O arquivo está vazio.",
+        "conteudo": "O conteúdo do arquivo não corresponde a um CSV ou XLSX válido.",
+        "indisponivel": "Painel não implantado para este escritório. Fale com o suporte para ativar.",
+        "rede": "Sem conexão com o servidor. Tente novamente.",
+        "semPermissao": "Você não tem permissão para enviar arquivos deste cliente.",
+        "naoEncontrado": "Cliente não encontrado.",
+        "enviar": "Não foi possível enviar o arquivo. Tente novamente em instantes.",
+        "carregar": "Não foi possível carregar a lista de arquivos."
+      }
     }
   },
   "dashboard": {
