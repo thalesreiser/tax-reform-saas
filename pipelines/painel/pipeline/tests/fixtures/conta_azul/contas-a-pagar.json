@@ -1,0 +1,29 @@
+{
+  "itens_totais": 1,
+  "itens": [
+    {
+      "id": "p-001",
+      "descricao": "Aluguel",
+      "data_vencimento": "2026-12-10",
+      "data_competencia": "2026-12-01",
+      "status": "EM_ABERTO",
+      "total": 2000.0,
+      "pago": 0,
+      "nao_pago": 2000.0,
+      "data_criacao": "2026-12-01T10:00:00",
+      "data_alteracao": "2026-12-10T12:00:00",
+      "categorias": [
+        {
+          "id": "cat-d1",
+          "nome": "Aluguel"
+        }
+      ],
+      "centros_custo": [],
+      "fornecedor": {
+        "id": "f-001",
+        "nome": "Imobiliária Fictícia S.A."
+      },
+      "renegociacao": null
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "r-002",
+  "conta_financeira": {
+    "id": "cf-2"
+  },
+  "data_pagamento_previsto": "2026-11-10",
+  "valor_pago": 300.0,
+  "baixas": [
+    {
+      "id": "b-2",
+      "data_pagamento": "2026-11-12",
+      "valor_composicao": 300.0,
+      "conta_financeira": {
+        "id": "cf-2"
+      }
+    }
+  ]
+}
