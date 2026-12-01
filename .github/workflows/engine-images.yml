@@ -1,6 +1,6 @@
 name: Engine images
 
-# Builds one container image per official engine from the tags pinned in engines/versions.env, runs
+# Builds one container image per official engine from the commits pinned in engines/versions.env, runs
 # both with real memory limits (engines/compose.yml), repeats the smoke test against the containers,
 # scans them and, on pushes to develop and main, publishes the tested images to GHCR (MOT-01.2,
 # ADR 004). The engines are never modified: the upstream repositories are built as they are.
@@ -49,7 +49,7 @@ jobs:
         id: pins
         run: grep -E '^[A-Z_]+=' engines/versions.env >> "$GITHUB_OUTPUT"
 
-      - name: Check that the pinned tags still point to the pinned commits
+      - name: Check the pinned commits (warns if an upstream tag moved)
         run: engines/scripts/check-pins.sh
 
       - name: Check out calculadora-rtc-regime-regular ${{ steps.pins.outputs.REGIME_REGULAR_TAG }}

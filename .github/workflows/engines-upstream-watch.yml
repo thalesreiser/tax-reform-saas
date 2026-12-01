@@ -96,7 +96,7 @@ jobs:
             exit 1
           fi
           sed -i -E "s/^${PIN}_TAG=.*/${PIN}_TAG=${LATEST}/; s/^${PIN}_SHA=.*/${PIN}_SHA=${sha}/" engines/versions.env
-          engines/scripts/check-pins.sh engines/versions.env
+          engines/scripts/check-pins.sh --strict engines/versions.env
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
       - name: Write the PR body
