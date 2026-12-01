@@ -150,7 +150,9 @@ const colunas = ["arquivo", "tamanho", "status", "enviado", "guardado"] as const
             class="rounded-xl border border-default p-3"
           >
             <div class="flex items-start justify-between gap-3">
-              <p class="min-w-0 truncate font-medium text-highlighted">{{ item.originalFilename }}</p>
+              <p class="min-w-0 truncate font-medium text-highlighted">
+                {{ item.originalFilename }}
+              </p>
               <UBadge :color="corStatus[item.status]" variant="subtle" class="shrink-0">
                 {{ a(`status.${item.status}`) }}
               </UBadge>
@@ -159,13 +161,9 @@ const colunas = ["arquivo", "tamanho", "status", "enviado", "guardado"] as const
               <dt>{{ a("colunas.tamanho") }}</dt>
               <dd>{{ rotuloTamanho(item.sizeBytes) }}</dd>
               <dt>{{ a("colunas.enviado") }}</dt>
-              <dd>
-                <time :datetime="item.createdAt">{{ rotuloDataHora(item.createdAt) }}</time>
-              </dd>
+              <dd><time :datetime="item.createdAt">{{ rotuloDataHora(item.createdAt) }}</time></dd>
               <dt>{{ a("colunas.guardado") }}</dt>
-              <dd>
-                <time :datetime="item.retainUntil">{{ rotuloData(item.retainUntil) }}</time>
-              </dd>
+              <dd><time :datetime="item.retainUntil">{{ rotuloData(item.retainUntil) }}</time></dd>
             </dl>
           </li>
         </ul>
@@ -184,11 +182,7 @@ const colunas = ["arquivo", "tamanho", "status", "enviado", "guardado"] as const
               </tr>
             </thead>
             <tbody>
-              <tr
-                v-for="item in lista?.items ?? []"
-                :key="item.id"
-                class="border-t border-default"
-              >
+              <tr v-for="item in lista?.items ?? []" :key="item.id" class="border-t border-default">
                 <td class="max-w-48 truncate px-2 py-2" :title="item.originalFilename">
                   {{ item.originalFilename }}
                 </td>
