@@ -74,6 +74,20 @@ Postgres (Neon in production) through Drizzle ORM on `pg`. Schema: `src/db/schem
   `DATABASE_URL` as a login user that is a member of `trs_app`, a role created by the migrations
   that is never superuser, never `BYPASSRLS` and owns no table. Each environment creates its login
   user once: `CREATE ROLE trs_api LOGIN PASSWORD '...' IN ROLE trs_app;`.
+- **Refresh job role (`trs_job`).** The dashboard pipeline (`pipelines/painel/`: loader
+  `python -m pipeline.carregar`, daily retention `python -m pipeline.retencao --office-id <uuid>`)
+  connects with `PAINEL_DATABASE_URL` as a login user that is a member of `trs_job`, a `NOLOGIN`,
+  non-superuser, non-`BYPASSRLS` role created by migration `0010_dashboard`. Each environment
+  creates its login user once, as the owner, with a password generated for it and kept only in the
+  environment's secret store:
+  `CREATE ROLE trs_job_painel LOGIN PASSWORD '...' IN ROLE trs_job;`, then sets
+  `PAINEL_DATABASE_URL=postgres://trs_job_painel:<password>@<host>:5432/<db>` for the job. The
+  migrations hold all its grants (do not grant anything by hand): `SELECT` on `offices`, `clients`,
+  `dashboard_client_mappings`; `SELECT, UPDATE (status)` on `dashboard_uploads`;
+  `SELECT, INSERT, UPDATE, DELETE` on `dashboard_refresh_runs` (`DELETE` since `0013`, for the
+  90-day retention, which keeps runs still referenced by mart rows); `SELECT, INSERT, DELETE` on
+  the four `dashboard_*` marts; `SELECT, UPDATE` on `conta_azul_connections`. The job binds
+  `app.office_id` per transaction, so it reads and writes one office at a time.
 - **Policies.** Each tenant table has `ENABLE` and `FORCE ROW LEVEL SECURITY` and a policy
   `office_id = app_current_office_id()` for both reading (`USING`) and writing (`WITH CHECK`).
   `app_current_office_id()` reads the transaction-local setting `app.office_id`; when it is not set
