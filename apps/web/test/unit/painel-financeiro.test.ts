@@ -10,7 +10,12 @@ import {
   saldoPrevisto,
   seriesFluxoCaixa,
 } from "../../app/utils/painel/financeiro"
-import { TEMA_CLARO, TEMA_ESCURO, temaGrafico } from "../../app/utils/painel/opcoes-grafico"
+import {
+  contraste,
+  TEMA_CLARO,
+  TEMA_ESCURO,
+  temaGrafico,
+} from "../../app/utils/painel/opcoes-grafico"
 import { FINANCEIRO } from "../nuxt/fixtures/financeiro"
 
 // Echoes the key and parameters, so the tests check which message is used.
@@ -68,4 +73,14 @@ test("chart theme follows the colour mode and the office brand colour", () => {
   assert.equal(tema.series.Realizado, "#0a7f5a")
   assert.equal(tema.series.Receita, TEMA_ESCURO.series.Receita)
   assert.equal(tema.texto, TEMA_ESCURO.texto)
+})
+
+test("brand colour below 3:1 on the page of the mode falls back to Aurora", () => {
+  assert.ok(Math.abs(contraste("#ffffff", "#000000") - 21) < 1e-9)
+  // Light yellow: invisible on the light page, fine on the dark one.
+  assert.equal(temaGrafico(false, "#fde68a"), TEMA_CLARO)
+  assert.equal(temaGrafico(true, "#fde68a").series.Resultado, "#fde68a")
+  // Navy: fine on the light page, invisible on the dark one.
+  assert.equal(temaGrafico(false, "#1e3a8a").series.Realizado, "#1e3a8a")
+  assert.equal(temaGrafico(true, "#1e3a8a"), TEMA_ESCURO)
 })
