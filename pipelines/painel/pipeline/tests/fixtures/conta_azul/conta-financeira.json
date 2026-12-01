@@ -1,0 +1,19 @@
+{
+  "itens_totais": 2,
+  "itens": [
+    {
+      "id": "cf-1",
+      "nome": "Banco Exemplo",
+      "tipo": "CONTA_CORRENTE",
+      "banco": "OUTROS",
+      "ativo": true
+    },
+    {
+      "id": "cf-2",
+      "nome": "Caixa Fictício",
+      "tipo": "CAIXINHA",
+      "banco": "OUTROS",
+      "ativo": true
+    }
+  ]
+}
