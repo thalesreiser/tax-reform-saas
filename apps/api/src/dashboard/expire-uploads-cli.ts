@@ -27,7 +27,7 @@ try {
   for (const officeId of officeIds) {
     try {
       const count = await withOffice(db, officeId, (tx) => expireUploads(tx, storage))
-      console.log(`office ${officeId}: ${count} upload(s) expired`)
+      process.stdout.write(`office ${officeId}: ${count} upload(s) expired\n`)
     } catch (error) {
       failed += 1
       console.error(`office ${officeId}: failed (${error instanceof Error ? error.message : "?"})`)

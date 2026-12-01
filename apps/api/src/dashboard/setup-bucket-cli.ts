@@ -24,7 +24,7 @@ if (found.ok) {
     console.error(`Bucket ${bucket} exists and is PUBLIC; make it private in the dashboard.`)
     process.exit(1)
   }
-  console.log(`Bucket ${bucket} exists and is private.`)
+  process.stdout.write(`Bucket ${bucket} exists and is private.\n`)
   process.exit(0)
 }
 
@@ -43,4 +43,4 @@ if (!created.ok) {
   console.error(`Creating bucket ${bucket} failed with status ${created.status}.`)
   process.exit(1)
 }
-console.log(`Bucket ${bucket} created (private).`)
+process.stdout.write(`Bucket ${bucket} created (private).\n`)

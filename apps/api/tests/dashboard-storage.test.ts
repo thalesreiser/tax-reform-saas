@@ -5,27 +5,27 @@ const KEY = "test-service-key-not-real"
 
 function recorder(status = 200) {
   const calls: { url: string; init: RequestInit }[] = []
-  const fetch = (url: string | URL | Request, init?: RequestInit) => {
-    calls.push({ url: String(url), init: init ?? {} })
+  const fetch: typeof globalThis.fetch = (url, init) => {
+    calls.push({ url: url instanceof Request ? url.url : url.toString(), init: init ?? {} })
     return Promise.resolve(new Response(`{"echo":"${KEY}"}`, { status }))
   }
-  return { calls, fetch: fetch as typeof globalThis.fetch }
+  return { calls, fetch }
 }
 
 describe("supabaseStorage", () => {
   it("uploads to the bucket path with the key read at call time", async () => {
-    let key: string | undefined
+    const env: { key?: string } = {}
     const { calls, fetch } = recorder()
     const storage = supabaseStorage({
       url: "https://example.supabase.co",
       bucket: "dashboard-uploads",
-      serviceKey: () => key,
+      serviceKey: () => env.key,
       fetch,
     })
     await expect(storage.put("o/c/u.csv", Buffer.from("a"), "text/csv")).rejects.toThrow(
       "not configured",
     )
-    key = KEY
+    env.key = KEY
     await storage.put("o/c/u.csv", Buffer.from("a"), "text/csv")
     expect(calls[0]?.url).toBe(
       "https://example.supabase.co/storage/v1/object/dashboard-uploads/o/c/u.csv",

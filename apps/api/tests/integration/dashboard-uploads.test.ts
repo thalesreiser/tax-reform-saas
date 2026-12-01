@@ -87,7 +87,7 @@ const csv = "Vencimento;Valor (R$);Tipo\n2026-10-01;100,00;RECEITA\n"
 const auditCount = async () =>
   Number(
     (
-      await db.admin.query(
+      await db.admin.query<{ count: string }>(
         "select count(*) from audit_events where action = 'client.dashboard_file_uploaded' and resource_id = $1",
         [clientA],
       )
