@@ -11,6 +11,7 @@ import {
 } from "fastify-type-provider-zod"
 import { createAuth } from "./auth/auth.js"
 import { LogMailer, type Mailer } from "./auth/mailer.js"
+import { type UploadStorage, supabaseStorage } from "./dashboard/storage.js"
 import { registerAuth } from "./auth/plugin.js"
 import type { Config } from "./config.js"
 import { CnpjLookup, brasilApiProvider } from "./clients/lookup.js"
@@ -21,6 +22,7 @@ import { auditRoutes } from "./routes/audit.js"
 import { clientRoutes } from "./routes/clients.js"
 import { dashboardRoutes } from "./routes/dashboard.js"
 import { dashboardMappingRoutes } from "./routes/dashboard-mapping.js"
+import { dashboardUploadRoutes } from "./routes/dashboard-uploads.js"
 import { fiscalProfileRoutes } from "./routes/fiscal-profile.js"
 import { healthRoutes } from "./routes/health.js"
 import { memberRoutes } from "./routes/members.js"
@@ -57,6 +59,8 @@ export interface AppDeps {
   mailer?: Mailer
   /** CNPJ lookup; defaults to BrasilAPI (tests pass a fake). */
   cnpjLookup?: CnpjLookup
+  /** Storage of the dashboard uploads; defaults to Supabase Storage (tests pass MemoryStorage). */
+  uploadStorage?: UploadStorage
 }
 
 /**
@@ -158,6 +162,11 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
 
   await app.register(fiscalProfileRoutes, { db, authenticate: [app.requireOffice] })
   await app.register(dashboardMappingRoutes, { db, authenticate: [app.requireOffice] })
+  await app.register(dashboardUploadRoutes, {
+    db,
+    authenticate: [app.requireOffice],
+    storage: deps.uploadStorage ?? supabaseStorage({ url: config.SUPABASE_URL }),
+  })
   await app.register(dashboardRoutes, { db, authenticate: [app.requireOffice] })
 
   app.get("/openapi.json", { schema: { hide: true } }, () => app.swagger())

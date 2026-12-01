@@ -383,3 +383,37 @@ One profile per client (RF-03, BE-02.3): `client_fiscal_profiles` plus its lines
   of the simulation, not of the profile.
 - **Audit:** `client.fiscal_profile_updated` (changed field names and line counts) and
   `client.regime_confirmed` (the regime). Values are never logged.
+
+## Dashboard uploads
+
+Raw CSV/XLSX files of a client's dashboard (PNL-02.2, [ADR 010](../../docs/adr/010-dashboard-module.md)).
+
+| Route                                    | What it does                                       |
+| ---------------------------------------- | -------------------------------------------------- |
+| `POST /v1/clients/:id/dashboard-uploads` | One file, multipart field `file`; 201 with the row |
+| `GET /v1/clients/:id/dashboard-uploads`  | The client's uploads, newest first (last 100)      |
+
+- **Validation:** `.csv` or `.xlsx` only (415 otherwise); the content must match (an XLSX starts
+  with the ZIP signature, a CSV has no NUL byte), else 422; over 10 MB is 413. The browser's content
+  type is ignored.
+- **Storage:** one private Supabase Storage bucket per office (ADR 010), named
+  `painel-<office_id>` (`officeBucket()`), path `<client>/<upload>.<csv|xlsx>` inside it. Buckets
+  are created during the office's onboarding, never at sign-up; until then uploads answer 503
+  "Painel não implantado para este escritório." (no bucket name or provider detail). The API uses
+  the service key (`SUPABASE_SERVICE_ROLE_KEY`), read from the environment at each call, never kept
+  in the config or logged; errors carry the HTTP status only. Access goes through `UploadStorage`
+  (src/dashboard/storage.ts); tests use `MemoryStorage`.
+- **Audit:** `client.dashboard_file_uploaded` with the upload id, type and size; never the file
+  name or contents.
+- **Retention:** `retain_until` is 90 days after the upload. `pnpm uploads:expire --office-id <uuid>`
+  (after a build; repeat the flag for more offices) deletes the due objects and marks the rows
+  `expired`, one office per transaction. It runs as the refresh job role (`JOB_DATABASE_URL`, a
+  login member of `trs_job`) and is meant for the scheduled job of PNL-02.3; it is not scheduled yet.
+
+### Bucket set-up (per office, at onboarding)
+
+`pnpm storage:setup --office-id <uuid>` (in apps/api, after a build) creates or validates that
+office's private bucket; it is idempotent and refuses a public one. The full procedure, with the
+protocol record, verification and rollback, is
+[docs/runbooks/painel-implantacao.md](../../docs/runbooks/painel-implantacao.md). Nothing is created
+by CI.

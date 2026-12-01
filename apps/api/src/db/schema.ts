@@ -520,6 +520,7 @@ export const AUDIT_ACTIONS = [
   "client.fiscal_profile_updated",
   "client.regime_confirmed",
   "client.dashboard_mapping_updated",
+  "client.dashboard_file_uploaded",
 ] as const
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
 

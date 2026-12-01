@@ -11,10 +11,13 @@
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "node dist/db/migrate-cli.js"
+    "db:migrate": "node dist/db/migrate-cli.js",
+    "storage:setup": "node dist/dashboard/setup-bucket-cli.js",
+    "uploads:expire": "node dist/dashboard/expire-uploads-cli.js"
   },
   "dependencies": {
     "@fastify/cors": "catalog:",
+    "@fastify/multipart": "catalog:",
     "@fastify/rate-limit": "catalog:",
     "@fastify/swagger": "catalog:",
     "@sentry/node": "catalog:",
