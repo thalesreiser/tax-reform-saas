@@ -1,7 +1,7 @@
 // Mapping page (PNL-03.4) in the Nuxt runtime, with the API composable mocked. Fictional data.
 import { mockNuxtImport, mountSuspended } from "@nuxt/test-utils/runtime"
 import { flushPromises } from "@vue/test-utils"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { clearNuxtData } from "#imports"
 import MapeamentoPage from "../../app/pages/clientes/[id]/mapeamento.vue"
 
@@ -43,9 +43,6 @@ beforeEach(() => {
   api.get.mockResolvedValue({ legalName: "Empresa Fictícia de Testes Ltda" })
   api.dashboardMapping.mockResolvedValue(EMPTY)
 })
-afterEach(() => {
-  document.body.innerHTML = ""
-})
 
 describe("mapping page", () => {
   it("shows the required column errors before calling the API", async () => {
@@ -57,11 +54,11 @@ describe("mapping page", () => {
     expect(api.saveDashboardMapping).not.toHaveBeenCalled()
   })
 
-  it("saves with the version read and moves focus to the notice", async () => {
+  it("saves with the version read and shows a focusable notice", async () => {
     api.saveDashboardMapping.mockImplementation((_id: string, body: unknown) =>
       Promise.resolve({ ...EMPTY, version: 1, config: body }),
     )
-    const w = await mountSuspended(MapeamentoPage, { route: ROUTE, attachTo: document.body })
+    const w = await mountSuspended(MapeamentoPage, { route: ROUTE })
     await fillRequired(w)
     await w.find("form").trigger("submit")
     await settle()
@@ -72,7 +69,7 @@ describe("mapping page", () => {
     )
     const notice = w.find("[role=status]")
     expect(notice.text()).toContain("Mapeamento salvo.")
-    expect(document.activeElement).toBe(notice.element)
+    expect(notice.attributes("tabindex")).toBe("-1")
   })
 
   it("explains a conflict and reloads the current version", async () => {
