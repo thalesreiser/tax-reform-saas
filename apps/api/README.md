@@ -84,7 +84,7 @@ Postgres (Neon in production) through Drizzle ORM on `pg`. Schema: `src/db/schem
   `PAINEL_DATABASE_URL=postgres://trs_job_painel:<password>@<host>:5432/<db>` for the job. The
   migrations hold all its grants (do not grant anything by hand): `SELECT` on `offices`, `clients`,
   `dashboard_client_mappings`; `SELECT, UPDATE (status)` on `dashboard_uploads`;
-  `SELECT, INSERT, UPDATE, DELETE` on `dashboard_refresh_runs` (`DELETE` since `0013`, for the
+  `SELECT, INSERT, UPDATE, DELETE` on `dashboard_refresh_runs` (`DELETE` since `0015`, for the
   90-day retention, which keeps runs still referenced by mart rows); `SELECT, INSERT, DELETE` on
   the four `dashboard_*` marts; `SELECT, UPDATE` on `conta_azul_connections`. The job binds
   `app.office_id` per transaction, so it reads and writes one office at a time.
