@@ -10,7 +10,8 @@ const api = vi.hoisted(() => ({ get: vi.fn(), dashboard: vi.fn(), dashboardMappi
 const office = vi.hoisted(() => ({ get: vi.fn() }))
 mockNuxtImport("useClients", () => () => api)
 mockNuxtImport("useOfficeSettings", () => () => office)
-mockNuxtImport("useOffice", () => async () => ({ data: ref({ name: "Escritório Exemplo" }) }))
+const escritorio = { data: ref({ name: "Escritório Exemplo" }) }
+mockNuxtImport("useOffice", () => () => Promise.resolve(escritorio))
 
 const ROUTE = "/clientes/7d1f0c2a-1111-4222-8333-444455556666/painel"
 
