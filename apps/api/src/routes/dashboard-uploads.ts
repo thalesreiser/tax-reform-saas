@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto"
 import fastifyMultipart from "@fastify/multipart"
 import { desc, eq } from "drizzle-orm"
+import type { FastifyError } from "fastify"
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod"
 import { z } from "zod"
 import { recordAudit } from "../audit/events.js"
@@ -80,7 +81,7 @@ export const dashboardUploadRoutes: FastifyPluginAsyncZod<DashboardUploadRoutesO
   // Storage failures are 503 with their fixed message (no bucket name, path or provider detail);
   // the shared handler would turn any 5xx into a bare 500.
   app.setErrorHandler((error, request, reply) => {
-    if (!(error instanceof StorageError)) return errorHandler(error, request, reply)
+    if (!(error instanceof StorageError)) return errorHandler(error as FastifyError, request, reply)
     request.log.warn({ storageError: error.message }, "dashboard upload storage unavailable")
     return sendProblem(reply, problem(request, 503, { detail: error.message }))
   })

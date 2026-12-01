@@ -176,14 +176,16 @@ describe("dashboard uploads", () => {
 
   it("retention deletes due objects and marks them expired, as the job role", async () => {
     const later = new Date(Date.now() + 91 * 86_400_000)
-    expect(await withOffice(job, officeB, (tx) => expireUploads(tx, storage, officeB, later))).toBe(0)
-    expect(await withOffice(job, officeA, (tx) => expireUploads(tx, storage, officeA, new Date()))).toBe(0)
-    expect(await withOffice(job, officeA, (tx) => expireUploads(tx, storage, officeA, later))).toBe(2)
+    const expire = (office: string, now: Date) =>
+      withOffice(job, office, (tx) => expireUploads(tx, storage, office, now))
+    expect(await expire(officeB, later)).toBe(0)
+    expect(await expire(officeA, new Date())).toBe(0)
+    expect(await expire(officeA, later)).toBe(2)
     expect(objectsA().size).toBe(0)
     const rows = await db.admin.query("select status from dashboard_uploads where client_id = $1", [
       clientA,
     ])
     expect(rows.rows.map((r: { status: string }) => r.status)).toEqual(["expired", "expired"])
-    expect(await withOffice(job, officeA, (tx) => expireUploads(tx, storage, officeA, later))).toBe(0)
+    expect(await expire(officeA, later)).toBe(0)
   })
 })

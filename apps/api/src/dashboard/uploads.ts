@@ -60,8 +60,8 @@ export function retainUntil(from: Date): Date {
 }
 
 /**
- * Deletes, from the office's bucket, the files of the office's uploads whose `retain_until` has passed and marks them
- * `expired`, in the transaction of `withOffice` (run as the job role, which may update the status).
+ * Deletes, from the office's bucket, the files of the office's uploads whose `retain_until` has
+ * passed and marks them `expired`, in the transaction of `withOffice` (run as the job role, which may update the status).
  * The objects go first: if storage fails, the transaction rolls back and the next run retries.
  * Returns the number of uploads expired.
  */

@@ -21,11 +21,10 @@ describe("supabaseStorage", () => {
       serviceKey: () => env.key,
       fetch,
     })
-    await expect(storage.put("painel-o", "c/u.csv", Buffer.from("a"), "text/csv")).rejects.toThrow(
-      "not configured",
-    )
+    const put = () => storage.put("painel-o", "c/u.csv", Buffer.from("a"), "text/csv")
+    await expect(put()).rejects.toThrow("not configured")
     env.key = KEY
-    await storage.put("painel-o", "c/u.csv", Buffer.from("a"), "text/csv")
+    await put()
     expect(calls[0]?.url).toBe(
       "https://example.supabase.co/storage/v1/object/painel-o/c/u.csv",
     )
