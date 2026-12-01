@@ -1,0 +1,22 @@
+version: 2
+
+sources:
+  - name: financeiro
+    description: Raw tables loaded by `pipeline/ingest.py` for clients on the `financeiro` template.
+    schema: main
+    tags: ['financeiro']
+    tables:
+      - name: raw_financeiro
+        description: >
+          One row per accepted entry, canonical columns already typed by prefix. Optional
+          columns (id_lancamento, dt_competencia, dt_pagamento, nm_conta, nm_contraparte) may be
+          absent when the client does not map them.
+        columns:
+          - name: dt_vencimento
+            data_tests: [not_null]
+          - name: vl_lancamento
+            data_tests: [not_null]
+          - name: tp_lancamento
+            data_tests: [not_null]
+          - name: nm_categoria
+            data_tests: [not_null]

@@ -1,0 +1,198 @@
+version: 2
+
+models:
+  - name: fct_lancamento
+    description: >
+      Financial entries. Grain: one row per entry (`id_lancamento`). `dt_resultado` is the RN-01
+      date for var `regime` (Q-02): `caixa` (default) = `dt_pagamento`, `competencia` =
+      `dt_competencia` (falls back to `dt_vencimento`).
+    columns:
+      - name: id_lancamento
+        description: Entry id.
+        data_tests: [not_null, unique]
+      - name: id_categoria
+        description: Key to `dim_categoria`.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_categoria')
+                field: id_categoria
+      - name: id_conta
+        description: Key to `dim_conta`.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_conta')
+                field: id_conta
+      - name: dt_competencia
+        description: Accrual date; null when not mapped.
+      - name: dt_vencimento
+        description: Due date.
+        data_tests: [not_null]
+      - name: dt_pagamento
+        description: Payment date; null when open.
+      - name: dt_resultado
+        description: Date used for the result under var `regime`; null when not yet realised.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_data')
+                field: dt_data
+      - name: tp_lancamento
+        description: '`RECEITA` or `DESPESA`.'
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['RECEITA', 'DESPESA']
+      - name: nm_contraparte
+        description: Customer or supplier.
+      - name: vl_lancamento
+        description: Absolute amount in BRL.
+        data_tests: [not_null]
+      - name: vl_lancamento_sinal
+        description: Amount with sign (revenue positive, expense negative).
+        data_tests: [not_null]
+      - name: fl_aberto
+        description: True when not paid.
+        data_tests: [not_null]
+      - name: fl_vencido
+        description: Open and due before var `dt_referencia`.
+        data_tests: [not_null]
+      - name: nr_dias_atraso
+        description: Days overdue at the reference date; 0 when not overdue.
+        data_tests: [not_null]
+
+  - name: dim_categoria
+    description: Categories. Grain one row per category and entry type (`id_categoria`).
+    columns:
+      - name: id_categoria
+        description: Hash of type and name.
+        data_tests: [not_null, unique]
+      - name: nm_categoria
+        description: Category name.
+        data_tests: [not_null]
+      - name: tp_lancamento
+        description: '`RECEITA` or `DESPESA`.'
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['RECEITA', 'DESPESA']
+
+  - name: dim_conta
+    description: Bank accounts. Grain one row per account (`id_conta`).
+    columns:
+      - name: id_conta
+        description: Hash of the account name.
+        data_tests: [not_null, unique]
+      - name: nm_conta
+        description: Account name; `Não informada` when the client has none.
+        data_tests: [not_null, unique]
+
+  - name: fct_fluxo_caixa_diario
+    description: >
+      Daily cash flow. Grain one row per day with movement (`dt_data`). Realised = paid entries by
+      `dt_pagamento`; forecast = open entries by `dt_vencimento`.
+    columns:
+      - name: dt_data
+        description: Day; key to `dim_data`.
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments:
+                to: ref('dim_data')
+                field: dt_data
+      - name: vl_entrada_realizada
+        description: Revenue received on the day.
+        data_tests: [not_null]
+      - name: vl_saida_realizada
+        description: Expenses paid on the day.
+        data_tests: [not_null]
+      - name: vl_saldo_realizado
+        description: Received minus paid.
+        data_tests: [not_null]
+      - name: vl_entrada_prevista
+        description: Open revenue due on the day.
+        data_tests: [not_null]
+      - name: vl_saida_prevista
+        description: Open expenses due on the day.
+        data_tests: [not_null]
+      - name: vl_saldo_previsto
+        description: Open revenue minus open expenses due on the day.
+        data_tests: [not_null]
+
+  - name: fct_lancamento_vencido
+    description: >
+      Overdue payables (`DESPESA`) and receivables (`RECEITA`). Grain one row per open entry with
+      `dt_vencimento` before var `dt_referencia` (default current_date).
+    columns:
+      - name: id_lancamento
+        description: Entry id.
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments:
+                to: ref('fct_lancamento')
+                field: id_lancamento
+      - name: id_categoria
+        description: Key to `dim_categoria`.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_categoria')
+                field: id_categoria
+      - name: id_conta
+        description: Key to `dim_conta`.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_conta')
+                field: id_conta
+      - name: tp_lancamento
+        description: '`RECEITA` (receivable) or `DESPESA` (payable).'
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['RECEITA', 'DESPESA']
+      - name: dt_vencimento
+        description: Due date.
+        data_tests: [not_null]
+      - name: nm_contraparte
+        description: Customer or supplier.
+      - name: vl_lancamento
+        description: Open amount in BRL.
+        data_tests: [not_null]
+      - name: nr_dias_atraso
+        description: Days overdue at the reference date (> 0).
+        data_tests: [not_null]
+
+  - name: fct_resultado_mensal
+    description: >
+      RN-01 monthly result. Grain one row per month (`dt_inicio_mes`) under var `regime`.
+    columns:
+      - name: dt_inicio_mes
+        description: First day of the month.
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments:
+                to: ref('dim_data')
+                field: dt_inicio_mes
+      - name: vl_receita
+        description: Revenue in the month.
+        data_tests: [not_null]
+      - name: vl_despesa
+        description: Expenses in the month.
+        data_tests: [not_null]
+      - name: vl_resultado
+        description: Revenue minus expenses.
+        data_tests: [not_null]

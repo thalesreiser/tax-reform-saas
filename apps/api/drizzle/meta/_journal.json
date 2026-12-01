@@ -71,6 +71,13 @@
       "when": 1795458996459,
       "tag": "0009_client_fiscal_profile",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795459001459,
+      "tag": "0010_dashboard",
+      "breakpoints": true
     }
   ]
 }
