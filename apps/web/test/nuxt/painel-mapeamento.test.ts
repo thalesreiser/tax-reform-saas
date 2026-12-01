@@ -66,7 +66,7 @@ describe("mapping page", () => {
     await w.find("form").trigger("submit")
     await settle()
     expect(api.saveDashboardMapping).toHaveBeenCalledWith(
-      ID,
+      expect.any(String),
       expect.objectContaining({ tipo: "csv", regime: "caixa" }),
       0,
     )

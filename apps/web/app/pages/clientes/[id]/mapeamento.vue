@@ -112,7 +112,7 @@ async function recarregar() {
         :description="t(erroMapeamentoKey(erroCarga, 'carregar'))"
       />
 
-      <template v-else-if="atual">
+      <div v-else-if="atual">
         <div
           v-if="aviso"
           ref="aviso"
@@ -220,7 +220,7 @@ async function recarregar() {
             {{ m("salvar") }}
           </UButton>
         </UForm>
-      </template>
+      </div>
     </section>
   </div>
 </template>
