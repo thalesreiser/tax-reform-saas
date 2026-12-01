@@ -138,6 +138,14 @@
       "note": "Exemplo ilustrativo com dados fictícios."
     }
   },
+  "painel": {
+    "semDado": "sem dado",
+    "grafico": {
+      "periodo": "Período",
+      "linha": "Gráfico de linha: {titulo}",
+      "barras": "Gráfico de barras: {titulo}"
+    }
+  },
   "dashboard": {
     "title": "Painel",
     "role": "Seu papel: {role}",
