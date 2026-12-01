@@ -107,7 +107,7 @@ export class MemoryStorage implements UploadStorage {
       objects.set(path, { body, contentType })
       return Promise.resolve()
     } catch (error) {
-      return Promise.reject(error as Error)
+      return Promise.reject(error)
     }
   }
 
@@ -117,7 +117,7 @@ export class MemoryStorage implements UploadStorage {
       for (const path of paths) objects.delete(path)
       return Promise.resolve()
     } catch (error) {
-      return Promise.reject(error as Error)
+      return Promise.reject(error)
     }
   }
 }
