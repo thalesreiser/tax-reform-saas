@@ -165,9 +165,7 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
   await app.register(dashboardUploadRoutes, {
     db,
     authenticate: [app.requireOffice],
-    storage:
-      deps.uploadStorage ??
-      supabaseStorage({ url: config.SUPABASE_URL, bucket: config.DASHBOARD_UPLOADS_BUCKET }),
+    storage: deps.uploadStorage ?? supabaseStorage({ url: config.SUPABASE_URL }),
   })
   await app.register(dashboardRoutes, { db, authenticate: [app.requireOffice] })
 

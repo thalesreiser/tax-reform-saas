@@ -1,8 +1,8 @@
 /**
  * Retention of the dashboard's raw files (ADR 010), for a scheduled job:
  *   node dist/dashboard/expire-uploads-cli.js --office-id <uuid> [--office-id <uuid> ...]
- * Env: JOB_DATABASE_URL (a login member of `trs_job`), SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY,
- * DASHBOARD_UPLOADS_BUCKET. Prints counts only.
+ * Env: JOB_DATABASE_URL (a login member of `trs_job`), SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
+ * Each office's files are in its own bucket (painel-<office_id>). Prints counts only.
  */
 import { parseArgs } from "node:util"
 import { createDb, withOffice } from "../db/client.js"
@@ -18,15 +18,12 @@ if (url === undefined || officeIds.length === 0) {
 }
 
 const db = createDb(url, { max: 1 })
-const storage = supabaseStorage({
-  url: process.env.SUPABASE_URL,
-  bucket: process.env.DASHBOARD_UPLOADS_BUCKET ?? "dashboard-uploads",
-})
+const storage = supabaseStorage({ url: process.env.SUPABASE_URL })
 let failed = 0
 try {
   for (const officeId of officeIds) {
     try {
-      const count = await withOffice(db, officeId, (tx) => expireUploads(tx, storage))
+      const count = await withOffice(db, officeId, (tx) => expireUploads(tx, storage, officeId))
       process.stdout.write(`office ${officeId}: ${count} upload(s) expired\n`)
     } catch (error) {
       failed += 1

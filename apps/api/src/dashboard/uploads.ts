@@ -1,7 +1,7 @@
 import { and, inArray, lte } from "drizzle-orm"
 import type { OfficeTx } from "../db/client.js"
 import { dashboardUploads } from "../db/schema.js"
-import type { UploadStorage } from "./storage.js"
+import { type UploadStorage, officeBucket } from "./storage.js"
 
 /** Raw files are deleted this many days after the upload (ADR 010). */
 export const UPLOAD_RETENTION_DAYS = 90
@@ -50,9 +50,9 @@ export function cleanFilename(filename: string): string {
   return base.slice(0, 255) || "arquivo"
 }
 
-/** Namespaced by office and client; the upload id keeps it unique. */
-export function uploadPath(officeId: string, clientId: string, uploadId: string, type: UploadType) {
-  return `${officeId}/${clientId}/${uploadId}.${type}`
+/** Path inside the office's bucket: namespaced by client; the upload id keeps it unique. */
+export function uploadPath(clientId: string, uploadId: string, type: UploadType) {
+  return `${clientId}/${uploadId}.${type}`
 }
 
 export function retainUntil(from: Date): Date {
@@ -60,7 +60,7 @@ export function retainUntil(from: Date): Date {
 }
 
 /**
- * Deletes the files of the office's uploads whose `retain_until` has passed and marks them
+ * Deletes, from the office's bucket, the files of the office's uploads whose `retain_until` has passed and marks them
  * `expired`, in the transaction of `withOffice` (run as the job role, which may update the status).
  * The objects go first: if storage fails, the transaction rolls back and the next run retries.
  * Returns the number of uploads expired.
@@ -68,6 +68,7 @@ export function retainUntil(from: Date): Date {
 export async function expireUploads(
   tx: OfficeTx,
   storage: UploadStorage,
+  officeId: string,
   now = new Date(),
 ): Promise<number> {
   const due = await tx
@@ -81,7 +82,7 @@ export async function expireUploads(
     )
     .for("update")
   if (due.length === 0) return 0
-  await storage.remove(due.map((row) => row.path))
+  await storage.remove(officeBucket(officeId), due.map((row) => row.path))
   await tx
     .update(dashboardUploads)
     .set({ status: "expired" })

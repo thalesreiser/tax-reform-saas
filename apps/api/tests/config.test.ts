@@ -22,7 +22,6 @@ describe("loadConfig", () => {
       REFERENCE_CACHE_TTL_SECONDS: 21_600,
       CNPJ_LOOKUP_URL: "https://brasilapi.com.br/api/cnpj/v1",
       CNPJ_LOOKUP_TIMEOUT_MS: 8000,
-      DASHBOARD_UPLOADS_BUCKET: "dashboard-uploads",
       CORS_EXTRA_ORIGINS: [],
       SENTRY_ENVIRONMENT: "development",
       SENTRY_TRACES_SAMPLE_RATE: 0,

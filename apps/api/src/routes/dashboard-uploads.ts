@@ -6,7 +6,7 @@ import { z } from "zod"
 import { recordAudit } from "../audit/events.js"
 import { auditContext } from "../audit/request.js"
 import { currentOffice } from "../auth/plugin.js"
-import type { UploadStorage } from "../dashboard/storage.js"
+import { StorageError, type UploadStorage, officeBucket } from "../dashboard/storage.js"
 import {
   UPLOAD_MAX_BYTES,
   UPLOAD_TYPES,
@@ -18,7 +18,7 @@ import {
 } from "../dashboard/uploads.js"
 import { type Db, type OfficeTx, withOffice } from "../db/client.js"
 import { DASHBOARD_UPLOAD_STATUSES, clients, dashboardUploads } from "../db/schema.js"
-import { problemSchema } from "../problem.js"
+import { errorHandler, problem, problemSchema, sendProblem } from "../problem.js"
 import type { Authenticate } from "./reference.js"
 
 export interface DashboardUploadRoutesOptions {
@@ -63,7 +63,8 @@ async function assertClient(tx: OfficeTx, clientId: string) {
 
 /**
  * Raw files of a client's dashboard (PNL-02.2, ADR 010). One CSV or XLSX per request, multipart
- * field `file`; stored privately at `<office>/<client>/<upload>.<ext>` and deleted after 90 days
+ * field `file`; stored at `<client>/<upload>.<ext>` in the office's private bucket
+ * (`painel-<office_id>`, created at onboarding; 503 until then) and deleted after 90 days
  * by the retention job (expire-uploads-cli). Owners and accountants have the same access, as for
  * the mapping. Each upload is audited as `client.dashboard_file_uploaded` (no file name).
  */
@@ -75,6 +76,13 @@ export const dashboardUploadRoutes: FastifyPluginAsyncZod<DashboardUploadRoutesO
   const preHandler = options.authenticate
   await app.register(fastifyMultipart, {
     limits: { fileSize: options.maxBytes ?? UPLOAD_MAX_BYTES, files: 1, fields: 0, parts: 1 },
+  })
+  // Storage failures are 503 with their fixed message (no bucket name, path or provider detail);
+  // the shared handler would turn any 5xx into a bare 500.
+  app.setErrorHandler((error, request, reply) => {
+    if (!(error instanceof StorageError)) return errorHandler(error, request, reply)
+    request.log.warn({ storageError: error.message }, "dashboard upload storage unavailable")
+    return sendProblem(reply, problem(request, 503, { detail: error.message }))
   })
 
   app.get(
@@ -136,12 +144,13 @@ export const dashboardUploadRoutes: FastifyPluginAsyncZod<DashboardUploadRoutesO
       const office = currentOffice(request)
       const clientId = request.params.id
       const id = randomUUID()
-      const path = uploadPath(office.id, clientId, id, type)
+      const path = uploadPath(clientId, id, type)
+      const bucket = officeBucket(office.id)
       const now = new Date()
 
       const row = await withOffice(db, office.id, async (tx) => {
         await assertClient(tx, clientId)
-        await storage.put(path, data, UPLOAD_TYPES[type])
+        await storage.put(bucket, path, data, UPLOAD_TYPES[type])
         try {
           const [inserted] = await tx
             .insert(dashboardUploads)
@@ -167,7 +176,7 @@ export const dashboardUploadRoutes: FastifyPluginAsyncZod<DashboardUploadRoutesO
           return inserted
         } catch (error) {
           // Best effort: no orphan object when the row is not written.
-          await storage.remove([path]).catch(() => undefined)
+          await storage.remove(bucket, [path]).catch(() => undefined)
           throw error
         }
       })

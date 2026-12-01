@@ -396,10 +396,12 @@ Raw CSV/XLSX files of a client's dashboard (PNL-02.2, [ADR 010](../../docs/adr/0
 - **Validation:** `.csv` or `.xlsx` only (415 otherwise); the content must match (an XLSX starts
   with the ZIP signature, a CSV has no NUL byte), else 422; over 10 MB is 413. The browser's content
   type is ignored.
-- **Storage:** private Supabase Storage bucket (`DASHBOARD_UPLOADS_BUCKET`, default
-  `dashboard-uploads`), path `<office>/<client>/<upload>.<csv|xlsx>`. The API uses the service key
-  (`SUPABASE_SERVICE_ROLE_KEY`), read from the environment at each call, never kept in the config or
-  logged; errors carry the HTTP status only. Access goes through `UploadStorage`
+- **Storage:** one private Supabase Storage bucket per office (ADR 010), named
+  `painel-<office_id>` (`officeBucket()`), path `<client>/<upload>.<csv|xlsx>` inside it. Buckets
+  are created during the office's onboarding, never at sign-up; until then uploads answer 503
+  "Painel não implantado para este escritório." (no bucket name or provider detail). The API uses
+  the service key (`SUPABASE_SERVICE_ROLE_KEY`), read from the environment at each call, never kept
+  in the config or logged; errors carry the HTTP status only. Access goes through `UploadStorage`
   (src/dashboard/storage.ts); tests use `MemoryStorage`.
 - **Audit:** `client.dashboard_file_uploaded` with the upload id, type and size; never the file
   name or contents.
@@ -408,9 +410,10 @@ Raw CSV/XLSX files of a client's dashboard (PNL-02.2, [ADR 010](../../docs/adr/0
   `expired`, one office per transaction. It runs as the refresh job role (`JOB_DATABASE_URL`, a
   login member of `trs_job`) and is meant for the scheduled job of PNL-02.3; it is not scheduled yet.
 
-### Bucket set-up (once per environment, by Thales)
+### Bucket set-up (per office, at onboarding)
 
-`pnpm storage:setup` (in apps/api, after a build) with `SUPABASE_URL` and
-`SUPABASE_SERVICE_ROLE_KEY` set creates the bucket as private, with the size limit and the two MIME
-types. It is idempotent: an existing private bucket is left as it is, a public one is reported as an
-error. Then set the same variables as Fly secrets of the API. Nothing is created by CI.
+`pnpm storage:setup --office-id <uuid>` (in apps/api, after a build) creates or validates that
+office's private bucket; it is idempotent and refuses a public one. The full procedure, with the
+protocol record, verification and rollback, is
+[docs/runbooks/painel-implantacao.md](../../docs/runbooks/painel-implantacao.md). Nothing is created
+by CI.

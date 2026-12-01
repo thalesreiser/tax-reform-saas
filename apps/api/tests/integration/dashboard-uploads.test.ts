@@ -3,7 +3,7 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify"
 import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod"
 import pg from "pg"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
-import { MemoryStorage } from "../../src/dashboard/storage.js"
+import { MemoryStorage, officeBucket } from "../../src/dashboard/storage.js"
 import { expireUploads } from "../../src/dashboard/uploads.js"
 import { type Db, createDb, withOffice } from "../../src/db/client.js"
 import { errorHandler } from "../../src/problem.js"
@@ -18,6 +18,8 @@ let app: FastifyInstance
 const storage = new MemoryStorage()
 let officeA: string
 let officeB: string
+let officeC: string
+let clientC: string
 let clientA: string
 const user = randomUUID()
 
@@ -37,6 +39,14 @@ beforeAll(async () => {
 
   officeA = await createOffice(db.app, "Escritório Upload A")
   officeB = await createOffice(db.app, "Escritório Upload B")
+  // Office C was not onboarded: no bucket.
+  officeC = await createOffice(db.app, "Escritório Upload C")
+  clientC = await createClient(db.app, officeC, {
+    cnpj: "TESTUP00000003",
+    legalName: "Empresa Sem Painel Fictícia",
+  })
+  storage.createBucket(officeBucket(officeA))
+  storage.createBucket(officeBucket(officeB))
   clientA = await createClient(db.app, officeA, {
     cnpj: "TESTUP00000001",
     legalName: "Empresa Upload Fictícia",
@@ -65,7 +75,7 @@ afterAll(async () => {
   await db.close()
 })
 
-function upload(office: string, filename: string, content: Buffer | string) {
+function upload(office: string, filename: string, content: Buffer | string, client = clientA) {
   const boundary = "----trs-test-boundary"
   const payload = Buffer.concat([
     Buffer.from(
@@ -77,12 +87,14 @@ function upload(office: string, filename: string, content: Buffer | string) {
   ])
   return app.inject({
     method: "POST",
-    url: `/v1/clients/${clientA}/dashboard-uploads`,
+    url: `/v1/clients/${client}/dashboard-uploads`,
     headers: { "x-office": office, "content-type": `multipart/form-data; boundary=${boundary}` },
     payload,
   })
 }
 
+/** Objects in office A's bucket. */
+const objectsA = () => storage.buckets.get(officeBucket(officeA)) ?? new Map()
 const csv = "Vencimento;Valor (R$);Tipo\n2026-10-01;100,00;RECEITA\n"
 const auditCount = async () =>
   Number(
@@ -102,7 +114,7 @@ describe("dashboard uploads", () => {
     expect(body.status).toBe("pending")
     const days = (Date.parse(body.retainUntil) - Date.now()) / 86_400_000
     expect(Math.round(days)).toBe(90)
-    expect(storage.objects.has(`${officeA}/${clientA}/${body.id}.csv`)).toBe(true)
+    expect(objectsA().has(`${clientA}/${body.id}.csv`)).toBe(true)
     expect(response.body).not.toContain(officeA + "/")
     expect(await auditCount()).toBe(1)
     const event = await db.admin.query("select metadata from audit_events where resource_id = $1", [
@@ -117,25 +129,38 @@ describe("dashboard uploads", () => {
   })
 
   it("rejects other extensions, fake XLSX, binary CSV and files over the limit", async () => {
-    const before = storage.objects.size
+    const before = objectsA().size
     expect((await upload(officeA, "notas.txt", csv)).statusCode).toBe(415)
     expect((await upload(officeA, "falsa.xlsx", csv)).statusCode).toBe(422)
     expect((await upload(officeA, "bin.csv", Buffer.from([0x41, 0x00, 0x42]))).statusCode).toBe(422)
     expect((await upload(officeA, "grande.csv", "a".repeat(2048))).statusCode).toBe(413)
-    expect(storage.objects.size).toBe(before)
+    expect(objectsA().size).toBe(before)
     expect(await auditCount()).toBe(2)
   })
 
   it("hides the client from another office", async () => {
-    const before = storage.objects.size
+    const before = objectsA().size
     expect((await upload(officeB, "lancamentos.csv", csv)).statusCode).toBe(404)
-    expect(storage.objects.size).toBe(before)
+    expect(objectsA().size).toBe(before)
     const list = await app.inject({
       method: "GET",
       url: `/v1/clients/${clientA}/dashboard-uploads`,
       headers: { "x-office": officeB },
     })
     expect(list.statusCode).toBe(404)
+  })
+
+  it("answers 503 without a row when the office's bucket was not set up", async () => {
+    const response = await upload(officeC, "lancamentos.csv", csv, clientC)
+    expect(response.statusCode).toBe(503)
+    expect(response.json<{ detail: string }>().detail).toBe(
+      "Painel não implantado para este escritório.",
+    )
+    expect(response.body).not.toContain(officeC)
+    const rows = await db.admin.query("select 1 from dashboard_uploads where client_id = $1", [
+      clientC,
+    ])
+    expect(rows.rowCount).toBe(0)
   })
 
   it("lists the client's uploads, newest first", async () => {
@@ -151,14 +176,14 @@ describe("dashboard uploads", () => {
 
   it("retention deletes due objects and marks them expired, as the job role", async () => {
     const later = new Date(Date.now() + 91 * 86_400_000)
-    expect(await withOffice(job, officeB, (tx) => expireUploads(tx, storage, later))).toBe(0)
-    expect(await withOffice(job, officeA, (tx) => expireUploads(tx, storage, new Date()))).toBe(0)
-    expect(await withOffice(job, officeA, (tx) => expireUploads(tx, storage, later))).toBe(2)
-    expect(storage.objects.size).toBe(0)
+    expect(await withOffice(job, officeB, (tx) => expireUploads(tx, storage, officeB, later))).toBe(0)
+    expect(await withOffice(job, officeA, (tx) => expireUploads(tx, storage, officeA, new Date()))).toBe(0)
+    expect(await withOffice(job, officeA, (tx) => expireUploads(tx, storage, officeA, later))).toBe(2)
+    expect(objectsA().size).toBe(0)
     const rows = await db.admin.query("select status from dashboard_uploads where client_id = $1", [
       clientA,
     ])
     expect(rows.rows.map((r: { status: string }) => r.status)).toEqual(["expired", "expired"])
-    expect(await withOffice(job, officeA, (tx) => expireUploads(tx, storage, later))).toBe(0)
+    expect(await withOffice(job, officeA, (tx) => expireUploads(tx, storage, officeA, later))).toBe(0)
   })
 })
