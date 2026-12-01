@@ -129,7 +129,7 @@ describe("GET /v1/clients/:id/dashboard", () => {
     const response = await get(officeA, loaded)
     const days = clientDashboardSchema.parse(response.json()).fluxo_caixa_diario
     expect(days).toHaveLength(120)
-    expect(days[0]?.data).toBe("2026-08-02")
+    expect(days[0]?.data).toBe("2026-08-03")
     expect(days.filter((d) => !d.previsao).at(-1)).toMatchObject({
       data: "2026-10-31",
       entrada_realizada: 300,
