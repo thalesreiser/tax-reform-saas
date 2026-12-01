@@ -105,3 +105,4 @@ export function pgErrorCode(error: unknown): string | undefined {
 
 export const INSUFFICIENT_PRIVILEGE = "42501"
 export const UNIQUE_VIOLATION = "23505"
+export const FOREIGN_KEY_VIOLATION = "23503"

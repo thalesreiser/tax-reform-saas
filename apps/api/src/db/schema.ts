@@ -6,6 +6,7 @@ import {
   check,
   customType,
   date,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -133,6 +134,8 @@ export const clients = pgTable(
   },
   (t) => [
     unique("clients_office_id_cnpj_key").on(t.officeId, t.cnpj),
+    // Target of clientOfficeFk(): a row never points at a client of another office.
+    unique("clients_office_id_id_key").on(t.officeId, t.id),
     check("clients_cnpj_check", sql`${t.cnpj} ~ '^[0-9A-Z]{12}[0-9]{2}$'`),
   ],
 )
@@ -157,6 +160,17 @@ export const PURCHASE_CATEGORIES = [
 /** R$ amounts: numeric(15, 2), read and written as decimal strings (never JS numbers). */
 const amount = (name: string) => numeric(name, { precision: 15, scale: 2 })
 const inList = (values: readonly string[]) => sql.raw(values.map((v) => `'${v}'`).join(", "))
+
+/**
+ * Client-scoped tables also reference `clients(office_id, id)`, so `office_id` (checked by RLS)
+ * and `client_id` always belong to the same office (0011_client_office_fk.sql).
+ */
+const clientOfficeFk = (table: string, t: { officeId: AnyPgColumn; clientId: AnyPgColumn }) =>
+  foreignKey({
+    name: `${table}_office_client_fk`,
+    columns: [t.officeId, t.clientId],
+    foreignColumns: [clients.officeId, clients.id],
+  }).onDelete("cascade")
 
 /**
  * Fiscal profile of a client (RF-03, BE-02.3), 1:1 with `clients`. Every field may be empty while
@@ -194,6 +208,7 @@ export const clientFiscalProfiles = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    clientOfficeFk("client_fiscal_profiles", t),
     check("client_fiscal_profiles_regime_check", sql`${t.regime} in (${inList(FISCAL_REGIMES)})`),
     check(
       "client_fiscal_profiles_municipality_code_check",
@@ -227,6 +242,7 @@ export const clientSalesMix = pgTable(
   },
   (t) => [
     index("client_sales_mix_client_id_idx").on(t.clientId),
+    clientOfficeFk("client_sales_mix", t),
     check(
       "client_sales_mix_operation_type_check",
       sql`${t.operationType} in (${inList(OPERATION_TYPES)})`,
@@ -253,6 +269,7 @@ export const clientCreditablePurchases = pgTable(
   },
   (t) => [
     index("client_creditable_purchases_client_id_idx").on(t.clientId),
+    clientOfficeFk("client_creditable_purchases", t),
     check(
       "client_creditable_purchases_category_check",
       sql`${t.category} in (${inList(PURCHASE_CATEGORIES)})`,
@@ -271,18 +288,22 @@ export const DASHBOARD_RUN_SOURCES = ["upload", "conta_azul"] as const
 export const ENTRY_TYPES = ["RECEITA", "DESPESA"] as const
 
 /** Column mapping of a client's spreadsheet; its shape is validated by the API (PNL-02.1). */
-export const dashboardClientMappings = pgTable("dashboard_client_mappings", {
-  clientId: uuid("client_id")
-    .primaryKey()
-    .references(() => clients.id, { onDelete: "cascade" }),
-  officeId: uuid("office_id")
-    .notNull()
-    .references(() => offices.id),
-  config: jsonb("config").$type<Record<string, unknown>>().notNull(),
-  version: integer("version").notNull().default(1),
-  updatedBy: uuid("updated_by"),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-})
+export const dashboardClientMappings = pgTable(
+  "dashboard_client_mappings",
+  {
+    clientId: uuid("client_id")
+      .primaryKey()
+      .references(() => clients.id, { onDelete: "cascade" }),
+    officeId: uuid("office_id")
+      .notNull()
+      .references(() => offices.id),
+    config: jsonb("config").$type<Record<string, unknown>>().notNull(),
+    version: integer("version").notNull().default(1),
+    updatedBy: uuid("updated_by"),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [clientOfficeFk("dashboard_client_mappings", t)],
+)
 
 /** Metadata of an uploaded file; the file itself is in private storage (PNL-02.2). */
 export const dashboardUploads = pgTable(
@@ -306,6 +327,7 @@ export const dashboardUploads = pgTable(
   },
   (t) => [
     index("dashboard_uploads_client_id_idx").on(t.clientId),
+    clientOfficeFk("dashboard_uploads", t),
     check(
       "dashboard_uploads_status_check",
       sql`${t.status} in (${inList(DASHBOARD_UPLOAD_STATUSES)})`,
@@ -341,6 +363,7 @@ export const dashboardRefreshRuns = pgTable(
   },
   (t) => [
     index("dashboard_refresh_runs_client_id_created_at_idx").on(t.clientId, t.createdAt.desc()),
+    clientOfficeFk("dashboard_refresh_runs", t),
     check(
       "dashboard_refresh_runs_source_check",
       sql`${t.source} in (${inList(DASHBOARD_RUN_SOURCES)})`,
@@ -380,7 +403,10 @@ export const dashboardMonthlyResults = pgTable(
     vlDespesa: amount("vl_despesa").notNull(),
     vlResultado: amount("vl_resultado").notNull(),
   },
-  (t) => [unique("dashboard_monthly_results_month_key").on(t.clientId, t.dtInicioMes)],
+  (t) => [
+    unique("dashboard_monthly_results_month_key").on(t.clientId, t.dtInicioMes),
+    clientOfficeFk("dashboard_monthly_results", t),
+  ],
 )
 
 /** `fct_fluxo_caixa_diario`: one row per client and day with movement. */
@@ -396,7 +422,10 @@ export const dashboardDailyCashFlow = pgTable(
     vlSaidaPrevista: amount("vl_saida_prevista").notNull(),
     vlSaldoPrevisto: amount("vl_saldo_previsto").notNull(),
   },
-  (t) => [unique("dashboard_daily_cash_flow_day_key").on(t.clientId, t.dtData)],
+  (t) => [
+    unique("dashboard_daily_cash_flow_day_key").on(t.clientId, t.dtData),
+    clientOfficeFk("dashboard_daily_cash_flow", t),
+  ],
 )
 
 /** `fct_lancamento_vencido`, with the category and account names taken from the dims. */
@@ -416,6 +445,7 @@ export const dashboardOverdueEntries = pgTable(
   (t) => [
     unique("dashboard_overdue_entries_entry_key").on(t.clientId, t.idLancamento),
     entryTypeCheck("dashboard_overdue_entries_type_check", t.tpLancamento),
+    clientOfficeFk("dashboard_overdue_entries", t),
   ],
 )
 
@@ -438,6 +468,7 @@ export const dashboardCategoryTotals = pgTable(
       t.nmCategoria,
     ),
     entryTypeCheck("dashboard_category_totals_type_check", t.tpLancamento),
+    clientOfficeFk("dashboard_category_totals", t),
   ],
 )
 

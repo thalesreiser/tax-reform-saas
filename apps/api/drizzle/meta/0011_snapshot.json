@@ -869,6 +869,21 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "client_creditable_purchases_office_client_fk": {
+          "name": "client_creditable_purchases_office_client_fk",
+          "tableFrom": "client_creditable_purchases",
+          "tableTo": "clients",
+          "columnsFrom": [
+            "office_id",
+            "client_id"
+          ],
+          "columnsTo": [
+            "office_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1006,6 +1021,21 @@
             "id"
           ],
           "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "client_fiscal_profiles_office_client_fk": {
+          "name": "client_fiscal_profiles_office_client_fk",
+          "tableFrom": "client_fiscal_profiles",
+          "tableTo": "clients",
+          "columnsFrom": [
+            "office_id",
+            "client_id"
+          ],
+          "columnsTo": [
+            "office_id",
+            "id"
+          ],
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -1151,6 +1181,21 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "client_sales_mix_office_client_fk": {
+          "name": "client_sales_mix_office_client_fk",
+          "tableFrom": "client_sales_mix",
+          "tableTo": "clients",
+          "columnsFrom": [
+            "office_id",
+            "client_id"
+          ],
+          "columnsTo": [
+            "office_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1291,6 +1336,14 @@
           "columns": [
             "office_id",
             "cnpj"
+          ]
+        },
+        "clients_office_id_id_key": {
+          "name": "clients_office_id_id_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "office_id",
+            "id"
           ]
         }
       },
@@ -1462,6 +1515,21 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
+        },
+        "dashboard_category_totals_office_client_fk": {
+          "name": "dashboard_category_totals_office_client_fk",
+          "tableFrom": "dashboard_category_totals",
+          "tableTo": "clients",
+          "columnsFrom": [
+            "office_id",
+            "client_id"
+          ],
+          "columnsTo": [
+            "office_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1555,6 +1623,21 @@
             "id"
           ],
           "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dashboard_client_mappings_office_client_fk": {
+          "name": "dashboard_client_mappings_office_client_fk",
+          "tableFrom": "dashboard_client_mappings",
+          "tableTo": "clients",
+          "columnsFrom": [
+            "office_id",
+            "client_id"
+          ],
+          "columnsTo": [
+            "office_id",
+            "id"
+          ],
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -1676,6 +1759,21 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
+        },
+        "dashboard_daily_cash_flow_office_client_fk": {
+          "name": "dashboard_daily_cash_flow_office_client_fk",
+          "tableFrom": "dashboard_daily_cash_flow",
+          "tableTo": "clients",
+          "columnsFrom": [
+            "office_id",
+            "client_id"
+          ],
+          "columnsTo": [
+            "office_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1786,6 +1884,21 @@
             "id"
           ],
           "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dashboard_monthly_results_office_client_fk": {
+          "name": "dashboard_monthly_results_office_client_fk",
+          "tableFrom": "dashboard_monthly_results",
+          "tableTo": "clients",
+          "columnsFrom": [
+            "office_id",
+            "client_id"
+          ],
+          "columnsTo": [
+            "office_id",
+            "id"
+          ],
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -1921,6 +2034,21 @@
             "id"
           ],
           "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dashboard_overdue_entries_office_client_fk": {
+          "name": "dashboard_overdue_entries_office_client_fk",
+          "tableFrom": "dashboard_overdue_entries",
+          "tableTo": "clients",
+          "columnsFrom": [
+            "office_id",
+            "client_id"
+          ],
+          "columnsTo": [
+            "office_id",
+            "id"
+          ],
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -2098,6 +2226,21 @@
           ],
           "onDelete": "set null",
           "onUpdate": "no action"
+        },
+        "dashboard_refresh_runs_office_client_fk": {
+          "name": "dashboard_refresh_runs_office_client_fk",
+          "tableFrom": "dashboard_refresh_runs",
+          "tableTo": "clients",
+          "columnsFrom": [
+            "office_id",
+            "client_id"
+          ],
+          "columnsTo": [
+            "office_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2226,6 +2369,21 @@
             "client_id"
           ],
           "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "dashboard_uploads_office_client_fk": {
+          "name": "dashboard_uploads_office_client_fk",
+          "tableFrom": "dashboard_uploads",
+          "tableTo": "clients",
+          "columnsFrom": [
+            "office_id",
+            "client_id"
+          ],
+          "columnsTo": [
+            "office_id",
             "id"
           ],
           "onDelete": "cascade",
@@ -2428,8 +2586,7 @@
         "client.updated",
         "client.deleted",
         "client.fiscal_profile_updated",
-        "client.regime_confirmed",
-        "client.dashboard_mapping_updated"
+        "client.regime_confirmed"
       ]
     },
     "public.audit_resource_type": {
@@ -2453,6 +2610,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "ca3a532a-e226-4c5f-b6b5-984f01c15b0f",
+  "id": "5008b730-0cbd-4da4-8cae-32ed4a94c0db",
   "prevId": "581516ff-8c1e-4b2a-98b1-42795497b812"
 }
