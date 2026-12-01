@@ -253,13 +253,13 @@ function changedFields(
 }
 
 /** `"3"` or `3` from If-Match; undefined when absent or malformed. */
-function ifMatchVersion(request: FastifyRequest): number | undefined {
+export function ifMatchVersion(request: FastifyRequest): number | undefined {
   const raw = request.headers["if-match"]
   const match = typeof raw === "string" ? /^(?:W\/)?"?(\d{1,9})"?$/.exec(raw.trim()) : null
   return match?.[1] === undefined ? undefined : Number(match[1])
 }
 
-const etag = (version: number) => `"${String(version)}"`
+export const etag = (version: number) => `"${String(version)}"`
 
 /**
  * Fiscal profile of a client (RF-03, BE-02.3). Owners and accountants have the same access. The

@@ -210,6 +210,9 @@ importers:
       '@trs/engine-client':
         specifier: workspace:*
         version: link:../../packages/engine-client
+      '@trs/shared-types':
+        specifier: workspace:*
+        version: link:../../packages/shared-types
       '@trs/tax-legacy':
         specifier: workspace:*
         version: link:../../packages/tax-legacy
@@ -396,10 +399,17 @@ importers:
         version: 5.9.3
 
   packages/shared-types:
+    dependencies:
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@trs/eslint-config':
         specifier: workspace:*
         version: link:../eslint-config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.19.4
       eslint:
         specifier: 'catalog:'
         version: 10.15.0(jiti@2.7.0)

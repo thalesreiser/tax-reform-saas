@@ -19,6 +19,7 @@
     "@fastify/swagger": "catalog:",
     "@sentry/node": "catalog:",
     "@trs/engine-client": "workspace:*",
+    "@trs/shared-types": "workspace:*",
     "@trs/tax-legacy": "workspace:*",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",

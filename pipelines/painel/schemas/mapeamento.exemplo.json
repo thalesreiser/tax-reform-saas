@@ -1,0 +1,16 @@
+{
+  "tipo": "csv",
+  "mapeamento_colunas": {
+    "id_lancamento": "Código",
+    "dt_vencimento": "Vencimento",
+    "dt_pagamento": "Data de pagamento",
+    "vl_lancamento": "Valor (R$)",
+    "tp_lancamento": "Tipo",
+    "nm_categoria": "Categoria"
+  },
+  "separador": ";",
+  "formato_numero": "br",
+  "formato_data": "dd/mm/aaaa",
+  "regime": "caixa",
+  "kpis_ativos": ["receita", "despesa", "resultado"]
+}
