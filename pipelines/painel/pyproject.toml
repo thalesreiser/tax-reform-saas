@@ -35,3 +35,5 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.pytest.ini_options]
 testpaths = ["pipeline/tests"]
+addopts = "-m 'not integration'"
+markers = ["integration: needs a migrated Postgres (PAINEL_TEST_ADMIN_URL) and the demo DuckDB"]
