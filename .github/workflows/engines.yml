@@ -1,6 +1,6 @@
 name: Engines
 
-# Builds the official Receita Federal engines from the tags pinned in engines/versions.env, starts
+# Builds the official Receita Federal engines from the commits pinned in engines/versions.env, starts
 # them with the offline profile and checks them against the upstream examples (MOT-01.1, ADR 004).
 # The engines are never modified: the upstream repositories are checked out and built as they are.
 
@@ -54,7 +54,7 @@ jobs:
         id: pins
         run: grep -E '^[A-Z_]+=' engines/versions.env >> "$GITHUB_OUTPUT"
 
-      - name: Check that the pinned tags still point to the pinned commits
+      - name: Check the pinned commits (warns if an upstream tag moved)
         run: engines/scripts/check-pins.sh
 
       # The Simples engine has no Flyway scripts of its own: upstream tells us to use the ones in the

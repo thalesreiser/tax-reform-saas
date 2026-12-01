@@ -1,6 +1,6 @@
 # One image per official Receita Federal engine (MOT-01.2, ADR 004), from this single Dockerfile.
 # The upstream sources come in as build contexts, checked out by CI at the commits pinned in
-# engines/versions.env (engines/scripts/check-pins.sh fails if a tag moved). They are built as they
+# engines/versions.env (by SHA; engines/scripts/check-pins.sh warns if a tag moved). They are built as they
 # are: the engines are never modified.
 #
 #   docker buildx build -f engines/Dockerfile \

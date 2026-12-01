@@ -19,7 +19,8 @@ Swagger: `/api/swagger-ui.html` on each HTTP port.
 - `fixtures/<engine>/case.json`: the endpoint and the expected values (`jq` filter to value).
 - `scripts/smoke.sh`: starts a built jar, measures start-up time and memory, posts the example and
   checks the values.
-- `scripts/check-pins.sh`: fails if a pinned tag no longer points to its pinned commit.
+- `scripts/check-pins.sh`: fails if a pinned commit cannot be fetched upstream; warns (`--strict`:
+  fails) if a pinned tag no longer points to its pinned commit.
 - `Dockerfile`, `compose.yml`, `compose.ci.yml`, `scripts/container-smoke.sh`: the container images
   (below).
 
@@ -27,7 +28,7 @@ Swagger: `/api/swagger-ui.html` on each HTTP port.
 
 `.github/workflows/engines.yml` runs on changes to this folder, weekly and on demand. For each engine:
 
-1. Checks out the upstream repository at the pinned commit (and fails if the tag moved).
+1. Checks out the upstream repository at the pinned commit SHA (a moved tag only raises a warning).
 2. Generates the read-only SQLite database with Flyway from the **regime-regular** checkout:
    `./mvnw flyway:migrate -Dflyway.configFiles=./flyway/flyway-pro.conf`. The Simples repository
    has no `flyway/` folder; its README says to use the regime-regular scripts, so it gets a copy of
@@ -73,6 +74,15 @@ published ports (Swagger stays private) and no internet access. Our API joins th
 publishes the ports on the runner's loopback only, then runs `scripts/container-smoke.sh` (version
 endpoint, official example, 200 more requests, memory peak under the limit) and a Trivy scan that
 fails on critical vulnerabilities. Pushes to `develop` and `main` publish the tested images.
+
+## Pinned by commit SHA
+
+The engines are pinned by **commit SHA**, not by tag: upstream tags can move. On 2026-11-25
+`calculadora-rtc-regime-regular` re-pointed tag `1.7.2` from `32df719` to `39363aa`. CI always builds
+the SHA in `versions.env`; the tag is recorded with it (image label `org.opencontainers.image.version`,
+`trs.engine.commit`, stored results) so a result can be traced to the exact code. When a tag moves,
+`check-pins.sh` writes a warning to the job summary and the build carries on with the validated
+commit; moving to the new commit is a normal bump, reviewed like a new release.
 
 ## Bumping a tag
 
@@ -122,7 +132,10 @@ the Actions tab (MOT-01.4). For each engine it:
 4. Dispatches `engine-images.yml` (images, golden contract tests, OpenAPI check) and `engines.yml`
    on the branch, waits for them and comments their conclusions on the PR.
 
-It only calls the GitHub API and `git ls-remote`: no upstream code runs in this workflow.
+Before that, it runs `check-pins.sh` on `develop` and reports a pinned tag that moved upstream as a
+warning in the run summary (the matrix runs it once per engine; both pins are checked each time).
+
+It only calls the GitHub API and `git` (`ls-remote` and a blob-less fetch of the pinned commit): no upstream code runs in this workflow.
 
 **Why the dispatch:** the PR and the push are made with `GITHUB_TOKEN`, and GitHub does not start
 `pull_request` or `push` workflows for those events. The required `ci-ok` check therefore does not

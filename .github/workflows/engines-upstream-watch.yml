@@ -6,6 +6,8 @@ name: Engines upstream watch
 # develop with the release notes and CHANGELOG excerpt, then dispatches engine-images.yml (images and
 # golden contract tests) and engines.yml on that branch and posts their result on the PR.
 #
+# A pinned tag that moved upstream is reported as a warning (check-pins.sh).
+#
 # Upstream code is never executed here: only the GitHub API and git ls-remote are used.
 #
 # The PR is opened with GITHUB_TOKEN, and GitHub does not start pull_request workflows for events
@@ -56,6 +58,16 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # Upstream tags can move (1.7.2 was re-pointed on 2026-11-25). The build always uses the pinned
+      # SHA; a moved tag is reported here as a warning and in the run summary, for a reviewed bump.
+      - name: Report a pinned tag that moved upstream
+        run: |
+          before=$(wc -c < "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo 0)
+          engines/scripts/check-pins.sh engines/versions.env
+          if (( $(wc -c < "$GITHUB_STEP_SUMMARY") > before )); then
+            echo "  Moving to the new commit is a manual bump of the SHA in engines/versions.env, reviewed like a release." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Compare the pinned tag with the latest upstream release
         id: check
         run: |
@@ -96,7 +108,7 @@ jobs:
             exit 1
           fi
           sed -i -E "s/^${PIN}_TAG=.*/${PIN}_TAG=${LATEST}/; s/^${PIN}_SHA=.*/${PIN}_SHA=${sha}/" engines/versions.env
-          engines/scripts/check-pins.sh engines/versions.env
+          engines/scripts/check-pins.sh --strict engines/versions.env
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
       - name: Write the PR body
