@@ -473,18 +473,31 @@ export const dashboardCategoryTotals = pgTable(
 )
 
 /**
- * Conta Azul connection of an office (ADR 011). The encrypted token columns are not here yet: the
- * repository has no column-encryption approach to follow (open question of PNL-01.2).
+ * Conta Azul connection of an office (ADR 011). The tokens are an AES-256-GCM envelope written
+ * and read by src/conta-azul/token-crypto.ts (and its Python twin); the three token columns are
+ * all set or all null.
  */
-export const contaAzulConnections = pgTable("conta_azul_connections", {
-  officeId: uuid("office_id")
-    .primaryKey()
-    .references(() => offices.id),
-  status: text("status").notNull().default("pending"),
-  connectedBy: uuid("connected_by"),
-  connectedAt: timestamp("connected_at", { withTimezone: true }),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-})
+export const contaAzulConnections = pgTable(
+  "conta_azul_connections",
+  {
+    officeId: uuid("office_id")
+      .primaryKey()
+      .references(() => offices.id),
+    status: text("status").notNull().default("pending"),
+    connectedBy: uuid("connected_by"),
+    connectedAt: timestamp("connected_at", { withTimezone: true }),
+    tokenCiphertext: text("token_ciphertext"),
+    tokenKeyVersion: integer("token_key_version"),
+    tokenExpiresAt: timestamp("token_expires_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check(
+      "conta_azul_connections_token_check",
+      sql`(${t.tokenCiphertext} is null) = (${t.tokenKeyVersion} is null) and (${t.tokenCiphertext} is null) = (${t.tokenExpiresAt} is null)`,
+    ),
+  ],
+)
 
 /**
  * Audited actions (RF-18). Adding one: append it here (`db:generate` writes `ALTER TYPE ... ADD
