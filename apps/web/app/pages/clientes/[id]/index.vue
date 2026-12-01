@@ -42,7 +42,6 @@ async function onDeleted() {
             {{ t("clients.actions.delete") }}
           </UButton>
         </div>
-      </div>
       <UAlert
         v-if="created"
         role="status"
