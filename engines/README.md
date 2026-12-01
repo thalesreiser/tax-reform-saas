@@ -132,7 +132,10 @@ the Actions tab (MOT-01.4). For each engine it:
 4. Dispatches `engine-images.yml` (images, golden contract tests, OpenAPI check) and `engines.yml`
    on the branch, waits for them and comments their conclusions on the PR.
 
-It only calls the GitHub API and `git ls-remote`: no upstream code runs in this workflow.
+Before that, it runs `check-pins.sh` on `develop` and reports a pinned tag that moved upstream as a
+warning in the run summary (the matrix runs it once per engine; both pins are checked each time).
+
+It only calls the GitHub API and `git` (`ls-remote` and a blob-less fetch of the pinned commit): no upstream code runs in this workflow.
 
 **Why the dispatch:** the PR and the push are made with `GITHUB_TOKEN`, and GitHub does not start
 `pull_request` or `push` workflows for those events. The required `ci-ok` check therefore does not
