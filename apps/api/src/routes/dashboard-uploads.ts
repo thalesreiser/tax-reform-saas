@@ -57,10 +57,7 @@ const toResponse = (row: Row) => ({
 })
 
 async function assertClient(tx: OfficeTx, clientId: string) {
-  const [client] = await tx
-    .select({ id: clients.id })
-    .from(clients)
-    .where(eq(clients.id, clientId))
+  const [client] = await tx.select({ id: clients.id }).from(clients).where(eq(clients.id, clientId))
   if (client === undefined) throw httpError(404, "Client not found.")
 }
 

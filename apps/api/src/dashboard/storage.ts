@@ -27,7 +27,8 @@ export function supabaseStorage(options: SupabaseStorageOptions): UploadStorage 
   const doFetch = options.fetch ?? fetch
   const readKey = options.serviceKey ?? (() => process.env.SUPABASE_SERVICE_ROLE_KEY)
 
-  async function call(method: string, path: string, body: BodyInit, contentType: string) {
+  type Body = string | Uint8Array<ArrayBuffer>
+  async function call(method: string, path: string, body: Body, contentType: string) {
     const key = readKey()
     if (options.url === undefined || key === undefined || key === "") {
       throw new StorageError("File storage is not configured.")
@@ -52,7 +53,8 @@ export function supabaseStorage(options: SupabaseStorageOptions): UploadStorage 
       call("POST", `object/${bucket}/${path}`, new Uint8Array(body), contentType),
     remove: async (paths) => {
       if (paths.length === 0) return
-      await call("DELETE", `object/${bucket}`, JSON.stringify({ prefixes: paths }), "application/json")
+      const body = JSON.stringify({ prefixes: paths })
+      await call("DELETE", `object/${bucket}`, body, "application/json")
     },
   }
 }
