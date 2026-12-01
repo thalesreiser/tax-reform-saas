@@ -74,3 +74,5 @@ overrides:
   "cross-spawn@>=7.0.0 <7.1.0": 7.1.0
   # GHSA-37g9-w4hg-h9qr ws 8.0.0 - 8.22.x, memory exhaustion via automatic pongs (via wrangler > miniflare, pinned 8.21.0)
   "ws@>=8.0.0 <8.23.0": 8.23.0
+  # GHSA-25mm-r35j-6hgm tar 7.5.22 - 7.x, sync extraction hangs after a failing entry (via nitropack > @vercel/nft > @mapbox/node-pre-gyp); only 8.x is patched
+  "tar@>=7.5.22 <8.0.0": 8.0.4
