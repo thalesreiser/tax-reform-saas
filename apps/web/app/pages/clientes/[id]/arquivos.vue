@@ -142,8 +142,7 @@ const colunas = ["arquivo", "tamanho", "status", "enviado", "guardado"] as const
       />
       <p v-else-if="!lista?.items.length" class="text-sm text-muted">{{ a("nenhum") }}</p>
       <div v-else class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
-          <caption class="sr-only">{{ a("legenda") }}</caption>
+        <table class="w-full text-left text-sm" :aria-label="a('legenda')">
           <thead class="text-xs text-muted">
             <tr>
               <th v-for="c in colunas" :key="c" scope="col" class="px-2 py-2 font-medium">
@@ -152,7 +151,7 @@ const colunas = ["arquivo", "tamanho", "status", "enviado", "guardado"] as const
             </tr>
           </thead>
           <tbody>
-            <tr v-for="item in lista.items" :key="item.id" class="border-t border-default">
+            <tr v-for="item in lista?.items ?? []" :key="item.id" class="border-t border-default">
               <td class="max-w-48 truncate px-2 py-2" :title="item.originalFilename">
                 {{ item.originalFilename }}
               </td>
