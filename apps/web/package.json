@@ -20,9 +20,11 @@
     "@nuxtjs/i18n": "catalog:",
     "@sentry/nuxt": "catalog:",
     "@sentry/vue": "catalog:",
+    "echarts": "catalog:",
     "nuxt": "catalog:",
     "tailwindcss": "catalog:",
     "vue": "catalog:",
+    "vue-echarts": "catalog:",
     "vue-router": "catalog:",
     "zod": "catalog:"
   },
