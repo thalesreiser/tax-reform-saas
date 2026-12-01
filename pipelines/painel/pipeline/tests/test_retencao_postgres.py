@@ -124,8 +124,11 @@ def test_second_purge_is_a_no_op(admin, ambiente):
 def test_without_office_binding_nothing_is_deleted(admin, ambiente):
     # Row-level security: with app.office_id unset the job sees no rows at all.
     run_id = _run(admin, ambiente["office_b"], ambiente["client_b"], 400)
-    with psycopg.connect(os.environ[carregar.ENV_DSN]) as conn, conn.transaction():
-        with conn.cursor() as cur:
-            cur.execute(retencao.delete_sql(), (retencao.DIAS_RETENCAO,))
-            assert cur.rowcount == 0
+    with (
+        psycopg.connect(os.environ[carregar.ENV_DSN]) as conn,
+        conn.transaction(),
+        conn.cursor() as cur,
+    ):
+        cur.execute(retencao.delete_sql(), (retencao.DIAS_RETENCAO,))
+        assert cur.rowcount == 0
     assert _exists(admin, run_id)
