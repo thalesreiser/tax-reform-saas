@@ -122,8 +122,9 @@ def test_load_lands_for_the_bound_office_only(admin, ambiente):
 
 
 def test_job_cannot_load_a_client_of_another_office(admin, ambiente):
-    # Bound to office A, the job may not write rows of office B (row-level security).
-    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+    # Bound to office A, rows for office B's client break the (office_id, client_id) foreign key;
+    # writing office B's rows outright is refused by row-level security (dashboard-rls.test.ts).
+    with pytest.raises(psycopg.errors.ForeignKeyViolation):
         carregar.carregar(Path(DEMO_DB), ambiente["office_a"], ambiente["client_b"])
     assert sum(_counts(admin, ambiente["client_b"]).values()) == 0
 
