@@ -73,6 +73,30 @@ and environment:
 
 Never record keys, URLs with tokens, file contents or client data.
 
+## Daily refresh job
+
+`.github/workflows/painel-refresh.yml` runs every day at 06:00 America/Sao_Paulo (and on manual
+dispatch). It visits every office with at least one client mapping, refreshes each client and then
+runs retention for that office (refresh runs older than 90 days and raw files past
+`retain_until`). The workflow fails when any client or retention step fails; each failed client is
+also recorded as a `failed` row in `dashboard_refresh_runs`.
+
+Its secrets are **environment secrets** of the GitHub environment `painel-refresh` (decided by
+Thales on 2026-12-01), set by Thales in the repository settings, never in a file:
+
+| Name                           | Kind     | Value                                               |
+| ------------------------------ | -------- | --------------------------------------------------- |
+| `PAINEL_DATABASE_URL`          | secret   | connection string of a login member of `trs_job`    |
+| `SUPABASE_URL`                 | secret   | project URL of the environment                      |
+| `SUPABASE_SERVICE_ROLE_KEY`    | secret   | service key (Storage access)                        |
+| `CONTA_AZUL_CLIENT_ID`         | secret   | Conta Azul app client id                            |
+| `CONTA_AZUL_CLIENT_SECRET`     | secret   | Conta Azul app client secret                        |
+| `CONTA_AZUL_TOKEN_KEY`         | secret   | token encryption key (ADR 011), base64 of 32 bytes  |
+| `CONTA_AZUL_TOKEN_KEY_VERSION` | variable | key version, default 1                              |
+
+Until the first three exist the workflow only prints a notice and succeeds. Without the Conta
+Azul ones, Conta Azul clients fail and are recorded as failed runs.
+
 ## Rollback
 
 - **Bucket public by mistake:** in the Supabase dashboard set it to private immediately; check the
@@ -80,6 +104,8 @@ Never record keys, URLs with tokens, file contents or client data.
   personal-data incident if any object was read.
 - **Onboarding cancelled:** the bucket can be emptied and deleted in the Supabase dashboard
   (Storage, bucket, Empty then Delete). Uploads then answer 503 again. Rows of
-  `dashboard_uploads` for that office stay until the clients are deleted; retention for a deleted
-  bucket fails loudly, so remove that office from the retention job's list.
+  `dashboard_uploads` for that office stay until the clients are deleted. The daily refresh job
+  (`.github/workflows/painel-refresh.yml`) visits every office with a client mapping; for an office
+  without a bucket it skips uploads and raw-file retention and prints a notice, so no list needs
+  editing.
 - **Wrong office id:** delete the empty bucket that was created and run the steps with the right id.

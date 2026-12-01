@@ -1,0 +1,81 @@
+name: Dashboard refresh
+
+# Daily refresh of the financial dashboard (PNL-02.3, ADR 010 and ADR 011): for every office with
+# the dashboard in use, ingest -> dbt build (DuckDB) -> load in one transaction, then retention
+# (pipelines/painel/pipeline/job.py). Raw files only exist in a temporary directory on the runner
+# and are deleted after each client; nothing is uploaded as an artifact or cache, and the job prints
+# ids and counts only. Skips with a notice until the secrets exist.
+on:
+  schedule:
+    # 09:00 UTC = 06:00 in São Paulo.
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: painel-refresh
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    name: Refresh dashboards
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Secrets are environment secrets of `painel-refresh` (decided by Thales, 2026-12-01), see
+    # docs/runbooks/painel-implantacao.md.
+    environment: painel-refresh
+    defaults:
+      run:
+        working-directory: pipelines/painel
+    steps:
+      # Secrets are not visible to a job-level `if`, so the check is a step.
+      - name: Check the configuration
+        id: config
+        working-directory: .
+        shell: bash
+        env:
+          PAINEL_DATABASE_URL: ${{ secrets.PAINEL_DATABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          missing=""
+          for name in PAINEL_DATABASE_URL SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::notice::Dashboard refresh skipped: not configured yet (missing:$missing)."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.config.outputs.configured == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - if: steps.config.outputs.configured == 'true'
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version-file: pipelines/painel/.python-version
+          enable-cache: true
+          cache-dependency-glob: pipelines/painel/uv.lock
+
+      - if: steps.config.outputs.configured == 'true'
+        run: uv sync --locked
+
+      # Conta Azul credentials and the token key are optional: without them, Conta Azul clients
+      # fail and are recorded as failed runs; upload clients are refreshed as usual.
+      - if: steps.config.outputs.configured == 'true'
+        name: Refresh, load and retention
+        env:
+          PAINEL_DATABASE_URL: ${{ secrets.PAINEL_DATABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          CONTA_AZUL_CLIENT_ID: ${{ secrets.CONTA_AZUL_CLIENT_ID }}
+          CONTA_AZUL_CLIENT_SECRET: ${{ secrets.CONTA_AZUL_CLIENT_SECRET }}
+          CONTA_AZUL_TOKEN_KEY: ${{ secrets.CONTA_AZUL_TOKEN_KEY }}
+          CONTA_AZUL_TOKEN_KEY_VERSION: ${{ vars.CONTA_AZUL_TOKEN_KEY_VERSION || '1' }}
+        run: uv run python -m pipeline.job

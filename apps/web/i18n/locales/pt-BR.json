@@ -140,6 +140,79 @@
   },
   "painel": {
     "semDado": "sem dado",
+    "mapeamento": {
+      "abrir": "Mapeamento de colunas",
+      "titulo": "Mapeamento de colunas",
+      "intro": "Indique como os dados financeiros deste cliente estão organizados para montar o painel.",
+      "fonte": "Origem dos dados",
+      "fontes": {
+        "csv": "Arquivo CSV",
+        "xlsx": "Planilha Excel (XLSX)",
+        "contaazul": "Conta Azul"
+      },
+      "colunasTitulo": "Colunas do arquivo",
+      "colunasAjuda": "Digite o nome de cada coluna exatamente como aparece no cabeçalho do arquivo.",
+      "opcional": "Opcional",
+      "colunas": {
+        "id_lancamento": "Identificador do lançamento",
+        "dt_competencia": "Data de competência",
+        "dt_vencimento": "Data de vencimento",
+        "dt_pagamento": "Data de pagamento",
+        "vl_lancamento": "Valor",
+        "tp_lancamento": "Tipo (receita ou despesa)",
+        "nm_categoria": "Categoria",
+        "nm_conta": "Conta",
+        "nm_contraparte": "Cliente ou fornecedor"
+      },
+      "contaAzulAjuda": "Com a Conta Azul, as colunas são lidas automaticamente; defina apenas os formatos e os indicadores.",
+      "formatoNumero": "Formato dos números",
+      "numeros": {
+        "br": "1.234,56",
+        "us": "1,234.56"
+      },
+      "formatoData": "Formato das datas",
+      "datas": {
+        "dd/mm/aaaa": "dd/mm/aaaa",
+        "aaaa-mm-dd": "aaaa-mm-dd",
+        "mm/dd/aaaa": "mm/dd/aaaa"
+      },
+      "regime": "Regime",
+      "regimeAjuda": "Caixa considera a data de pagamento; competência, a data do fato.",
+      "regimes": {
+        "caixa": "Caixa",
+        "competencia": "Competência"
+      },
+      "kpis": "Indicadores exibidos",
+      "kpisNomes": {
+        "receita": "Receita",
+        "despesa": "Despesa",
+        "resultado": "Resultado",
+        "fluxo_caixa_realizado": "Fluxo de caixa realizado",
+        "fluxo_caixa_previsto": "Fluxo de caixa previsto",
+        "contas_pagar_vencidas": "Contas a pagar vencidas",
+        "contas_receber_vencidas": "Contas a receber vencidas",
+        "top_categorias": "Principais categorias",
+        "comparativo_mes_anterior": "Comparativo com o mês anterior",
+        "comparativo_ano_anterior": "Comparativo com o ano anterior"
+      },
+      "salvar": "Salvar mapeamento",
+      "salvo": "Mapeamento salvo.",
+      "recarregar": "Carregar a versão atual",
+      "recarregado": "Versão atual carregada. Revise e salve novamente se precisar.",
+      "erros": {
+        "coluna": "Informe o nome da coluna.",
+        "longa": "Use no máximo 200 caracteres.",
+        "kpis": "Escolha ao menos um indicador.",
+        "invalido": "Valor inválido.",
+        "rede": "Sem conexão com o servidor. Tente novamente.",
+        "conflito": "Outra pessoa alterou este mapeamento enquanto você editava. Carregue a versão atual antes de salvar; as alterações desta tela serão descartadas.",
+        "naoEncontrado": "Cliente não encontrado.",
+        "semPermissao": "Você não tem permissão para alterar este mapeamento.",
+        "recusado": "O servidor recusou o mapeamento. Revise os campos e tente novamente.",
+        "carregar": "Não foi possível carregar o mapeamento. Tente novamente em instantes.",
+        "salvar": "Não foi possível salvar o mapeamento. Tente novamente em instantes."
+      }
+    },
     "grafico": {
       "periodo": "Período",
       "linha": "Gráfico de linha: {titulo}",

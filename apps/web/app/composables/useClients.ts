@@ -1,5 +1,6 @@
-import type { ClientDashboard, DashboardMapping } from "@trs/shared-types"
+import type { ClientDashboard, DashboardMappingInput } from "@trs/shared-types"
 import type { Client, ClientPage, CnpjRecord } from "~/utils/clients"
+import type { RespostaMapeamento } from "~/utils/painel/mapeamento"
 
 /** Notice shown on the list after a delete (kept in state, never in the URL: names are fiscal data). */
 export const useClientsNotice = () => useState<string | null>("clients:notice", () => null)
@@ -34,9 +35,14 @@ export function useClients() {
       (await api<ClientDashboard | null>(`/v1/clients/${encodeURIComponent(id)}/dashboard`)) ??
       null,
     dashboardMapping: (id: string) =>
-      api<{ config: DashboardMapping | null }>(
-        `/v1/clients/${encodeURIComponent(id)}/dashboard-mapping`,
-      ),
+      api<RespostaMapeamento>(`/v1/clients/${encodeURIComponent(id)}/dashboard-mapping`),
+    /** Replaces the mapping; `version` (from GET) goes in If-Match, so a stale form gets 412. */
+    saveDashboardMapping: (id: string, body: DashboardMappingInput, version: number) =>
+      api<RespostaMapeamento>(`/v1/clients/${encodeURIComponent(id)}/dashboard-mapping`, {
+        method: "PUT",
+        body,
+        headers: { "if-match": `"${String(version)}"` },
+      }),
     remove: (id: string) =>
       api<null>(`/v1/clients/${encodeURIComponent(id)}`, { method: "DELETE" }),
   }
