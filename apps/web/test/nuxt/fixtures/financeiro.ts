@@ -10,6 +10,8 @@ export const FINANCEIRO: ClientDashboard = {
     dt_atualizacao: "2026-11-01T09:30:00Z",
     regime: "caixa",
     moeda: "BRL",
+    ultima_execucao: "succeeded",
+    desatualizado: false,
   },
   resultado_mensal: [
     { mes: "2025-10", receita: 900, despesa: 400, resultado: 500 },

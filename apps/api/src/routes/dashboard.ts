@@ -17,6 +17,8 @@ const REALISED_DAYS = 90
 const FORECAST_DAYS = 30
 const TOP_OVERDUE = 10
 const TOP_CATEGORIES = 5
+/** Data older than this is flagged `desatualizado` (PNL-02.4): two missed daily runs. */
+export const STALE_AFTER_HOURS = 48
 
 const idParams = z.object({ id: z.uuid() })
 const authErrors = { 400: problemSchema, 401: problemSchema, 403: problemSchema }
@@ -44,17 +46,28 @@ async function load(tx: OfficeTx, clientId: string): Promise<ClientDashboard | n
   const [client] = await rows(tx, sql`select 1 from clients where id = ${clientId}`)
   if (client === undefined) throw httpError(404, "Client not found.")
 
-  const [run] = await rows<{ ref: string; finished: string; regime: string | null }>(
+  const [run] = await rows<{
+    ref: string
+    finished: string
+    regime: string | null
+    stale: boolean
+  }>(
     tx,
     sql`select to_char(coalesce(reference_date, (finished_at at time zone 'UTC')::date), 'YYYY-MM-DD') as ref,
           to_char(finished_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as finished,
-          regime
+          regime, finished_at < now() - make_interval(hours => ${STALE_AFTER_HOURS}) as stale
         from dashboard_refresh_runs
         where client_id = ${clientId} and status = 'succeeded' and finished_at is not null
         order by finished_at desc limit 1`,
   )
   if (run === undefined) return null
   const ref = run.ref
+  // The latest run of any status, so a failure after the last load shows on the page.
+  const [last] = await rows<{ status: ClientDashboard["meta"]["ultima_execucao"] }>(
+    tx,
+    sql`select status from dashboard_refresh_runs where client_id = ${clientId}
+        order by coalesce(finished_at, started_at, created_at) desc limit 1`,
+  )
 
   const monthly = await rows<Totals>(
     tx,
@@ -123,6 +136,8 @@ async function load(tx: OfficeTx, clientId: string): Promise<ClientDashboard | n
       dt_atualizacao: run.finished,
       regime: run.regime === "competencia" ? "competencia" : "caixa",
       moeda: "BRL",
+      ultima_execucao: last?.status ?? "succeeded",
+      desatualizado: run.stale,
     },
     resultado_mensal: monthly,
     comparativo: {

@@ -81,6 +81,11 @@ runs retention for that office (refresh runs older than 90 days and raw files pa
 `retain_until`). The workflow fails when any client or retention step fails; each failed client is
 also recorded as a `failed` row in `dashboard_refresh_runs`.
 
+A failed **scheduled** run opens (or comments on) one issue labelled `painel-refresh-failure` with
+the run link and the counts of succeeded, failed and without-data clients (never ids or client
+data); the next fully successful run closes it. The dashboard page also tells office members when
+the data is older than 48 hours or the last refresh of that client failed.
+
 Its secrets are **environment secrets** of the GitHub environment `painel-refresh` (decided by
 Thales on 2026-12-01), set by Thales in the repository settings, never in a file:
 

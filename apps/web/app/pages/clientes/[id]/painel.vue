@@ -62,6 +62,14 @@ onMounted(() => {
   if (window.matchMedia("(max-width: 639px)").matches) janela.value = 6
 })
 
+// PNL-02.4: a calm notice when the last refresh failed or the data is old; nothing when fresh.
+const aviso = computed(() => {
+  const meta = dados.value?.meta
+  if (meta?.ultima_execucao === "failed") return t("painel.financeiro.aviso.falha")
+  if (meta?.desatualizado) return t("painel.financeiro.aviso.desatualizado")
+  return null
+})
+
 const posicao = computed(() => (dados.value ? notaPosicao(dados.value, t) : ""))
 const kpis = computed(() =>
   dados.value ? montarKpis(dados.value, kpisAtivos.value ?? ORDEM_KPIS, t, mes.value) : [],
@@ -266,6 +274,16 @@ const imprimir = () => window.print()
           </UButton>
         </form>
       </div>
+
+      <UAlert
+        v-if="aviso"
+        role="status"
+        color="neutral"
+        variant="subtle"
+        icon="i-lucide-clock"
+        class="mt-4"
+        :description="aviso"
+      />
 
       <section
         :aria-label="t('painel.financeiro.indicadores')"
