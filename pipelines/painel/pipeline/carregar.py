@@ -96,6 +96,12 @@ MARTS: tuple[Mart, ...] = (
         order by dt_inicio_mes, tp_lancamento, nr_posicao
         """,
     ),
+    # Current balance total (INT-01.4); no row when the source sends no balances.
+    Mart(
+        "dashboard_cash_balances",
+        ("dt_saldo", "vl_saldo", "nr_contas"),
+        "select dt_saldo, vl_saldo, nr_contas from fct_saldo_atual",
+    ),
 )
 
 

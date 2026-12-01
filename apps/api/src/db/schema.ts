@@ -472,6 +472,21 @@ export const dashboardCategoryTotals = pgTable(
   ],
 )
 
+/** `fct_saldo_atual` (INT-01.4): current balance total, one row per client, only from Conta Azul. */
+export const dashboardCashBalances = pgTable(
+  "dashboard_cash_balances",
+  {
+    ...martKeys(),
+    dtSaldo: date("dt_saldo").notNull(),
+    vlSaldo: amount("vl_saldo").notNull(),
+    nrContas: integer("nr_contas").notNull(),
+  },
+  (t) => [
+    unique("dashboard_cash_balances_client_key").on(t.clientId),
+    clientOfficeFk("dashboard_cash_balances", t),
+  ],
+)
+
 /**
  * Conta Azul connection of an office (ADR 011). The tokens are an AES-256-GCM envelope written
  * and read by src/conta-azul/token-crypto.ts (and its Python twin); the three token columns are

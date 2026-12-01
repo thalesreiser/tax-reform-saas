@@ -10,16 +10,18 @@ Rules applied (see the PR's questions for Thales):
   category listed; the others are ignored.
 - Status PERDIDO or RENEGOCIADO: the unpaid remainder is dropped (it is not a receivable or
   payable any more); amounts already paid are kept.
+- Balances (INT-01.4): the current balance of each active account goes to raw_saldo, dated `hoje`.
 """
 
 from __future__ import annotations
 
 from datetime import date
+from decimal import Decimal
 from typing import Any
 
 from pipeline.config import COLUNAS, COLUNAS_OBRIGATORIAS
 from pipeline.conta_azul.client import ContaAzulClient, ContaAzulError
-from pipeline.ingest import ConversaoError, Resultado, converter
+from pipeline.ingest import ConversaoError, Resultado, converter, converter_valor
 
 COLUNAS_SAIDA = [
     "id_lancamento",
@@ -128,13 +130,17 @@ def ler_conta_azul(cliente: ContaAzulClient, hoje: date) -> Resultado:
                     resultado.rejeitados.extend(erros)
                 else:
                     resultado.linhas.append(tuple(convertida))
+    resultado.saldos = [(nome, valor, hoje) for nome, valor in saldos(cliente).items()]
     return resultado
 
 
-def saldos(cliente: ContaAzulClient) -> dict[str, float]:
-    """Current balance per active financial account name (not loaded into raw_financeiro)."""
-    return {
-        c["nome"]: cliente.saldo_atual(c["id"])
-        for c in cliente.contas_financeiras()
-        if c.get("ativo", True)
-    }
+def saldos(cliente: ContaAzulClient) -> dict[str, Decimal]:
+    """Current balance per active financial account name, as a 2-decimal Decimal."""
+    try:
+        return {
+            c["nome"]: converter_valor(cliente.saldo_atual(c["id"]))
+            for c in cliente.contas_financeiras()
+            if c.get("ativo", True)
+        }
+    except (KeyError, ConversaoError) as exc:
+        raise ContaAzulError(f"saldo fora do formato esperado: {exc}") from exc

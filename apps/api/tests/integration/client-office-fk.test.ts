@@ -56,6 +56,10 @@ const TABLES: Record<string, { columns: string; values: string }> = {
     columns: ", refresh_run_id, dt_inicio_mes, tp_lancamento, nm_categoria, vl_total, nr_posicao",
     values: ", $3, '2026-10-01', 'RECEITA', 'Vendas', '1.00', 1",
   },
+  dashboard_cash_balances: {
+    columns: ", refresh_run_id, dt_saldo, vl_saldo, nr_contas",
+    values: ", $3, '2026-10-01', '-1.00', 1",
+  },
 }
 
 /** Inserts a row as the superuser; returns the violated constraint, or "inserted". */

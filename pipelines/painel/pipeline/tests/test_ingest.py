@@ -8,7 +8,15 @@ import pytest
 from openpyxl import Workbook
 
 from pipeline.config import load_cliente
-from pipeline.ingest import ArquivoInvalidoError, ConversaoError, carregar, converter, main
+from pipeline.ingest import (
+    ArquivoInvalidoError,
+    ConversaoError,
+    Resultado,
+    carregar,
+    converter,
+    gravar,
+    main,
+)
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
@@ -125,3 +133,10 @@ def test_coluna_mapeada_ausente(tmp_path: Path) -> None:
     cliente = load_cliente(_cliente_xlsx(tmp_path))
     with pytest.raises(ArquivoInvalidoError, match="ausentes"):
         carregar(cliente, tmp_path, tmp_path / "x.duckdb")
+
+
+def test_sem_saldos_raw_saldo_fica_vazia(tmp_path: Path) -> None:
+    db = tmp_path / "painel.duckdb"
+    gravar(Resultado(colunas=["dt_vencimento"]), "financeiro", db)
+    with duckdb.connect(str(db)) as con:
+        assert con.execute("SELECT count(*) FROM raw_saldo").fetchone() == (0,)

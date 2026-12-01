@@ -20,3 +20,14 @@ sources:
             data_tests: [not_null]
           - name: nm_categoria
             data_tests: [not_null]
+      - name: raw_saldo
+        description: >
+          Current balance of each active account, as read from Conta Azul (INT-01.4). Always
+          created; empty for clients on the CSV/XLSX path.
+        columns:
+          - name: nm_conta
+            data_tests: [not_null]
+          - name: vl_saldo
+            data_tests: [not_null]
+          - name: dt_saldo
+            data_tests: [not_null]

@@ -194,4 +194,30 @@ def test_resposta_fora_do_formato_falha() -> None:
 
 def test_saldos_por_conta() -> None:
     with _cliente(_api([])) as cliente:
-        assert saldos(cliente) == {"Banco Exemplo": 1234.5, "Caixa Fictício": 1234.5}
+        assert saldos(cliente) == {
+            "Banco Exemplo": Decimal("1234.50"),
+            "Caixa Fictício": Decimal("1234.50"),
+        }
+
+
+def test_saldos_vao_para_raw_saldo(tmp_path: Path) -> None:
+    with _cliente(_api([])) as cliente:
+        resultado = ler_conta_azul(cliente, date(2026, 11, 30))
+    db = tmp_path / "painel.duckdb"
+    gravar(resultado, "financeiro", db, tmp_path / "rejeitados.csv")
+    with duckdb.connect(str(db)) as con:
+        linhas = con.execute("select * from raw_saldo order by nm_conta").fetchall()
+    assert linhas == [
+        ("Banco Exemplo", Decimal("1234.50"), date(2026, 11, 30)),
+        ("Caixa Fictício", Decimal("1234.50"), date(2026, 11, 30)),
+    ]
+
+
+def test_saldo_fora_do_formato_falha() -> None:
+    def handler(pedido: httpx.Request) -> httpx.Response:
+        if pedido.url.path.endswith("/saldo-atual"):
+            return httpx.Response(200, json={"outro": 1})
+        return httpx.Response(200, json=_fixture("conta-financeira.json"))
+
+    with _cliente(handler) as cliente, pytest.raises(ContaAzulError):
+        saldos(cliente)

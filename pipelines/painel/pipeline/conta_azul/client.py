@@ -114,5 +114,5 @@ class ContaAzulClient:
     def contas_financeiras(self) -> Iterator[dict]:
         return self.paginar("/v1/conta-financeira")
 
-    def saldo_atual(self, id_conta: str) -> float:
+    def saldo_atual(self, id_conta: str) -> Any:
         return self.get(f"/v1/conta-financeira/{id_conta}/saldo-atual")["saldo_atual"]
