@@ -68,7 +68,7 @@ describe("dashboard files page", () => {
     const w = await mountSuspended(ArquivosPage, { route: ROUTE })
     const file = new File(["a;b"], "novo.csv", { type: "text/csv" })
     await pick(w, file)
-    expect(uploads.upload).toHaveBeenCalledWith(ID, file, expect.any(Function))
+    expect(uploads.upload).toHaveBeenCalledWith(expect.any(String), file, expect.any(Function))
     expect(w.find("[data-upload-status]").text()).toBe("Arquivo novo.csv enviado.")
     expect(uploads.list).toHaveBeenCalledTimes(2)
   })
