@@ -289,6 +289,9 @@ importers:
       '@sentry/vue':
         specifier: 'catalog:'
         version: 11.20.0(vue@3.5.46(typescript@5.9.3))
+      '@trs/shared-types':
+        specifier: workspace:*
+        version: link:../../packages/shared-types
       echarts:
         specifier: 'catalog:'
         version: 6.1.0
@@ -320,9 +323,6 @@ importers:
       '@trs/eslint-config':
         specifier: workspace:*
         version: link:../../packages/eslint-config
-      '@trs/shared-types':
-        specifier: workspace:*
-        version: link:../../packages/shared-types
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.4
