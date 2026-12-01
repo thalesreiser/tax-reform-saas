@@ -40,7 +40,7 @@ function flipByte(base64: string, index: number): string {
 describe("Conta Azul token envelope", () => {
   it("matches the cross-language test vector", () => {
     const encrypted = encryptTokens(officeId, tokens, key, Buffer.from(vector.nonce, "base64"))
-    expect(encrypted).toEqual({ ciphertext: vector.envelope, keyVersion: fakeKey_version })
+    expect(encrypted).toEqual({ ciphertext: vector.envelope, keyVersion: vector.key_version })
     const fromVector = { ciphertext: vector.envelope, keyVersion: 1 }
     expect(decryptTokens(officeId, fromVector, key)).toEqual(tokens)
   })
