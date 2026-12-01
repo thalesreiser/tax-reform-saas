@@ -1,6 +1,6 @@
 {
   "comment": "Cross-language test vector of the Conta Azul token envelope (ADR 011). FAKE key and fixed nonce, never a real secret.",
-  "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+  "key_bytes": "the 32 bytes 0, 1, 2, ..., 31 (FAKE key)",
   "nonce": "oKGio6Slpqeoqaqr",
   "office_id": "11111111-2222-4333-8444-555555555555",
   "key_version": 1,

@@ -17,7 +17,6 @@ const vector = JSON.parse(
     "utf8",
   ),
 ) as {
-  key: string
   nonce: string
   office_id: string
   key_version: number
@@ -26,8 +25,9 @@ const vector = JSON.parse(
   envelope: string
 }
 
-// FAKE key of the test vector, never a real secret.
-const key = currentTokenKey({ CONTA_AZUL_TOKEN_KEY: vector.key })
+// FAKE key of the test vector (bytes 0..31), never a real secret.
+const fakeKey = Buffer.from(Array.from({ length: 32 }, (_, i) => i)).toString("base64")
+const key = currentTokenKey({ CONTA_AZUL_TOKEN_KEY: fakeKey })
 const officeId = vector.office_id
 const tokens = { accessToken: vector.access_token, refreshToken: vector.refresh_token }
 
@@ -40,7 +40,7 @@ function flipByte(base64: string, index: number): string {
 describe("Conta Azul token envelope", () => {
   it("matches the cross-language test vector", () => {
     const encrypted = encryptTokens(officeId, tokens, key, Buffer.from(vector.nonce, "base64"))
-    expect(encrypted).toEqual({ ciphertext: vector.envelope, keyVersion: vector.key_version })
+    expect(encrypted).toEqual({ ciphertext: vector.envelope, keyVersion: fakeKey_version })
     const fromVector = { ciphertext: vector.envelope, keyVersion: 1 }
     expect(decryptTokens(officeId, fromVector, key)).toEqual(tokens)
   })
@@ -79,14 +79,14 @@ describe("Conta Azul token envelope", () => {
       message = String(error)
     }
     expect(message).toContain("failed authentication")
-    expect(message).not.toContain(vector.key)
+    expect(message).not.toContain(fakeKey)
     expect(message).not.toContain(tokens.refreshToken)
   })
 
   it("rejects an envelope of another key version", () => {
     const encrypted = encryptTokens(officeId, tokens, key)
     const v2 = currentTokenKey({
-      CONTA_AZUL_TOKEN_KEY: vector.key,
+      CONTA_AZUL_TOKEN_KEY: fakeKey,
       CONTA_AZUL_TOKEN_KEY_VERSION: "2",
     })
     expect(() => decryptTokens(officeId, encrypted, v2)).toThrow("key version 1")
@@ -95,7 +95,7 @@ describe("Conta Azul token envelope", () => {
   it.each([
     [{}, "is not set"],
     [{ CONTA_AZUL_TOKEN_KEY: Buffer.alloc(16).toString("base64") }, "32 bytes"],
-    [{ CONTA_AZUL_TOKEN_KEY: vector.key, CONTA_AZUL_TOKEN_KEY_VERSION: "0" }, "positive"],
+    [{ CONTA_AZUL_TOKEN_KEY: fakeKey, CONTA_AZUL_TOKEN_KEY_VERSION: "0" }, "positive"],
   ])("validates the key settings %#", (env, message) => {
     expect(() => currentTokenKey(env)).toThrow(message)
   })
