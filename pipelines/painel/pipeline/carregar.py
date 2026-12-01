@@ -136,17 +136,21 @@ def gravar(
     source: str,
     reference_date: date | None,
     regime: str | None,
+    upload_id: uuid.UUID | None = None,
 ) -> uuid.UUID:
-    """Replace the client's marts in one transaction on a psycopg connection; returns the run id."""
+    """Replace the client's marts in one transaction on a psycopg connection; returns the run id.
+
+    With ``upload_id`` the run points at that upload, marked ``processed`` in the same transaction.
+    """
     run_id = uuid.uuid4()
     with conn.transaction(), conn.cursor() as cur:
         cur.execute("select pg_catalog.set_config('app.office_id', %s, true)", (str(office_id),))
         cur.execute(f"set local role {JOB_ROLE}")
         cur.execute(
             "insert into dashboard_refresh_runs "
-            "(id, office_id, client_id, source, status, reference_date, regime, started_at) "
-            "values (%s, %s, %s, %s, 'running', %s, %s, now())",
-            (run_id, office_id, client_id, source, reference_date, regime),
+            "(id, office_id, client_id, source, upload_id, status, reference_date, regime,"
+            " started_at) values (%s, %s, %s, %s, %s, 'running', %s, %s, now())",
+            (run_id, office_id, client_id, source, upload_id, reference_date, regime),
         )
         for mart in MARTS:
             cur.execute(f"delete from {mart.table} where client_id = %s", (client_id,))
@@ -159,6 +163,12 @@ def gravar(
             "where id = %s",
             (run_id,),
         )
+        if upload_id is not None:
+            cur.execute(
+                "update dashboard_uploads set status = 'processed' where id = %s", (upload_id,)
+            )
+            if cur.rowcount != 1:
+                raise RuntimeError(f"upload {upload_id} not found for this office")
     return run_id
 
 
