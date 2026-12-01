@@ -113,6 +113,13 @@
       "when": 1795459026459,
       "tag": "0015_dashboard_run_retention",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795459031459,
+      "tag": "0016_dashboard_job_offices",
+      "breakpoints": true
     }
   ]
 }
