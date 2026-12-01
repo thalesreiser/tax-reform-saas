@@ -20,6 +20,7 @@ import { configOriginPolicy, isAllowedOrigin } from "./origins.js"
 import { errorHandler, problem, sendProblem } from "./problem.js"
 import { auditRoutes } from "./routes/audit.js"
 import { clientRoutes } from "./routes/clients.js"
+import { dashboardRoutes } from "./routes/dashboard.js"
 import { dashboardMappingRoutes } from "./routes/dashboard-mapping.js"
 import { dashboardUploadRoutes } from "./routes/dashboard-uploads.js"
 import { fiscalProfileRoutes } from "./routes/fiscal-profile.js"
@@ -168,6 +169,7 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
       deps.uploadStorage ??
       supabaseStorage({ url: config.SUPABASE_URL, bucket: config.DASHBOARD_UPLOADS_BUCKET }),
   })
+  await app.register(dashboardRoutes, { db, authenticate: [app.requireOffice] })
 
   app.get("/openapi.json", { schema: { hide: true } }, () => app.swagger())
 
