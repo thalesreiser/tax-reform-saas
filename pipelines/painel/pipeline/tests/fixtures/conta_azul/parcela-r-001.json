@@ -1,0 +1,22 @@
+{
+  "id": "r-001",
+  "conta_financeira": {
+    "id": "cf-1",
+    "nome": "Banco Exemplo"
+  },
+  "data_pagamento_previsto": "2026-10-05",
+  "valor_pago": 1500.0,
+  "baixas": [
+    {
+      "id": "b-1",
+      "data_pagamento": "2026-10-06",
+      "valor_composicao": {
+        "valor_bruto": 1500.0
+      },
+      "conta_financeira": {
+        "id": "cf-1",
+        "nome": "Banco Exemplo"
+      }
+    }
+  ]
+}
