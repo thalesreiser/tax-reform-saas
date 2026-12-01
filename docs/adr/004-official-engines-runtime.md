@@ -130,6 +130,9 @@ Awaiting Thales's acceptance.
   under a real 768 MB limit (`engines/compose.yml`) and repeats the smoke test; measured above.
 - DEC-01: a VPS or managed plan needs about 2 GB RAM for the two engines and the API; 1 vCPU
   plans will start slower.
+- The engines are pinned by commit SHA (amended 2026-11-30): CI builds the SHA in `versions.env`
+  and records tag and SHA together. Upstream re-pointed tag `1.7.2` on 2026-11-25, so a moved tag is
+  reported as a warning and never changes what is built; adopting the new commit is a reviewed bump.
 - MOT-01.4 bumps tag and SHA together; the weekly workflow run already catches upstream or runner
   breakage at the pinned tag.
 - Every stored result records the engine tag from `versions.env`; the database version comes with
