@@ -14,6 +14,7 @@ import VChart from "vue-echarts"
 import {
   LARGURA_ESTREITA,
   montarOpcaoGrafico,
+  temaGrafico,
   type ConfigGrafico,
 } from "~/utils/painel/opcoes-grafico"
 
@@ -27,7 +28,9 @@ use([
   SVGRenderer,
 ])
 
-const props = defineProps<{ config: ConfigGrafico; corPrimaria: string }>()
+const props = defineProps<{ config: ConfigGrafico; corPrimaria: string | null }>()
+// Chart colours follow the colour mode; the builder gets them instead of reading the CSS.
+const colorMode = useColorMode()
 
 /** Printable width of an A4 portrait page with 12 mm margins, in CSS pixels (186 mm). */
 const LARGURA_IMPRESSAO = 700
@@ -41,9 +44,10 @@ const semMovimento = ref(false)
 const estreito = computed(() => largura.value !== undefined && largura.value < LARGURA_ESTREITA)
 const opcao = computed(() =>
   montarOpcaoGrafico(props.config, {
-    corPrimaria: props.corPrimaria,
+    corPrimaria: props.corPrimaria ?? "#6d4aff",
     semMovimento: semMovimento.value,
     largura: estreito.value ? 0 : undefined,
+    tema: temaGrafico(colorMode.value === "dark", props.corPrimaria),
   }),
 )
 

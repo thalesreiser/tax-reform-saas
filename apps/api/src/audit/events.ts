@@ -71,6 +71,12 @@ export const AUDIT_METADATA = {
   "client.regime_confirmed": z.strictObject({ regime: z.enum(FISCAL_REGIMES) }),
   /** The new version only; the mapping itself (source column names) is never logged. */
   "client.dashboard_mapping_updated": z.strictObject({ version: z.number().int().min(1) }),
+  /** The upload id, type and size only; the file name and contents are never logged. */
+  "client.dashboard_file_uploaded": z.strictObject({
+    uploadId: z.uuid(),
+    fileType: z.enum(["csv", "xlsx"]),
+    sizeBytes: z.number().int().min(1),
+  }),
 } satisfies Record<AuditAction, z.ZodType>
 
 /** The kind of resource each action is about; `resourceId` is that resource's id. */
@@ -91,6 +97,7 @@ export const AUDIT_RESOURCE_OF = {
   "client.fiscal_profile_updated": "client",
   "client.regime_confirmed": "client",
   "client.dashboard_mapping_updated": "client",
+  "client.dashboard_file_uploaded": "client",
 } as const satisfies Record<AuditAction, AuditResourceType>
 
 const actorSchema = z.object({ userId: z.uuid(), role: role.nullable() }).nullable()

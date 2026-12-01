@@ -144,6 +144,83 @@
       "periodo": "Período",
       "linha": "Gráfico de linha: {titulo}",
       "barras": "Gráfico de barras: {titulo}"
+    },
+    "financeiro": {
+      "titulo": "Painel financeiro",
+      "abrir": "Painel financeiro",
+      "erro": "Não foi possível carregar o painel. Tente novamente em instantes.",
+      "vazio": {
+        "titulo": "Painel financeiro ainda sem dados",
+        "texto": "Os indicadores aparecem aqui depois da primeira carga de dados deste cliente."
+      },
+      "referencia": "Referência: {mes}",
+      "atualizacao": "Última atualização:",
+      "posicao": "posição em {dia}",
+      "imprimir": "Imprimir",
+      "indicadores": "Indicadores",
+      "venc": "venc. ",
+      "dias": " dias",
+      "filtros": {
+        "mes": "Mês",
+        "grafico": "Período do gráfico",
+        "fluxo": "Período do fluxo"
+      },
+      "janelas": {
+        "tudo": "Tudo",
+        "meses12": "12 meses",
+        "meses6": "6 meses",
+        "meses3": "3 meses"
+      },
+      "janelasFluxo": {
+        "ultimos30": "Últimos 30 dias + previsão",
+        "ultimos60": "Últimos 60 dias + previsão",
+        "ultimos90": "Últimos 90 dias + previsão",
+        "proximos30": "Próximos 30 dias",
+        "tudo": "Tudo"
+      },
+      "kpis": {
+        "receita": "Receita do mês",
+        "despesa": "Despesa do mês",
+        "resultado": "Resultado do mês",
+        "saldoPrevisto": "Saldo previsto ({dias} dias)",
+        "pagarVencidas": "Contas a pagar vencidas ({n})",
+        "receberVencidas": "Contas a receber vencidas ({n})"
+      },
+      "graficos": {
+        "mensal": "Resultado mensal",
+        "fluxo": "Fluxo de caixa diário: realizado x previsto"
+      },
+      "colunas": {
+        "periodo": "Período",
+        "receita": "Receita",
+        "despesa": "Despesa",
+        "resultado": "Resultado",
+        "contraparte": "Cliente/Fornecedor",
+        "categoria": "Categoria",
+        "vencimento": "Vencimento",
+        "atraso": "Dias de atraso",
+        "valor": "Valor",
+        "tipo": "Tipo"
+      },
+      "comparativo": {
+        "titulo": "Comparativo",
+        "legenda": "Comparativo com o mês anterior e o mesmo mês do ano anterior",
+        "mesAnterior": "Mês anterior ({mes})",
+        "anoAnterior": "Mesmo mês do ano anterior ({mes})"
+      },
+      "vencidos": {
+        "pagar": "Contas a pagar vencidas",
+        "receber": "Contas a receber vencidas",
+        "nenhum": "Nenhuma conta vencida.",
+        "legenda": {
+          "pagar": "Maiores contas a pagar vencidas",
+          "receber": "Maiores contas a receber vencidas"
+        }
+      },
+      "categorias": {
+        "titulo": "Principais categorias do mês",
+        "legenda": "Principais categorias de {mes}"
+      }
     }
   },
   "dashboard": {

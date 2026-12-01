@@ -1,2 +1,4 @@
 # False positive: a test password literal next to the word "token" (BE-01.4), not a secret.
 df8c6948b91992b26b526d9eebde88c31fbad82f:apps/api/tests/integration/auth.test.ts:generic-api-key:253
+# FAKE key of the token envelope test vector (PNL, ADR 011), removed from the file in a later commit.
+7d5f1188c6590d12777abbf08bbbb573710ad90e:pipelines/painel/pipeline/tests/fixtures/conta_azul/token-envelope-vector.json:generic-api-key:3

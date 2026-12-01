@@ -290,7 +290,10 @@ is still open there as Q-02. Target: January 2027, after BE-02.2 and FE-01.3.
   Conta Azul OAuth tokens per office are read at run time from an encrypted Postgres column, not
   from GitHub secrets ([ADR 011](adr/011-conta-azul-token-storage.md)).
 - **PNL-03.5:** from WEB-02.4 of `painel-clientes`. Decided on 2026-11-30: the office colour is used
-  only on the logo and name in the header; everything else follows Aurora.
+  on the logo and name in the header; everything else follows Aurora. Updated on 2026-12-01: the
+  office colour is also the main colour of the dashboard charts (Resultado and the realised cash
+  line), falling back to the Aurora violet when it is below 3:1 against the page background of the
+  current colour mode.
 - **PNL-03.6:** from INT-02.1 (RF-10) of `painel-clientes`. Needs a transactional e-mail provider,
   which is Thales's decision.
 
