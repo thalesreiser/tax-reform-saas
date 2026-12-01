@@ -15,7 +15,7 @@ useHead({
   <div class="flex min-h-dvh flex-col">
     <a
       href="#conteudo"
-      class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded-md focus:bg-default focus:px-4 focus:py-2 focus:font-medium focus:text-highlighted focus:shadow-glass focus:ring-2 focus:ring-primary"
+      class="sr-only print:hidden focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded-md focus:bg-default focus:px-4 focus:py-2 focus:font-medium focus:text-highlighted focus:shadow-glass focus:ring-2 focus:ring-primary"
     >
       {{ t("layout.skipToContent") }}
     </a>
@@ -25,6 +25,7 @@ useHead({
       :title="appName"
       to="/painel"
       mode="slideover"
+      class="print:hidden"
       :menu="{ side: 'left', title: t('appShell.menuTitle') }"
     >
       <template #title>
@@ -40,15 +41,15 @@ useHead({
     </UHeader>
 
     <div class="mx-auto flex w-full max-w-(--ui-container) flex-1 gap-8 px-4 sm:px-6 lg:px-8">
-      <div class="hidden w-60 shrink-0 py-8 lg:block">
+      <div class="hidden w-60 shrink-0 py-8 lg:block print:hidden">
         <AppNav />
       </div>
-      <main id="conteudo" tabindex="-1" class="min-w-0 flex-1 py-8 focus:outline-none sm:py-10">
+      <main id="conteudo" tabindex="-1" class="min-w-0 flex-1 py-8 focus:outline-none sm:py-10 print:py-0">
         <slot />
       </main>
     </div>
 
-    <UFooter class="border-t border-default">
+    <UFooter class="border-t border-default print:hidden">
       <p class="text-sm text-muted tabular-nums">
         {{ t("layout.footer", { appName, year: new Date().getFullYear() }) }}
       </p>

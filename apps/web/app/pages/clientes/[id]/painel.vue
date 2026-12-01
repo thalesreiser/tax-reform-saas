@@ -16,6 +16,7 @@ import {
   rotuloMes,
   seriesFluxoCaixa,
 } from "~/utils/painel/financeiro"
+import { imprimirPainel, registrarImpressao, rotuloGeradoEm } from "~/utils/painel/impressao"
 import {
   recortarConfig,
   recortarFluxo,
@@ -29,6 +30,7 @@ const route = useRoute()
 const id = String(route.params.id)
 const { get, dashboard, dashboardMapping } = useClients()
 const { get: officeSettings } = useOfficeSettings()
+const { data: office } = await useOffice()
 
 const { data: client } = await useAsyncData(`client:${id}`, () => get(id))
 const { data: dados, error } = await useAsyncData(`client-dashboard:${id}`, () => dashboard(id))
@@ -166,7 +168,25 @@ const categorias = computed(() => {
 
 const controle = "w-full sm:w-auto"
 const rotuloControle = "flex flex-col gap-1 text-xs font-medium text-muted"
-const imprimir = () => window.print()
+// Print header: the filters in use and when the printout was made (set on beforeprint, so Ctrl+P
+// gets it too).
+const geradoEm = ref("")
+const rotuloJanela = computed(() => {
+  const opcao = JANELAS_MENSAIS.find(([, v]) => v === janela.value)
+  return opcao ? t(`painel.financeiro.janelas.${opcao[0]}`) : ""
+})
+const rotuloJanelaFluxo = computed(() => {
+  const opcao = opcoesFluxo.value.find(([, v]) => v === janelaFluxo.value)
+  return opcao ? t(`painel.financeiro.janelasFluxo.${opcao[0]}`) : ""
+})
+let pararImpressao = () => {}
+onMounted(() => {
+  pararImpressao = registrarImpressao(window, document.documentElement, () => {
+    geradoEm.value = rotuloGeradoEm(new Date())
+  })
+})
+onBeforeUnmount(() => pararImpressao())
+const imprimir = () => imprimirPainel()
 </script>
 
 <template>
@@ -198,6 +218,20 @@ const imprimir = () => window.print()
     </section>
 
     <template v-else>
+      <header class="hidden border-b border-default pb-2 text-sm text-muted print:block">
+        <p v-if="office?.name" class="font-semibold text-highlighted">{{ office.name }}</p>
+        <p>
+          {{ t("painel.financeiro.filtros.mes") }}: {{ rotuloMes(mes) }}
+          <template v-if="ativo('resultado')">
+            · {{ t("painel.financeiro.filtros.grafico") }}: {{ rotuloJanela }}
+          </template>
+          <template v-if="graficoFluxo">
+            · {{ t("painel.financeiro.filtros.fluxo") }}: {{ rotuloJanelaFluxo }}
+          </template>
+        </p>
+        <p v-if="geradoEm">{{ t("painel.financeiro.geradoEm", { data: geradoEm }) }}</p>
+      </header>
+
       <div class="mt-2 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 class="text-2xl font-semibold tracking-tight text-highlighted sm:text-3xl">

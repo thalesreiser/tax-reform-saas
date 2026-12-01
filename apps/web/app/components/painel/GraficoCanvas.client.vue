@@ -29,7 +29,9 @@ use([
 ])
 
 const props = defineProps<{ config: ConfigGrafico; corPrimaria: string | null }>()
-// Chart colours follow the colour mode; the builder gets them instead of reading the CSS.
+const emit = defineEmits<{ pronto: [] }>()
+// Chart colours follow the colour mode (the builder gets them instead of reading the CSS); paper is
+// always the light theme.
 const colorMode = useColorMode()
 
 /** Printable width of an A4 portrait page with 12 mm margins, in CSS pixels (186 mm). */
@@ -39,6 +41,7 @@ const raiz = useTemplateRef<HTMLElement>("raiz")
 const grafico = useTemplateRef<InstanceType<typeof VChart>>("grafico")
 const largura = ref<number>()
 const semMovimento = ref(false)
+const imprimindo = ref(false)
 
 // The layout is rebuilt only when the chart crosses the narrow breakpoint, not on every resize.
 const estreito = computed(() => largura.value !== undefined && largura.value < LARGURA_ESTREITA)
@@ -47,7 +50,7 @@ const opcao = computed(() =>
     corPrimaria: props.corPrimaria ?? "#6d4aff",
     semMovimento: semMovimento.value,
     largura: estreito.value ? 0 : undefined,
-    tema: temaGrafico(colorMode.value === "dark", props.corPrimaria),
+    tema: temaGrafico(colorMode.value === "dark" && !imprimindo.value, props.corPrimaria),
   }),
 )
 
@@ -56,12 +59,17 @@ const medir = () => (largura.value = raiz.value?.clientWidth)
 // Touch tooltips stay open after a tap; hide them when the page scrolls.
 const esconderDica = () => grafico.value?.dispatchAction({ type: "hideTip" })
 // Print is one column on A4: lay the chart out for the page width, then restore the screen layout.
+// The option is applied right away: the browser lays the page out as soon as beforeprint returns.
 const antesImprimir = () => {
+  imprimindo.value = true
   largura.value = LARGURA_IMPRESSAO
+  grafico.value?.setOption(opcao.value, { notMerge: true })
   grafico.value?.resize({ width: LARGURA_IMPRESSAO })
 }
 const depoisImprimir = () => {
+  imprimindo.value = false
   medir()
+  grafico.value?.setOption(opcao.value, { notMerge: true })
   grafico.value?.resize()
 }
 
@@ -73,6 +81,7 @@ onMounted(() => {
   window.addEventListener("scroll", esconderDica, { passive: true })
   window.addEventListener("beforeprint", antesImprimir)
   window.addEventListener("afterprint", depoisImprimir)
+  emit("pronto")
 })
 onBeforeUnmount(() => {
   observador?.disconnect()
