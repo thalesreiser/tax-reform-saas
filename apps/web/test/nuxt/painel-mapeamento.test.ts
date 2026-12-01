@@ -24,7 +24,9 @@ async function settle() {
   }
 }
 
-async function fillRequired(w: Awaited<ReturnType<typeof mountSuspended>>) {
+async function fillRequired(w: {
+  find: (s: string) => { setValue: (v: string) => Promise<void> }
+}) {
   for (const [name, value] of [
     ["dt_vencimento", "Vencimento"],
     ["vl_lancamento", "Valor"],
@@ -56,7 +58,7 @@ describe("mapping page", () => {
   })
 
   it("saves with the version read and moves focus to the notice", async () => {
-    api.saveDashboardMapping.mockImplementation((_id, body) =>
+    api.saveDashboardMapping.mockImplementation((_id: string, body: unknown) =>
       Promise.resolve({ ...EMPTY, version: 1, config: body }),
     )
     const w = await mountSuspended(MapeamentoPage, { route: ROUTE, attachTo: document.body })
