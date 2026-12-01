@@ -80,6 +80,8 @@ Never record keys, URLs with tokens, file contents or client data.
   personal-data incident if any object was read.
 - **Onboarding cancelled:** the bucket can be emptied and deleted in the Supabase dashboard
   (Storage, bucket, Empty then Delete). Uploads then answer 503 again. Rows of
-  `dashboard_uploads` for that office stay until the clients are deleted; retention for a deleted
-  bucket fails loudly, so remove that office from the retention job's list.
+  `dashboard_uploads` for that office stay until the clients are deleted. The daily refresh job
+  (`.github/workflows/painel-refresh.yml`) visits every office with a client mapping; for an office
+  without a bucket it skips uploads and raw-file retention and prints a notice, so no list needs
+  editing.
 - **Wrong office id:** delete the empty bucket that was created and run the steps with the right id.
