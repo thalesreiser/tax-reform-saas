@@ -5,6 +5,7 @@ description = "Ingestion and dbt models for per-client dashboards"
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "duckdb>=2.0.1",
+  "httpx>=0.28.1",
   "openpyxl>=3.1.5",
   "psycopg[binary]>=3.2.10",
   "pydantic>=2.14.4",

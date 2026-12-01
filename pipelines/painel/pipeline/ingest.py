@@ -173,8 +173,14 @@ def ler_cliente(cliente: Cliente, dados: Path) -> Resultado:
 
 def carregar(cliente: Cliente, dados: Path, db: Path, relatorio: Path | None = None) -> Resultado:
     """Load raw_<template> and raw_<template>_rejeitados into DuckDB; write the CSV report."""
-    resultado = ler_cliente(cliente, dados)
-    tabela = f"raw_{cliente.template}"
+    return gravar(ler_cliente(cliente, dados), cliente.template, db, relatorio)
+
+
+def gravar(
+    resultado: Resultado, template: str, db: Path, relatorio: Path | None = None
+) -> Resultado:
+    """Write rows and rejections of any connector to raw_<template> and the CSV report."""
+    tabela = f"raw_{template}"
     colunas_sql = ", ".join(f"{c} {tipo_sql(c)}" for c in resultado.colunas)
     db.parent.mkdir(parents=True, exist_ok=True)
     with duckdb.connect(str(db)) as con:

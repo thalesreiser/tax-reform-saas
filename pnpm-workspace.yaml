@@ -70,3 +70,5 @@ overrides:
   "glob@>=9.0.0 <14.0.2": 14.0.6
   # minimatch 7.0.0 - 11.0.0 (via glob, editorconfig, readdir-glob)
   "minimatch@>=7.0.0 <11.0.1": 11.0.9
+  # GHSA-ghv9-86vm-4v8m cross-spawn 7.0.0 - 7.0.x, command injection on Windows (via eslint, execa)
+  "cross-spawn@>=7.0.0 <7.1.0": 7.1.0
