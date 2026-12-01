@@ -19,7 +19,9 @@ from pipeline.conta_azul.token_crypto import (
 VECTOR = json.loads(
     (Path(__file__).parent / "fixtures/conta_azul/token-envelope-vector.json").read_text("utf-8")
 )
-KEY = current_key({"CONTA_AZUL_TOKEN_KEY": VECTOR["key"]})
+# FAKE key of the vector: the bytes 0..31.
+FAKE_KEY = base64.b64encode(bytes(range(32))).decode()
+KEY = current_key({"CONTA_AZUL_TOKEN_KEY": FAKE_KEY})
 OFFICE = VECTOR["office_id"]
 
 
@@ -54,13 +56,13 @@ def test_envelope_of_another_office_is_rejected():
 def test_wrong_key_is_rejected_without_echoing_secrets():
     with pytest.raises(TokenCryptoError) as info:
         decrypt_tokens(OFFICE, VECTOR["envelope"], 1, TokenKey(key=bytes(32), version=1))
-    assert VECTOR["key"] not in str(info.value)
+    assert FAKE_KEY not in str(info.value)
     assert VECTOR["refresh_token"] not in str(info.value)
-    assert VECTOR["key"] not in repr(KEY)
+    assert FAKE_KEY not in repr(KEY)
 
 
 def test_other_key_version_is_rejected():
-    v2 = current_key({"CONTA_AZUL_TOKEN_KEY": VECTOR["key"], "CONTA_AZUL_TOKEN_KEY_VERSION": "2"})
+    v2 = current_key({"CONTA_AZUL_TOKEN_KEY": FAKE_KEY, "CONTA_AZUL_TOKEN_KEY_VERSION": "2"})
     with pytest.raises(TokenCryptoError, match="key version 1"):
         decrypt_tokens(OFFICE, VECTOR["envelope"], 1, v2)
 
@@ -70,7 +72,7 @@ def test_other_key_version_is_rejected():
     [
         {},
         {"CONTA_AZUL_TOKEN_KEY": base64.b64encode(bytes(16)).decode()},
-        {"CONTA_AZUL_TOKEN_KEY": VECTOR["key"], "CONTA_AZUL_TOKEN_KEY_VERSION": "0"},
+        {"CONTA_AZUL_TOKEN_KEY": FAKE_KEY, "CONTA_AZUL_TOKEN_KEY_VERSION": "0"},
     ],
 )
 def test_key_settings_are_validated(env):
