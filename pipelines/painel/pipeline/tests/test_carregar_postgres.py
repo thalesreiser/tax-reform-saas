@@ -9,6 +9,8 @@ from __future__ import annotations
 import os
 import secrets
 import uuid
+from datetime import date
+from decimal import Decimal
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
@@ -163,3 +165,22 @@ def test_error_rolls_back_and_keeps_the_previous_load(admin, ambiente, monkeypat
             (ambiente["client_a"],),
         )
         assert cur.fetchone()[0] == 0
+
+
+def test_balance_lands_with_the_run(admin, ambiente, monkeypatch):
+    ler_marts = carregar.ler_marts
+
+    def com_saldo(con):
+        dados = ler_marts(con)
+        dados["dashboard_cash_balances"] = [(date(2026, 11, 20), Decimal("-1234.56"), 2)]
+        return dados
+
+    monkeypatch.setattr(carregar, "ler_marts", com_saldo)
+    run_id = carregar.carregar(Path(DEMO_DB), ambiente["office_a"], ambiente["client_a"])
+    with admin.cursor() as cur:
+        cur.execute(
+            "select refresh_run_id, dt_saldo, vl_saldo, nr_contas from dashboard_cash_balances "
+            "where client_id = %s",
+            (ambiente["client_a"],),
+        )
+        assert cur.fetchall() == [(run_id, date(2026, 11, 20), Decimal("-1234.56"), 2)]

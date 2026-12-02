@@ -196,3 +196,18 @@ models:
       - name: vl_resultado
         description: Revenue minus expenses.
         data_tests: [not_null]
+
+  - name: fct_saldo_atual
+    description: >
+      Current cash balance (INT-01.4): sum of every account balance in `raw_saldo`. One row when
+      balances were read (Conta Azul), none otherwise.
+    columns:
+      - name: dt_saldo
+        description: Date the balances were read.
+        data_tests: [not_null, unique]
+      - name: vl_saldo
+        description: Sum of the account balances in BRL (may be negative).
+        data_tests: [not_null]
+      - name: nr_contas
+        description: Number of accounts summed.
+        data_tests: [not_null]

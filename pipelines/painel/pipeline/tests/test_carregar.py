@@ -41,6 +41,8 @@ def con():
             dt_resultado date, vl_lancamento decimal(18, 2));
         insert into fct_lancamento values ('c1', 'RECEITA', '2026-01-05', 30.00),
             ('c2', 'RECEITA', '2026-01-05', 70.00), ('c3', 'DESPESA', '2026-01-05', 40.00);
+        create table fct_saldo_atual as select date '2026-01-20' as dt_saldo,
+            -12.50::decimal(18, 2) as vl_saldo, 2 as nr_contas;
         """
     )
     yield c
@@ -66,6 +68,7 @@ def test_ler_marts_matches_table_columns(con):
             5,
         )
     ]
+    assert dados["dashboard_cash_balances"] == [(date(2026, 1, 20), Decimal("-12.50"), 2)]
 
 
 def test_category_totals_are_ranked_per_month_and_type(con):
@@ -156,7 +159,7 @@ def test_gravar_binds_office_and_role_then_replaces_in_one_transaction(con):
     assert log[3].startswith("insert into dashboard_refresh_runs")
     deletes = [i for i, s in enumerate(log) if s.startswith("delete from")]
     inserts = [i for i, s in enumerate(log) if s.startswith("insert into dashboard_") and i > 3]
-    assert len(deletes) == 4 and len(inserts) == 4 and max(deletes) < min(inserts)
+    assert len(deletes) == 5 and len(inserts) == 5 and max(deletes) < min(inserts)
     assert "status = 'succeeded'" in log[-2]
 
 

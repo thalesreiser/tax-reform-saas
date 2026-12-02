@@ -107,6 +107,8 @@ class Resultado:
     colunas: list[str]
     linhas: list[tuple[Any, ...]] = field(default_factory=list)
     rejeitados: list[tuple[str, int, str, str, str]] = field(default_factory=list)
+    # (nm_conta, vl_saldo, dt_saldo) per account; only the Conta Azul path fills it (INT-01.4).
+    saldos: list[tuple[str, Decimal, date]] = field(default_factory=list)
 
 
 def _ler_csv(path: Path, cliente: Cliente) -> Iterator[tuple[int, dict[str, Any]]]:
@@ -196,6 +198,13 @@ def gravar(
             con.executemany(
                 f"INSERT INTO {tabela}_rejeitados VALUES (?, ?, ?, ?, ?)", resultado.rejeitados
             )
+        if template == "financeiro":  # always created, empty without balances (CSV/XLSX path)
+            con.execute(
+                "CREATE OR REPLACE TABLE raw_saldo "
+                "(nm_conta VARCHAR, vl_saldo DECIMAL(18, 2), dt_saldo DATE)"
+            )
+            if resultado.saldos:
+                con.executemany("INSERT INTO raw_saldo VALUES (?, ?, ?)", resultado.saldos)
     relatorio = relatorio or db.parent / f"{tabela}_rejeitados.csv"
     with relatorio.open("w", encoding="utf-8", newline="") as arquivo:
         escritor = csv.writer(arquivo, delimiter=";")
