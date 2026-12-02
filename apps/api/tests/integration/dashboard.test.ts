@@ -15,6 +15,7 @@ let officeA: string
 let officeB: string
 let loaded: string
 let empty: string
+let fresh: string
 
 async function seed(officeId: string, clientId: string) {
   const q = (text: string, values: unknown[]) => db.admin.query(text, values)
@@ -79,6 +80,20 @@ beforeAll(async () => {
     legalName: "Empresa Sem Carga Fictícia",
   })
   await seed(officeA, loaded)
+  fresh = await createClient(db.app, officeA, {
+    cnpj: "TESTDB00000003",
+    legalName: "Empresa Recente Fictícia",
+  })
+  const run = await db.admin.query(
+    `insert into dashboard_refresh_runs (office_id, client_id, source, status, reference_date, regime, finished_at)
+     values ($1, $2, 'upload', 'succeeded', '2026-10-31', 'caixa', now() - interval '47 hours') returning id`,
+    [officeA, fresh],
+  )
+  await db.admin.query(
+    `insert into dashboard_monthly_results (office_id, client_id, refresh_run_id, dt_inicio_mes, vl_receita, vl_despesa, vl_resultado)
+     values ($1, $2, $3, '2026-10-01', '10.00', '5.00', '5.00')`,
+    [officeA, fresh, (run.rows[0] as { id: string }).id],
+  )
   app = Fastify({ genReqId: () => randomUUID() })
   app.setValidatorCompiler(validatorCompiler)
   app.setSerializerCompiler(serializerCompiler)
@@ -115,6 +130,9 @@ describe("GET /v1/clients/:id/dashboard", () => {
       dt_atualizacao: "2026-11-01T06:30:00Z",
       regime: "competencia",
       moeda: "BRL",
+      // A failed run after the last load, which finished more than 48 h ago.
+      ultima_execucao: "failed",
+      desatualizado: true,
     })
     // Months after the reference month are left out.
     expect(data.resultado_mensal.map((m) => m.mes)).toEqual(["2025-10", "2026-09", "2026-10"])
@@ -160,6 +178,11 @@ describe("GET /v1/clients/:id/dashboard", () => {
         ],
       },
     ])
+  })
+
+  it("does not flag a recent successful load", async () => {
+    const data = clientDashboardSchema.parse((await get(officeA, fresh)).json())
+    expect(data.meta).toMatchObject({ ultima_execucao: "succeeded", desatualizado: false })
   })
 
   it("answers 204 while the client has no successful load", async () => {

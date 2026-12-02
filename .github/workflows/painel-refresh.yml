@@ -26,6 +26,12 @@ jobs:
     # Secrets are environment secrets of `painel-refresh` (decided by Thales, 2026-12-01), see
     # docs/runbooks/painel-implantacao.md.
     environment: painel-refresh
+    outputs:
+      configured: ${{ steps.config.outputs.configured }}
+      succeeded: ${{ steps.refresh.outputs.succeeded }}
+      failed: ${{ steps.refresh.outputs.failed }}
+      without_data: ${{ steps.refresh.outputs.without_data }}
+      retention_errors: ${{ steps.refresh.outputs.retention_errors }}
     defaults:
       run:
         working-directory: pipelines/painel
@@ -69,6 +75,7 @@ jobs:
       # Conta Azul credentials and the token key are optional: without them, Conta Azul clients
       # fail and are recorded as failed runs; upload clients are refreshed as usual.
       - if: steps.config.outputs.configured == 'true'
+        id: refresh
         name: Refresh, load and retention
         env:
           PAINEL_DATABASE_URL: ${{ secrets.PAINEL_DATABASE_URL }}
@@ -79,3 +86,49 @@ jobs:
           CONTA_AZUL_TOKEN_KEY: ${{ secrets.CONTA_AZUL_TOKEN_KEY }}
           CONTA_AZUL_TOKEN_KEY_VERSION: ${{ vars.CONTA_AZUL_TOKEN_KEY_VERSION || '1' }}
         run: uv run python -m pipeline.job
+
+  # PNL-02.4: a failed scheduled run opens (or comments on) one issue labelled
+  # `painel-refresh-failure` with the run link and counts only; the next fully successful run
+  # closes it. Only this job can write issues.
+  alert:
+    name: Alert on refresh failure
+    needs: refresh
+    if: >-
+      always() && ((needs.refresh.result == 'failure' && github.event_name == 'schedule') ||
+      (needs.refresh.result == 'success' && needs.refresh.outputs.configured == 'true'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open, comment on or close the refresh-failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.refresh.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SUCCEEDED: ${{ needs.refresh.outputs.succeeded || '?' }}
+          FAILED: ${{ needs.refresh.outputs.failed || '?' }}
+          WITHOUT_DATA: ${{ needs.refresh.outputs.without_data || '?' }}
+          RETENTION_ERRORS: ${{ needs.refresh.outputs.retention_errors || '?' }}
+        shell: bash
+        run: |
+          label=painel-refresh-failure
+          issue=$(gh issue list --label "$label" --state open --limit 1 \
+            --json number --jq '.[0].number // empty')
+          if [ "$RESULT" = "failure" ]; then
+            gh label create "$label" --color B60205 \
+              --description 'Daily dashboard refresh failed' 2>/dev/null || true
+            nl=$'\n\n'
+            body="Dashboard refresh failed (attempt $GITHUB_RUN_ATTEMPT).${nl}"
+            body+="Clients: $SUCCEEDED succeeded, $FAILED failed, $WITHOUT_DATA without new data."
+            body+=" Retention errors: $RETENTION_ERRORS. (? = the job stopped before counting.)"
+            body+="${nl}Run: $RUN_URL${nl}See docs/runbooks/painel-implantacao.md."
+            if [ -n "$issue" ]; then
+              gh issue comment "$issue" --body "$body"
+            else
+              gh issue create --label "$label" --title "Dashboard refresh failed" --body "$body"
+            fi
+          elif [ -n "$issue" ]; then
+            gh issue close "$issue" --comment "Refresh succeeded again: $SUCCEEDED clients refreshed. Run: $RUN_URL"
+          fi
