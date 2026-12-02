@@ -2,6 +2,7 @@
 import { mockNuxtImport, mountSuspended } from "@nuxt/test-utils/runtime"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { clearNuxtData } from "#imports"
+import { nextTick, ref } from "vue"
 import PainelPage from "../../app/pages/clientes/[id]/painel.vue"
 import { FINANCEIRO } from "./fixtures/financeiro"
 
@@ -9,6 +10,8 @@ const api = vi.hoisted(() => ({ get: vi.fn(), dashboard: vi.fn(), dashboardMappi
 const office = vi.hoisted(() => ({ get: vi.fn() }))
 mockNuxtImport("useClients", () => () => api)
 mockNuxtImport("useOfficeSettings", () => () => office)
+const escritorio = { data: ref({ name: "Escritório Exemplo" }) }
+mockNuxtImport("useOffice", () => () => Promise.resolve(escritorio))
 
 const ROUTE = "/clientes/7d1f0c2a-1111-4222-8333-444455556666/painel"
 
@@ -37,6 +40,20 @@ describe("client dashboard page", () => {
     expect(page.text()).toContain("Nenhuma conta vencida.")
     expect(page.text()).toContain("Mesmo mês do ano anterior (out/25)")
     expect(page.text()).toContain("Imprimir")
+  })
+
+  it("prints a header with the office, the filters in use and the generation time", async () => {
+    api.dashboard.mockResolvedValue(FINANCEIRO)
+    const page = await mountSuspended(PainelPage, { route: ROUTE })
+    const cabecalho = page.find("header")
+    expect(cabecalho.classes()).toContain("print:block")
+    expect(cabecalho.text()).toContain("Escritório Exemplo")
+    expect(texto(cabecalho)).toContain("Período do gráfico: Tudo")
+    expect(cabecalho.text()).not.toContain("Gerado em")
+    window.dispatchEvent(new Event("beforeprint"))
+    await nextTick()
+    expect(page.find("header").text()).toMatch(/Gerado em \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/)
+    window.dispatchEvent(new Event("afterprint"))
   })
 
   it("shows no notice while the data is fresh", async () => {

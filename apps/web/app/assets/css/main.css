@@ -265,3 +265,41 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/*
+ * Print (PNL-03.3, as the painel-clientes demo): A4 portrait, white paper without the page gradient,
+ * blur or shadows, colours kept, sections and charts never split across pages. The light theme is
+ * forced by removing `.dark` on beforeprint (app/utils/painel/impressao.ts).
+ */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  .surface-glass {
+    background: #fff;
+    box-shadow: none;
+    border: 1px solid var(--color-dusk-200);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .surface-brand {
+    box-shadow: none;
+  }
+
+  section,
+  figure {
+    break-inside: avoid;
+  }
+}

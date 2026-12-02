@@ -2,6 +2,7 @@
 // Chart card ported from painel-clientes (Grafico.astro): the ECharts drawing loads client-side once
 // the card nears the viewport; a visually hidden table carries the data for screen readers.
 import { formatarValor, type FormatoValor } from "~/utils/painel/formato"
+import { aoPrepararImpressao } from "~/utils/painel/impressao"
 import type { ConfigGrafico, SerieGrafico } from "~/utils/painel/opcoes-grafico"
 
 const props = withDefaults(
@@ -53,12 +54,31 @@ onMounted(() => {
   observador.observe(area.value)
   onBeforeUnmount(() => observador.disconnect())
 })
-// A printout needs every chart, including those still below the fold.
-onMounted(() => window.addEventListener("beforeprint", mostrar))
-onBeforeUnmount(() => window.removeEventListener("beforeprint", mostrar))
+// A printout needs every chart, including those still below the fold: Ctrl+P shows them on
+// beforeprint; the print button also waits until each chart is drawn.
+const desenhado = ref(false)
+let aoDesenhar: (() => void) | undefined
 function mostrar() {
   visivel.value = true
 }
+function preparar(): Promise<void> {
+  mostrar()
+  if (desenhado.value) return Promise.resolve()
+  return new Promise((resolver) => (aoDesenhar = resolver))
+}
+function pronto() {
+  desenhado.value = true
+  aoDesenhar?.()
+}
+let cancelarPreparo = () => {}
+onMounted(() => {
+  window.addEventListener("beforeprint", mostrar)
+  cancelarPreparo = aoPrepararImpressao(preparar)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener("beforeprint", mostrar)
+  cancelarPreparo()
+})
 </script>
 
 <template>
@@ -72,7 +92,12 @@ function mostrar() {
       >
     </figcaption>
     <div ref="area" class="h-[min(20rem,60svh)] w-full sm:h-80" role="img" :aria-label="rotulo">
-      <LazyPainelGraficoCanvas v-if="visivel" :config="config" :cor-primaria="corPrimaria" />
+      <LazyPainelGraficoCanvas
+        v-if="visivel"
+        :config="config"
+        :cor-primaria="corPrimaria"
+        @pronto="pronto"
+      />
     </div>
     <table class="sr-only">
       <caption>

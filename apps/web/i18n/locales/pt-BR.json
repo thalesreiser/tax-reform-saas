@@ -234,6 +234,7 @@
       },
       "posicao": "posição em {dia}",
       "imprimir": "Imprimir",
+      "geradoEm": "Gerado em {data}",
       "indicadores": "Indicadores",
       "venc": "venc. ",
       "dias": " dias",
