@@ -253,6 +253,17 @@ class Job:
             self.log(f"office {office_id}: retention failed ({type(exc).__name__})")
 
 
+def escrever_saidas(relatorio: Relatorio, caminho: str | None) -> None:
+    """Counts only (never ids or client data) as step outputs for the failure alert (PNL-02.4)."""
+    if not caminho:
+        return
+    with open(caminho, "a", encoding="utf-8") as saida:
+        saida.write(
+            f"succeeded={relatorio.sucesso}\nfailed={relatorio.falha}\n"
+            f"without_data={relatorio.sem_dados}\nretention_errors={relatorio.erros_retencao}\n"
+        )
+
+
 def main() -> int:
     import psycopg
 
@@ -268,6 +279,7 @@ def main() -> int:
             relatorio = Job(Banco(conn), storage, hoje).executar()
     finally:
         storage.close()
+    escrever_saidas(relatorio, os.environ.get("GITHUB_OUTPUT"))
     return 0 if relatorio.falha == 0 and relatorio.erros_retencao == 0 else 1
 
 

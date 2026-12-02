@@ -41,6 +41,10 @@ export const clientDashboardSchema = z.strictObject({
     dt_atualizacao: z.iso.datetime({ offset: true }),
     regime: z.enum(["caixa", "competencia"]),
     moeda: z.literal("BRL"),
+    /** Status of the client's most recent refresh run (PNL-02.4). */
+    ultima_execucao: z.enum(["queued", "running", "succeeded", "failed"]),
+    /** True when `dt_atualizacao` is older than the API's staleness threshold (48 h). */
+    desatualizado: z.boolean(),
   }),
   /** Monthly series up to the reference month, oldest first. */
   resultado_mensal: z.array(mesComTotais).min(1),

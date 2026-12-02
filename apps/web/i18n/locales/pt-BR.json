@@ -228,6 +228,10 @@
       },
       "referencia": "Referência: {mes}",
       "atualizacao": "Última atualização:",
+      "aviso": {
+        "desatualizado": "Os dados podem não incluir os lançamentos mais recentes. A atualização automática roda todas as manhãs.",
+        "falha": "A atualização mais recente não foi concluída. Os números mostram a última carga bem-sucedida."
+      },
       "posicao": "posição em {dia}",
       "imprimir": "Imprimir",
       "indicadores": "Indicadores",
