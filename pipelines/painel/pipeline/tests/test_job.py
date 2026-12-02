@@ -194,3 +194,22 @@ def test_dbt_never_receives_secrets(monkeypatch, tmp_path):
 
     assert not set(job_mod.SEGREDOS) & set(capturado["env"])
     assert capturado["env"]["PAINEL_DUCKDB"] == str(tmp_path / "x.duckdb")
+
+
+def test_escrever_saidas_writes_counts_only(tmp_path: Path) -> None:
+    saida = tmp_path / "github_output"
+    saida.write_text("configured=true\n", encoding="utf-8")
+    relatorio = job_mod.Relatorio(sucesso=3, falha=1, sem_dados=2, escritorios_sem_bucket=[OFFICE])
+    job_mod.escrever_saidas(relatorio, str(saida))
+    assert saida.read_text(encoding="utf-8").splitlines() == [
+        "configured=true",
+        "succeeded=3",
+        "failed=1",
+        "without_data=2",
+        "retention_errors=0",
+    ]
+    assert str(OFFICE) not in saida.read_text(encoding="utf-8")
+
+
+def test_escrever_saidas_without_github_output_does_nothing() -> None:
+    job_mod.escrever_saidas(job_mod.Relatorio(), None)

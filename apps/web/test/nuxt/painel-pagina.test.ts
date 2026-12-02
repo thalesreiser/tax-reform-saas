@@ -56,6 +56,30 @@ describe("client dashboard page", () => {
     window.dispatchEvent(new Event("afterprint"))
   })
 
+  it("shows no notice while the data is fresh", async () => {
+    api.dashboard.mockResolvedValue(FINANCEIRO)
+    const page = await mountSuspended(PainelPage, { route: ROUTE })
+    expect(page.find('[role="status"]').exists()).toBe(false)
+    expect(page.find('[role="alert"]').exists()).toBe(false)
+    expect(page.text()).toContain("Última atualização:")
+  })
+
+  it("shows a status notice when the data is stale", async () => {
+    const meta = { ...FINANCEIRO.meta, desatualizado: true }
+    api.dashboard.mockResolvedValue({ ...FINANCEIRO, meta })
+    const page = await mountSuspended(PainelPage, { route: ROUTE })
+    expect(page.find('[role="status"]').text()).toContain("lançamentos mais recentes")
+    expect(page.find('[role="alert"]').exists()).toBe(false)
+  })
+
+  it("shows a status notice when the last refresh failed", async () => {
+    const meta = { ...FINANCEIRO.meta, ultima_execucao: "failed" as const }
+    api.dashboard.mockResolvedValue({ ...FINANCEIRO, meta })
+    const page = await mountSuspended(PainelPage, { route: ROUTE })
+    expect(page.find('[role="status"]').text()).toContain("não foi concluída")
+    expect(page.findAll("figure")).toHaveLength(2)
+  })
+
   it("hides sections the mapping turns off", async () => {
     api.dashboard.mockResolvedValue(FINANCEIRO)
     api.dashboardMapping.mockResolvedValue({ config: { kpis_ativos: ["receita", "despesa"] } })
