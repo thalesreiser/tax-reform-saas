@@ -62,8 +62,10 @@ const error = ref<string | null>(null)
 const notice = ref<string | null>(null)
 
 const f = (key: string) => t(`fiscal.fields.${key}`)
-const options = <T extends string>(list: readonly T[], group: string) =>
+// Plain string values, so the selects bind to the string form state.
+const options = (list: readonly string[], group: string): { value: string; label: string }[] =>
   list.map((v) => ({ value: v, label: t(`fiscal.${group}.${v}`) }))
+const ufItems: string[] = [...UFS]
 const blank = (v: string) => (v.trim() === "" ? null : v.trim())
 const digits = (v: string) => blank(v)?.replace(/[\s./-]/g, "") ?? null
 
@@ -192,7 +194,7 @@ async function onSubmit(event: FormSubmitEvent<FiscalStepState>) {
             <UFormField :label="f('uf')" name="uf">
               <USelect
                 v-model="state.uf"
-                :items="[...UFS]"
+                :items="ufItems"
                 :placeholder="t('fiscal.choose')"
                 class="w-full"
               />
