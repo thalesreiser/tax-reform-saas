@@ -131,6 +131,11 @@
   --aurora-brand-strong-to: #1f6fd1;
   --aurora-on-brand: #ffffff;
 
+  /* Solid primary buttons: background, hover/active and text (app.config.ts). */
+  --aurora-solid-primary: var(--ui-color-primary-500);
+  --aurora-solid-primary-hover: var(--ui-color-primary-600);
+  --aurora-on-solid-primary: #ffffff;
+
   /* Pills for gains (tax goes down) and increases (tax goes up). */
   --aurora-gain-text: var(--ui-color-success-700);
   --aurora-gain-bg: rgb(45 212 167 / 0.18);
@@ -163,6 +168,11 @@
   --aurora-glass-opaque: #1c1b3a;
   --aurora-glass-border: rgb(255 255 255 / 0.08);
   --aurora-glass-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+
+  /* Solid violet with white text (FE-02.3): the 400 shade with dark text read as low emphasis. */
+  --aurora-solid-primary: var(--ui-color-primary-600);
+  --aurora-solid-primary-hover: var(--ui-color-primary-700);
+  --aurora-on-solid-primary: #ffffff;
 
   --aurora-gain-text: var(--ui-color-success-400);
   --aurora-gain-bg: rgb(45 212 167 / 0.16);

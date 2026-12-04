@@ -64,11 +64,19 @@ export function profileBody(p: FiscalProfile): Record<string, unknown> {
 
 export type StepId = "regime" | "activity" | "revenue" | "profit" | "payroll"
 
-/** Steps shown for a regime; until a regime is chosen only the first one is reachable. */
+/** Steps every regime shows; regime-specific steps are added once a regime is chosen. */
+export const GENERIC_STEPS: readonly StepId[] = ["regime", "activity", "revenue", "payroll"]
+
+/** Steps listed for a regime. Without a regime the generic steps are listed (see `stepEnabled`). */
 export function stepsFor(regime: FiscalRegime | null): StepId[] {
-  if (regime === null) return ["regime"]
+  if (regime === null) return [...GENERIC_STEPS]
   if (regime === "lucro_real") return ["regime", "activity", "revenue", "profit", "payroll"]
   return ["regime", "activity", "revenue", "payroll"]
+}
+
+/** Until a regime is chosen only the regime step is reachable; the others show as disabled. */
+export function stepEnabled(step: StepId, regime: FiscalRegime | null): boolean {
+  return step === "regime" || regime !== null
 }
 
 const empty = (v: Text) => v === null || v === ""

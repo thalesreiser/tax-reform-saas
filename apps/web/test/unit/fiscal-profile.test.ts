@@ -9,6 +9,7 @@ import {
   resumeStep,
   scaled4,
   splitCodes,
+  stepEnabled,
   stepsFor,
 } from "../../app/utils/fiscal-profile"
 
@@ -50,9 +51,17 @@ const DRAFT: FiscalProfile = {
 
 describe("fiscal profile steps", () => {
   it("shows only the regime step until a regime is chosen", () => {
-    expect(stepsFor(null)).toEqual(["regime"])
+    expect(stepsFor(null)).toEqual(["regime", "activity", "revenue", "payroll"])
     expect(stepsFor("lucro_real")).toEqual(["regime", "activity", "revenue", "profit", "payroll"])
     expect(stepsFor("lucro_presumido")).toEqual(["regime", "activity", "revenue", "payroll"])
+  })
+
+  it("lists the following steps as disabled until a regime is chosen", () => {
+    expect(stepEnabled("regime", null)).toBe(true)
+    for (const s of ["activity", "revenue", "payroll"] as const) {
+      expect(stepEnabled(s, null)).toBe(false)
+      expect(stepEnabled(s, "mei")).toBe(true)
+    }
   })
 
   it("resumes a half-filled profile at the first step with a missing field", () => {
