@@ -1,3 +1,4 @@
+import type { EngineError } from "@trs/engine-client"
 import { dec } from "@trs/tax-legacy"
 import Fastify, { type FastifyRequest } from "fastify"
 import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod"
@@ -258,11 +259,11 @@ describe("POST /v1/calculations", () => {
   })
 
   it("maps engine rejections and outages to problem details", async () => {
-    const cases = [
+    const cases: [EngineError, number][] = [
       [{ kind: "problem", status: 422, code: "VAL-001", errors: [] }, 422],
       [{ kind: "timeout", timeoutMs: 1000 }, 504],
       [{ kind: "network", message: "refused" }, 502],
-    ] as const
+    ]
     for (const [error, status] of cases) {
       const engine = fakeEngine({
         calculateRegimeGeralWithObservability: vi.fn(() =>
