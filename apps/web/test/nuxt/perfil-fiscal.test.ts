@@ -46,6 +46,7 @@ const REAL: FiscalProfile = {
   csllAdditions12m: null,
   csllExclusions12m: null,
   csllPriorLosses: null,
+  issRate: null,
   stProducts: [],
   stateBenefits: [],
   updatedAt: null,
@@ -105,5 +106,23 @@ describe("fiscal profile wizard", () => {
     expect(w.find("#fiscal-step-title").text()).toContain("Atividade e localização")
     expect(w.text()).toContain("Atividade para presunção do lucro")
     expect(w.text()).not.toContain("Lucro e ajustes")
+  })
+
+  it("saves the municipal ISS rate and blocks a rate outside 2 % to 5 %", async () => {
+    api.fiscalProfile.mockResolvedValue({ ...REAL, regime: "lucro_presumido" })
+    const w = await mountSuspended(PerfilFiscalPage, { route: ROUTE })
+    await w.find('input[name="issRate"]').setValue("5,5")
+    await w.find("form").trigger("submit")
+    await settle()
+    expect(w.text()).toContain("A alíquota de ISS fica entre 2% e 5%.")
+    expect(api.saveFiscalProfile).not.toHaveBeenCalled()
+    await w.find('input[name="issRate"]').setValue("2,5")
+    await w.find("form").trigger("submit")
+    await settle()
+    expect(api.saveFiscalProfile).toHaveBeenCalledWith(
+      ID,
+      expect.objectContaining({ issRate: "2.5" }),
+      3,
+    )
   })
 })

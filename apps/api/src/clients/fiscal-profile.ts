@@ -62,6 +62,15 @@ const fap = z
   .string()
   .regex(/^\d(\.\d{1,4})?$/, "FAP: decimal as text")
   .refine((v) => dec(v).gte(dec("0.5")) && dec(v).lte(dec("2")), "FAP between 0.5 and 2")
+/** Municipal ISS rate in percent: 2 % minimum and 5 % maximum (LC 116/2003 art. 8, II, art. 8-A). */
+const issRate = z
+  .string()
+  .regex(/^\d(\.\d{1,4})?$/, "ISS rate: decimal as text")
+  // Zod runs refinements after a failed regex, so the range check skips malformed text.
+  .refine(
+    (v) => !/^\d(\.\d{1,4})?$/.test(v) || (dec(v).gte(dec("2")) && dec(v).lte(dec("5"))),
+    "ISS rate between 2 and 5",
+  )
 const optional = <T extends z.ZodType>(schema: T) => schema.nullable().default(null)
 
 export const salesMixLineSchema = z
@@ -122,6 +131,8 @@ export const taxFieldsSchema = {
   csllAdditions12m: keep(amount),
   csllExclusions12m: keep(amount),
   csllPriorLosses: keep(amount),
+  /** BE-02.3c; like the BE-02.3b fields, omitted keeps the stored value. */
+  issRate: keep(issRate),
   stProducts: z.array(stProductSchema).max(500).optional(),
   stateBenefits: z.array(stateBenefitSchema).max(50).optional(),
 }
@@ -140,6 +151,7 @@ export const TAX_SCALAR_FIELDS = [
   "csllAdditions12m",
   "csllExclusions12m",
   "csllPriorLosses",
+  "issRate",
 ] as const
 
 /** ST shares are a part of the sales, so they total at most 100 % (exact decimal sum). */
