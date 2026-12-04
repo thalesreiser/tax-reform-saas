@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest"
+import { randomUUID } from "node:crypto"
+import Fastify, { type FastifyInstance } from "fastify"
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import {
   bearerToken,
   hashKey,
@@ -7,6 +9,10 @@ import {
   keyPrefix,
   parseKey,
 } from "../src/api-keys/key.js"
+import { registerApiKeyAuth } from "../src/api-keys/plugin.js"
+import { type Db, createDb } from "../src/db/client.js"
+import { errorHandler } from "../src/problem.js"
+import { TEST_ENV } from "./env.js"
 
 // Placeholder pepper, clearly fake; never a real secret.
 const PEPPER = "test-pepper-test-pepper-test-pepper-0000"
@@ -59,5 +65,52 @@ describe("API key format", () => {
     expect(bearerToken(undefined)).toBeUndefined()
     expect(bearerToken("Basic abc")).toBeUndefined()
     expect(bearerToken("Bearer a b")).toBeUndefined()
+  })
+})
+
+// Paths that answer before any database query: the pool points nowhere (tests/env.ts).
+describe("requireApiKey without the database", () => {
+  let db: Db
+  const apps: FastifyInstance[] = []
+
+  async function build(pepper: string | undefined) {
+    const app = Fastify({ genReqId: () => randomUUID() })
+    app.setErrorHandler(errorHandler)
+    registerApiKeyAuth(app, { db, pepper, environment: "live" })
+    app.get("/probe", { preHandler: app.requireApiKey("reference:read") }, () => ({ ok: true }))
+    await app.ready()
+    apps.push(app)
+    return app
+  }
+
+  beforeAll(() => {
+    db = createDb(TEST_ENV.DATABASE_URL)
+  })
+  afterAll(async () => {
+    await Promise.all(apps.map((a) => a.close()))
+    await db.close()
+  })
+
+  it("answers 503 when no pepper is configured", async () => {
+    const res = await (await build(undefined)).inject({ url: "/probe" })
+    expect(res.statusCode).toBe(503)
+    expect(res.headers["content-type"]).toContain("application/problem+json")
+  })
+
+  it.each([
+    [undefined, "API_KEY_MISSING"],
+    ["Basic dXNlcjpwYXNz", "API_KEY_MISSING"],
+    ["Bearer not-a-key", "API_KEY_INVALID"],
+    // A test key on a live server is never looked up.
+    [`Bearer ${issueKey(PEPPER, "test").key}`, "API_KEY_INVALID"],
+  ])("answers 401 problem details for %s", async (authorization, code) => {
+    const app = await build(PEPPER)
+    const res = await app.inject({
+      url: "/probe",
+      headers: authorization === undefined ? {} : { authorization },
+    })
+    expect(res.statusCode).toBe(401)
+    expect(res.headers["www-authenticate"]).toBe('Bearer realm="api"')
+    expect(res.json()).toMatchObject({ status: 401, code })
   })
 })

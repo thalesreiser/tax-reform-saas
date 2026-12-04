@@ -65,3 +65,34 @@ export async function withOffice<T>(
     return fn(tx)
   })
 }
+
+/** Row returned by `public.api_key_by_lookup_id()` (0019_api_keys.sql). */
+const apiKeyLookupRowSchema = z.object({
+  id: z.uuid(),
+  office_id: z.uuid(),
+  client_id: z.uuid(),
+  environment: z.string(),
+  secret_hash: z.string(),
+  scopes: z.array(z.string()),
+  expires_at: z.date().nullable(),
+  revoked_at: z.date().nullable(),
+})
+export type ApiKeyLookupRow = z.output<typeof apiKeyLookupRowSchema>
+
+/**
+ * The key with this public lookup id, read before any office is known (Bearer authentication).
+ * Goes through the SECURITY DEFINER function, which returns one row at most; every other read of
+ * `api_keys` stays under row-level security.
+ */
+export async function findApiKeyByLookupId(
+  db: Db,
+  lookupId: string,
+): Promise<ApiKeyLookupRow | undefined> {
+  const handle = handles.get(db)
+  if (handle === undefined) throw new TypeError("Not a database created by createDb().")
+  const result = await handle.execute<Record<string, unknown>>(
+    sql`select * from public.api_key_by_lookup_id(${lookupId})`,
+  )
+  const row = result.rows[0]
+  return row === undefined ? undefined : apiKeyLookupRowSchema.parse(row)
+}
