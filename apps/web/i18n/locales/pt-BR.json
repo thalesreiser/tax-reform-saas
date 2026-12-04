@@ -793,5 +793,37 @@
       "invalid": "Confira os dados informados e tente novamente.",
       "generic": "Algo deu errado. Tente novamente em instantes."
     }
+  },
+  "simulation": {
+    "open": "Simular",
+    "title": "Simulação",
+    "help": "Compare a carga tributária atual e a da reforma, ano a ano, nos cenários escolhidos.",
+    "incomplete": "Complete o perfil fiscal para simular. Faltam dados em:",
+    "completeProfile": "Completar perfil fiscal",
+    "optional": "Opcional",
+    "submit": "Simular",
+    "sent": "Simulação solicitada.",
+    "fields": {
+      "scenarios": "Cenários",
+      "fromYear": "De",
+      "toYear": "Até",
+      "label": "Nome da simulação"
+    },
+    "scenarios": {
+      "simples_nacional": "Simples Nacional",
+      "simples_hybrid": "Simples com IBS/CBS fora do DAS",
+      "lucro_presumido": "Lucro Presumido",
+      "lucro_real": "Lucro Real"
+    },
+    "validation": {
+      "scenarios": "Escolha ao menos um cenário.",
+      "years": "O ano final não pode ser anterior ao inicial.",
+      "label": "Use no máximo 120 caracteres."
+    },
+    "errors": {
+      "stale": "O perfil fiscal mudou. Recarregue a página e simule de novo.",
+      "incomplete": "O perfil fiscal está incompleto para simular.",
+      "unavailable": "A simulação ainda não está disponível."
+    }
   }
 }
