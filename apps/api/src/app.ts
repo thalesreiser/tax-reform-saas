@@ -18,6 +18,7 @@ import { registerAuth } from "./auth/plugin.js"
 import type { Config } from "./config.js"
 import { CnpjLookup, brasilApiProvider } from "./clients/lookup.js"
 import { createDb } from "./db/client.js"
+import { requireModule } from "./office/modules.js"
 import { configOriginPolicy, isAllowedOrigin } from "./origins.js"
 import { errorHandler, problem, sendProblem } from "./problem.js"
 import { registerApiKeyAuth } from "./api-keys/plugin.js"
@@ -238,13 +239,16 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
     environment: config.API_KEY_ENVIRONMENT,
   })
   await app.register(fiscalProfileRoutes, { db, authenticate: [app.requireOffice] })
-  await app.register(dashboardMappingRoutes, { db, authenticate: [app.requireOffice] })
+  // Dashboard routes need the `painel` add-on (BE-04.3); reports routes will use
+  // requireModule(db, "relatorios") the same way.
+  const painel = [app.requireOffice, requireModule(db, "painel")]
+  await app.register(dashboardMappingRoutes, { db, authenticate: painel })
   await app.register(dashboardUploadRoutes, {
     db,
-    authenticate: [app.requireOffice],
+    authenticate: painel,
     storage: deps.uploadStorage ?? supabaseStorage({ url: config.SUPABASE_URL }),
   })
-  await app.register(dashboardRoutes, { db, authenticate: [app.requireOffice] })
+  await app.register(dashboardRoutes, { db, authenticate: painel })
   await app.register(simulationRoutes, {
     db,
     authenticate: [app.requireOffice],

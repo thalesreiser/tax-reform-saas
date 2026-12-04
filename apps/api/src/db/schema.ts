@@ -813,3 +813,29 @@ export const simulations = pgTable(
     check("simulations_status_check", sql`${t.status} in (${inList(SIMULATION_STATUSES)})`),
   ],
 )
+
+/** Paid add-on modules of an office (RF-25, ADR 013). */
+export const OFFICE_MODULES = ["painel", "relatorios"] as const
+export type OfficeModule = (typeof OFFICE_MODULES)[number]
+
+/**
+ * Module entitlement (BE-04.3): one row per office and enabled add-on; no row means disabled. The
+ * API only reads it (0022_office_modules.sql grants SELECT only); rows are written by Thales with
+ * docs/runbooks/office-modules.md until PNL-04.1 links them to the subscription.
+ */
+export const officeModules = pgTable(
+  "office_modules",
+  {
+    officeId: uuid("office_id")
+      .notNull()
+      .references(() => offices.id, { onDelete: "cascade" }),
+    module: text("module", { enum: OFFICE_MODULES }).notNull(),
+    enabledAt: timestamp("enabled_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Why it was enabled (e.g. "backfill BE-04.3", "beta"); never fiscal data. */
+    note: text("note"),
+  },
+  (t) => [
+    primaryKey({ name: "office_modules_pkey", columns: [t.officeId, t.module] }),
+    check("office_modules_module_check", sql`${t.module} in (${inList(OFFICE_MODULES)})`),
+  ],
+)
