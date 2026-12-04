@@ -39,6 +39,7 @@ import {
   profileBody,
   resumeStep,
   splitCodes,
+  stepEnabled,
   stepsFor,
   type FiscalProfile,
   type FiscalRegime,
@@ -123,8 +124,10 @@ async function goTo(target: StepId) {
   step.value = target
   notice.value = null
   await nextTick()
-  // Focus the step heading so screen readers announce the new step.
+  // Focus the step heading so screen readers announce the new step, and keep the current step
+  // visible in the step list, which scrolls sideways on narrow screens.
   document.getElementById("fiscal-step-title")?.focus()
+  revealCurrentStep()
 }
 
 // The cClassTrib list is loaded once, on the first search.
@@ -143,6 +146,13 @@ async function searchClassTrib(q: string) {
 const pickClassTrib = (row: MixState["salesMix"][number], item: CodeItem) => {
   row.cst = (item as CodeItem & { cst?: string }).cst ?? ""
 }
+
+function revealCurrentStep() {
+  document
+    .querySelector<HTMLElement>('#fiscal-steps [aria-current="step"]')
+    ?.scrollIntoView({ block: "nearest", inline: "nearest" })
+}
+onMounted(revealCurrentStep)
 
 // Both forms validate their own state; the save always sends the whole profile.
 async function onSubmit() {
@@ -172,8 +182,8 @@ async function onSubmit() {
     Object.assign(mix, toMix(profile.value))
     Object.assign(lists, toListsState(profile.value))
     const following = steps.value[index.value + 1]
-    if (following) await goTo(following)
-    else notice.value = t("fiscal.saved")
+    if (following && stepEnabled(following, regime.value)) await goTo(following)
+    else notice.value = t(following ? "fiscal.savedChooseRegime" : "fiscal.saved")
   } catch (e) {
     error.value = t(fiscalErrorKey(e))
   } finally {
@@ -184,6 +194,16 @@ async function onSubmit() {
 
 <template>
   <section class="surface-glass motion-enter max-w-3xl p-6 sm:p-8">
+    <UButton
+      :to="`/clientes/${id}`"
+      color="neutral"
+      variant="link"
+      size="sm"
+      icon="i-lucide-arrow-left"
+      class="-ms-1 mb-3 px-1"
+    >
+      {{ t("fiscal.back") }}
+    </UButton>
     <p class="text-sm font-semibold text-primary">{{ t("fiscal.title") }}</p>
     <h1 class="mt-1 text-2xl font-semibold tracking-tight break-words text-highlighted">
       {{ client?.legalName ?? t("fiscal.title") }}
@@ -198,14 +218,22 @@ async function onSubmit() {
       :description="t(fiscalErrorKey(loadError))"
     />
     <template v-else>
-      <nav :aria-label="t('fiscal.stepsLabel')" class="mt-6">
-        <ol class="flex flex-wrap gap-2">
-          <li v-for="(s, i) in steps" :key="s">
+      <!-- One row that scrolls sideways on narrow screens; padding keeps focus rings visible. -->
+      <nav
+        id="fiscal-steps"
+        :aria-label="t('fiscal.stepsLabel')"
+        class="-mx-1 mt-6 overflow-x-auto"
+      >
+        <ol class="flex w-max gap-2 p-1">
+          <li v-for="(s, i) in steps" :key="s" class="shrink-0">
             <UButton
               size="sm"
+              class="whitespace-nowrap"
               :variant="s === step ? 'solid' : 'outline'"
               :color="s === step ? 'primary' : 'neutral'"
               :aria-current="s === step ? 'step' : undefined"
+              :disabled="!stepEnabled(s, regime)"
+              :title="stepEnabled(s, regime) ? undefined : t('fiscal.chooseRegimeFirst')"
               @click="goTo(s)"
             >
               {{ i + 1 }}. {{ t(`fiscal.steps.${s}`) }}
@@ -608,9 +636,6 @@ async function onSubmit() {
             @click="goTo(steps[index - 1] ?? 'regime')"
           >
             {{ t("fiscal.previous") }}
-          </UButton>
-          <UButton :to="`/clientes/${id}`" color="neutral" variant="ghost" size="lg">
-            {{ t("fiscal.back") }}
           </UButton>
         </div>
       </UForm>

@@ -8,6 +8,9 @@ export default defineAppConfig({
     colors: auroraColors,
     // Nuxt UI dims alert descriptions (`opacity-90`); full opacity keeps them at 4.5:1 on the tint.
     alert: { slots: { description: "opacity-100" } },
+    // Nuxt UI rounds the checkbox box with `rounded-sm`, which is `--ui-radius` (0.5rem in Aurora):
+    // a full circle on a 16px box that reads as a radio. The quarter radius keeps it square.
+    checkbox: { slots: { base: "rounded-xs" } },
     button: {
       // Nuxt UI darkens solid buttons on hover with transparency (`bg-primary/75`), which drops
       // white text below 4.5:1. Hover and active use the next opaque shade instead.
@@ -15,8 +18,10 @@ export default defineAppConfig({
         {
           color: "primary",
           variant: "solid",
+          // Solid primary uses its own Aurora tokens (main.css): violet 500 in light mode and a
+          // deeper violet 600 in dark mode, both with white text, so the main action stands out.
           class:
-            "hover:bg-primary-600 active:bg-primary-600 dark:hover:bg-primary-300 dark:active:bg-primary-300",
+            "bg-(color:--aurora-solid-primary) text-(color:--aurora-on-solid-primary) hover:bg-(color:--aurora-solid-primary-hover) active:bg-(color:--aurora-solid-primary-hover) disabled:bg-(color:--aurora-solid-primary) aria-disabled:bg-(color:--aurora-solid-primary)",
         },
         {
           // Outline buttons tint on hover (`bg-primary/10`); the text moves to the next shade.
