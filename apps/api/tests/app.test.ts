@@ -154,9 +154,8 @@ describe("GET /openapi.json", () => {
               security: z.array(z.record(z.string(), z.unknown())),
               requestBody: z.object({
                 content: z.object({
-                  "application/json": z.object({
-                    schema: z.object({ examples: z.array(z.unknown()).min(1) }),
-                  }),
+                  // @fastify/swagger moves the schema examples to the media type.
+                  "application/json": z.object({ examples: z.record(z.string(), z.unknown()) }),
                 }),
               }),
               responses: z.record(z.string(), z.unknown()),
