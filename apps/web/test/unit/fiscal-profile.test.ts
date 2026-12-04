@@ -59,7 +59,8 @@ describe("fiscal profile steps", () => {
       "payroll",
       "sales",
     ])
-    expect(stepsFor("lucro_presumido")).toEqual(["regime", "activity", "revenue", "payroll", "sales"])
+    const presumido = ["regime", "activity", "revenue", "payroll", "sales"]
+    expect(stepsFor("lucro_presumido")).toEqual(presumido)
   })
 
   it("resumes a half-filled profile at the first step with a missing field", () => {

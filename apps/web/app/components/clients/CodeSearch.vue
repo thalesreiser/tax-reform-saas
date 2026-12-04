@@ -52,7 +52,9 @@ function pick(item: CodeItem) {
         {{ t("fiscal.search.button") }}
       </UButton>
     </div>
-    <p v-if="failed" role="alert" class="mt-1 text-sm text-error">{{ t("fiscal.search.failed") }}</p>
+    <p v-if="failed" role="alert" class="mt-1 text-sm text-error">
+      {{ t("fiscal.search.failed") }}
+    </p>
     <div v-if="results" :id="listId" role="status" class="mt-2">
       <p v-if="results.length === 0" class="text-sm text-muted">{{ t("fiscal.search.none") }}</p>
       <ul v-else class="max-h-48 space-y-1 overflow-y-auto">
