@@ -77,8 +77,8 @@ describe("simulate", () => {
 
     const icms2026 = line(y2026, "ICMS")
     const icms2029 = line(year(presumido.years, 2029), "ICMS")
-    expect(icms2029?.rate.toFixed(4)).toBe(icms2026?.rate.times("0.9").toFixed(4))
-    expect(line(year(presumido.years, 2030), "ISS")?.rate.toFixed(4)).toBe("4.0000") // 5% × 0.8
+    expect(icms2029?.rate?.toFixed(4)).toBe(icms2026?.rate?.times("0.9").toFixed(4))
+    expect(line(year(presumido.years, 2030), "ISS")?.rate?.toFixed(4)).toBe("4.0000") // 5% × 0.8
     expect(line(year(presumido.years, 2033), "ICMS")).toBeUndefined()
     expect(line(year(presumido.years, 2033), "ISS")).toBeUndefined()
   })
