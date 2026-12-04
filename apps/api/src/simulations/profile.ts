@@ -22,9 +22,8 @@ export interface MappingIssue {
   problem: "missing" | "invalid" | "unsupported"
 }
 
-export type MappingResult =
-  | { ok: true; profile: SimulationProfile }
-  | { ok: false; issues: MappingIssue[] }
+type Mapped = { ok: true; profile: SimulationProfile }
+export type MappingResult = Mapped | { ok: false; issues: MappingIssue[] }
 
 /** Profile activities that tax-legacy's Lucro Presumido percentages cover. */
 const PRESUMIDO_ACTIVITY: Partial<Record<string, PresumidoActivity>> = {
@@ -63,13 +62,17 @@ export function toSimulationProfile(
   if (p.salesMix.length === 0) issues.push({ field: "salesMix", problem: "missing" })
   const lineAmount = (l: FiscalProfile["salesMix"][number], i: number): Decimal => {
     if (l.amount !== null) return dec(l.amount)
-    if (l.sharePercent !== null) return toAmount(revenue.times(dec(l.sharePercent)).dividedBy(100))
-    issues.push({ field: `salesMix[${String(i)}].amount`, problem: "missing" })
-    return dec("0")
+    if (l.sharePercent === null) {
+      issues.push({ field: `salesMix[${String(i)}].amount`, problem: "missing" })
+      return dec("0")
+    }
+    return toAmount(revenue.times(dec(l.sharePercent)).dividedBy(100))
   }
   const amounts = p.salesMix.map((l, i) => ({ type: l.operationType, amount: lineAmount(l, i) }))
-  const revenueOf = (type: string) =>
-    sum([dec("0"), ...amounts.filter((a) => a.type === type).map((a) => a.amount)])
+  const revenueOf = (type: string) => {
+    const lines = amounts.filter((a) => a.type === type)
+    return sum(lines.map((a) => a.amount))
+  }
   const goodsRevenue = revenueOf("goods")
   const servicesRevenue = revenueOf("services")
   if (!servicesRevenue.isZero() && issRate === null) {
@@ -139,8 +142,8 @@ export function toSimulationProfile(
 
   let presumidoActivity: PresumidoActivity = "SERVICES"
   if (presumido) {
-    const mapped =
-      p.presumptionActivity === null ? undefined : PRESUMIDO_ACTIVITY[p.presumptionActivity]
+    const activity = p.presumptionActivity
+    const mapped = activity === null ? undefined : PRESUMIDO_ACTIVITY[activity]
     if (mapped === undefined) {
       issues.push({
         field: "presumptionActivity",
@@ -151,9 +154,8 @@ export function toSimulationProfile(
     }
   }
 
-  const accountingProfit = real
-    ? need("accountingProfit12m", p.accountingProfit12m)
-    : optional(p.accountingProfit12m)
+  const profit = p.accountingProfit12m
+  const accountingProfit = real ? need("accountingProfit12m", profit) : optional(profit)
 
   if (issues.length > 0) return { ok: false, issues }
   return {
@@ -163,7 +165,7 @@ export function toSimulationProfile(
       goodsRevenue,
       servicesRevenue,
       issRate: issRate ?? "0",
-      creditablePurchases: sum([dec("0"), ...p.creditablePurchases.map((l) => dec(l.amount))]),
+      creditablePurchases: sum(p.creditablePurchases.map((l) => dec(l.amount))),
       simples: {
         annex,
         rbt12,
