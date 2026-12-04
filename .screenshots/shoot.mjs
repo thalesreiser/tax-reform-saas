@@ -99,7 +99,7 @@ const viewports = [["desktop", { width: 1440, height: 900 }], ["mobile", { width
 mkdirSync("shots", { recursive: true })
 const browser = await chromium.launch()
 const settle = async (page) => { await page.waitForLoadState("networkidle"); await page.waitForTimeout(700) }
-const navTo = async (page, n) => { await page.locator("nav ol li button").nth(n).click(); await settle(page) }
+const navTo = async (page, n) => { await page.locator("nav[aria-label] ol li button").nth(n).click(); await settle(page) }
 for (const scheme of ["light", "dark"]) {
   for (const [vName, viewport] of viewports) {
     const ctx = await browser.newContext({ viewport, colorScheme: scheme, deviceScaleFactor: 2, locale: "pt-BR", isMobile: vName === "mobile" })
@@ -124,7 +124,7 @@ for (const scheme of ["light", "dark"]) {
       await navTo(page, 2); await shot(page, "04-revenue-step")
       await navTo(page, 3); await shot(page, "05-payroll-step")
       await navTo(page, 1)
-      await page.locator('input[name="mainCnae"], [name="mainCnae"] input').first().fill("123")
+      await page.locator('main input[inputmode="numeric"]').first().fill("123")
       await page.locator('button[type="submit"]').click()
       await page.waitForTimeout(800)
       await shot(page, "06-validation-error-activity-cnae")
