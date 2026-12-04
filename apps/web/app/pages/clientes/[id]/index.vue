@@ -33,6 +33,9 @@ async function onDeleted() {
           <UButton :to="`/clientes/${id}/perfil-fiscal`" variant="outline" icon="i-lucide-scale">
             {{ t("fiscal.open") }}
           </UButton>
+          <UButton :to="`/clientes/${id}/simulacao`" variant="outline" icon="i-lucide-play">
+            {{ t("simulation.open") }}
+          </UButton>
           <UButton :to="`/clientes/${id}/painel`" variant="outline" icon="i-lucide-chart-column">
             {{ t("painel.financeiro.abrir") }}
           </UButton>
