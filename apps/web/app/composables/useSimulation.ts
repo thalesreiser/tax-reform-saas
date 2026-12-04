@@ -1,8 +1,4 @@
-import type {
-  ProfileCompleteness,
-  SimulationCreated,
-  SimulationRequest,
-} from "~/utils/simulation"
+import type { ProfileCompleteness, SimulationCreated, SimulationRequest } from "~/utils/simulation"
 
 /**
  * Simulation API of a client. `run` targets the endpoint proposed for BE-02.4, which does not
