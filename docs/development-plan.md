@@ -1,7 +1,7 @@
 # Development plan
 
-Work breakdown in six tracks: **structural (EST), tax engines (MOT), API (BE), web (FE), extension
-(EXT), financial dashboard (PNL) and business (NEG)**. Each task is one Trello card (pt-BR) and, when it changes the
+Work breakdown in eight tracks: **structural (EST), tax engines (MOT), API (BE), web (FE), extension
+(EXT), financial dashboard (PNL), financial reports (REL) and business (NEG)**. Each task is one Trello card (pt-BR) and, when it changes the
 repository, one pull request. Estimates are hours of focused work. The stack is in
 [ADR 001](adr/001-stack.md); pending items are in [03 - Open questions](03-open-questions.md).
 
@@ -11,14 +11,17 @@ repository, one pull request. Estimates are hours of focused work. The stack is 
 |---|---|---|---|
 | Structural | 10 | 33 h | 33 h |
 | Tax engines | 22 | 109 h | 103 h |
-| API | 23 | 93 h | 88 h |
+| API | 24 | 96 h | 91 h |
 | Web | 17 | 74 h | 74 h |
 | Extension | 6 | 29 h | 29 h |
 | Financial dashboard | 15 | 54 h | 44 h |
+| Financial reports | 9 | 28 h | 0 h |
 | Business | 5 | 14 h | 14 h |
-| **Total** | **98** | **406 h** | **385 h** |
+| **Total** | **108** | **437 h** | **388 h** |
 
-At 25 h per week the M scope takes about 15.5 weeks; at 20 h per week, 19.5 weeks (Q-03). The PNL track adds 44 h of M work. The wider comparison scope of [ADR 012](adr/012-wider-comparison-scope.md) (IRPJ, CSLL, CPP, and ICMS-ST, DIFAL and state benefits for RS and SP) added 47 h of M work on 2026-12-04.
+At 25 h per week the M scope takes about 15.5 weeks; at 20 h per week, 19.5 weeks (Q-03). The PNL track adds 44 h of M work. The wider comparison scope of [ADR 012](adr/012-wider-comparison-scope.md) (IRPJ, CSLL, CPP, and ICMS-ST, DIFAL and state benefits for RS and SP) added 47 h of M work on 2026-12-04. The core-and-add-ons decision of
+[ADR 013](adr/013-core-and-add-on-modules.md) added the module entitlement (BE-04.3, 3 h of M work)
+and the REL track (28 h, all S, after launch) on 2026-12-04.
 
 ## Process
 - **Definition of Ready:** requirement and acceptance criterion written, dependencies done (tasks,
@@ -188,12 +191,17 @@ At 25 h per week the M scope takes about 15.5 weeks; at 20 h per week, 19.5 week
 - **BE-03.3** `POST /v1/calculations` · defaults from the profile · engine selection by regime · calculation memory in the response · p95 measured
 - **BE-03.7** Generated from OpenAPI · published to npm · examples
 
-### BE-04 - Billing (11 h)
+### BE-04 - Billing (14 h)
 
 | ID | Task | Req. | Prio. | Est. | Depends on |
 |---|---|---|---|---|---|
 | BE-04.1 | Plans and subscriptions with Asaas | RF-17 | M | 8 h | BE-01.3, Q-02 |
 | BE-04.2 | Plan limits enforcement | RF-17 | M | 3 h | BE-04.1, BE-03.2 |
+| BE-04.3 | Module entitlement: per-office flags gating the dashboard and reports routes and UI | RF-25 | M | 3 h | BE-02.2 |
+
+- **BE-04.3:** flags per office and module (`painel`, `relatorios`), checked by the API routes and the
+  Nuxt route middleware and navigation ([ADR 013](adr/013-core-and-add-on-modules.md)). Set manually
+  by Thales until PNL-04.1 links them to the subscription; does not wait for BE-04.1.
 
 ### BE-05 - LGPD and security (7 h)
 
@@ -259,8 +267,9 @@ At 25 h per week the M scope takes about 15.5 weeks; at 20 h per week, 19.5 week
 The financial dashboard of `painel-clientes` becomes a module of this product
 ([ADR 010](adr/010-dashboard-module.md)). The accountant maps a client's spreadsheet columns once,
 uploads the exported files, and a daily job loads the results into the client's dashboard. Requirements
-RF-03, RF-05, RF-07, RNF-04 and RN-01 of `painel-clientes` carry over; RN-01 (cash or accrual basis)
-is still open there as Q-02. Target: January 2027, after BE-02.2 and FE-01.3.
+RF-03, RF-05, RF-07, RNF-04 and RN-01 of `painel-clientes` carry over. RN-01 (cash or accrual basis,
+Q-02 there) is closed by [ADR 013](adr/013-core-and-add-on-modules.md): the dashboard keeps the cash
+basis (`regime = caixa`), and the REL module shows both bases. Target: January 2027, after BE-02.2 and FE-01.3.
 
 ### PNL-01 - Foundation (10 h)
 
@@ -294,7 +303,7 @@ is still open there as Q-02. Target: January 2027, after BE-02.2 and FE-01.3.
 
 | ID | Task | Req. | Prio. | Est. | Depends on |
 |---|---|---|---|---|---|
-| PNL-04.1 | Add-on billing per end client with an active dashboard | RF-17 | S | 3 h | BE-04.1 |
+| PNL-04.1 | Per-office add-on billing: flat price per module (dashboard, reports) linked to the entitlement flags | RF-17 | S | 3 h | BE-04.1, BE-04.3 |
 | PNL-04.2 | Data processing terms cover uploaded files | — | M | 1 h | NEG-01.3 |
 | PNL-04.3 | Demo office with fictional data; retire the Astro demo | — | M | 2 h | PNL-03.2 |
 
@@ -309,8 +318,53 @@ is still open there as Q-02. Target: January 2027, after BE-02.2 and FE-01.3.
   office colour is also the main colour of the dashboard charts (Resultado and the realised cash
   line), falling back to the Aurora violet when it is below 3:1 against the page background of the
   current colour mode.
+- **PNL-04.1:** rewritten on 2026-12-04 ([ADR 013](adr/013-core-and-add-on-modules.md)): add-ons are
+  billed per office, not per end client; prices stay open under Q-02.
 - **PNL-03.6:** from INT-02.1 (RF-10) of `painel-clientes`. Needs a transactional e-mail provider,
   which is Thales's decision.
+
+## Financial reports (REL)
+
+The Relatórios financeiros add-on ([ADR 013](adr/013-core-and-add-on-modules.md)): per client, the
+DRE by competência and the realised cash flow (regime de caixa) side by side, from the same data
+sources as the dashboard (uploaded CSV/XLSX files with column mapping, and Conta Azul,
+[ADR 011](adr/011-conta-azul-token-storage.md)). Separate from the dashboard; billed per office.
+Priority S: ships after launch, once the PNL track is in production.
+
+### REL-01 - Data (12 h)
+
+| ID | Task | Req. | Prio. | Est. | Depends on |
+|---|---|---|---|---|---|
+| REL-01.1 | DRE layout and category-to-line mapping *(validation)* | RF-24 | S | 3 h | PNL-02.1, Q-06 |
+| REL-01.2 | dbt mart for the monthly DRE by competência, reusing the `pipelines/painel/` staging and intermediate models | RF-24 | S | 4 h | REL-01.1, PNL-01.3 |
+| REL-01.3 | dbt mart for the monthly realised cash flow by category and account, reusing `fct_fluxo_caixa_diario` | RF-24 | S | 2 h | PNL-01.3 |
+| REL-01.4 | Report tables in Postgres with RLS, loaded by the daily job in the same transaction | RF-24 | S | 3 h | REL-01.2, REL-01.3, PNL-02.3 |
+
+### REL-02 - API (3 h)
+
+| ID | Task | Req. | Prio. | Est. | Depends on |
+|---|---|---|---|---|---|
+| REL-02.1 | Report routes per client under RLS, checked against the `relatorios` entitlement | RF-24, RF-25 | S | 3 h | REL-01.4, BE-04.3 |
+
+### REL-03 - Web (11 h)
+
+| ID | Task | Req. | Prio. | Est. | Depends on |
+|---|---|---|---|---|---|
+| REL-03.1 | Reports page per client: DRE and cash flow side by side, Aurora style | RF-24 | S | 6 h | REL-02.1, PNL-03.1 |
+| REL-03.2 | Period filter and print/PDF version | RF-24 | S | 3 h | REL-03.1 |
+| REL-03.3 | Entitlement gating in the UI: module entry in the client navigation, locked state when not enabled | RF-25 | S | 2 h | REL-03.1, BE-04.3 |
+
+### REL-04 - Business (2 h)
+
+| ID | Task | Req. | Prio. | Est. | Depends on |
+|---|---|---|---|---|---|
+| REL-04.1 | Reports for the demo office with fictional data | — | S | 2 h | REL-03.1, PNL-04.3 |
+
+- **REL-01.1:** the partner accountant approves the DRE lines and the mapping of the dashboard
+  categories to them; the approved example becomes a dbt test that blocks merges.
+- **REL-01.2:** both bases come from one run: the DRE uses `dt_competencia` (falling back to
+  `dt_vencimento`) regardless of the dashboard's `regime` var, which stays `caixa`.
+- **REL-03.1:** layout and copy go to Thales before implementation (design decision).
 
 ## Business
 

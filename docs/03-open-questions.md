@@ -8,7 +8,7 @@ ends in an ADR.
 | ID | Question | Recommendation | Blocks |
 |---|---|---|---|
 | Q-01 | Product name and domain | — | NEG-01.1, FE-01.2, EXT-01.6 |
-| Q-02 | Pricing: per client company, per API call, or tiers combining both | Tiers by number of client companies, API calls included with overage | NEG-01.2, BE-04.1 |
+| Q-02 | Pricing: per client company, per API call, or tiers combining both | Tiers by number of client companies, API calls included with overage. Add-on modules are a flat price per office ([ADR 013](adr/013-core-and-add-on-modules.md)); their prices are still open | NEG-01.2, BE-04.1, PNL-04.1 |
 | Q-03 | How many hours per week are available for the project | — | Schedule |
 | Q-06 | Partner accountant: availability per week, how golden cases are delivered, compensation | Spreadsheet of cases per regime, one review session per week | MOT-02.7, MOT-03.3 |
 | DEC-06 | Public API versioning and deprecation policy ([proposal](api/versioning-policy.md)); reference UI at `/docs` loaded from a CDN | Path major, 12-month window with Deprecation/Sunset headers; Scalar from jsDelivr pinned | BE-03.6, BE-03.7 |
@@ -25,9 +25,11 @@ ends in an ADR.
 | Q-07 | The extension's first target is the Emissor Nacional da NFS-e; the form mapping and its risks become an ADR in EXT-01.1 | 2026-11-23 | — |
 | DEC-02 | Public repository with a proprietary licence | 2026-11-23 | [002](adr/002-public-repository.md) |
 | DEC-03 | Visual direction "G - Aurora" (lavender-to-mint gradient, glass cards, violet primary, Outfit), with AA contrast adjustments; dark mode proposal pending approval | 2026-11-23 | [006](adr/006-visual-direction-aurora.md) |
-| DEC-05 | Financial dashboard as a module: daily CI job, code in the monorepo, add-on billing per end client | 2026-11-30 | [010](adr/010-dashboard-module.md) |
+| DEC-05 | Financial dashboard as a module: daily CI job, code in the monorepo, add-on billing per end client (billing replaced by ADR 013) | 2026-11-30 | [010](adr/010-dashboard-module.md) |
 | DEC-01 | Fly.io (API and engines) and Supabase (Postgres) in São Paulo; Cloud Run and Oracle were blocked because their Brazilian billing requires a CNPJ | 2026-11-23 | [008](adr/008-hosting-fly-io-supabase.md) |
 | Q-04 | The comparison includes IRPJ, CSLL and CPP, for Simples Nacional, Lucro Presumido and Lucro Real | 2026-12-04 | [012](adr/012-wider-comparison-scope.md) |
 | Q-05 | ICMS-ST, DIFAL and state benefits are in the MVP, starting with RS and SP; other UFs after launch | 2026-12-04 | [012](adr/012-wider-comparison-scope.md) |
 | Q-08 | API keys are per client company, created by the office | 2026-12-04 | — |
 | DEC-04 | Copy-paste helper first, then assisted fill of steps 2-3 without submit; official API only for XSD validation | 2026-12-04 | [009](adr/009-nfse-extension-approach.md) |
+| DEC-07 | Core system (tax calculator) plus two paid add-ons, Painel por cliente and Relatórios financeiros, billed per office with a flat price each | 2026-12-04 | [013](adr/013-core-and-add-on-modules.md) |
+| RN-01 (Q-02 of `painel-clientes`) | Cash or accrual basis: the dashboard keeps the cash basis (`regime = caixa`); the Relatórios financeiros module shows the DRE by competência and the realised cash flow side by side | 2026-12-04 | [013](adr/013-core-and-add-on-modules.md) |
