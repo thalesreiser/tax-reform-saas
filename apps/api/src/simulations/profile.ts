@@ -49,14 +49,16 @@ const RAT_LEVELS: readonly RatRiskLevel[] = [1, 2, 3]
 const DEFAULT_FPAS: FpasCode = "515"
 
 /**
- * Builds the simulation profile for `regimes`. `issRate` (percent) is not part of the stored
- * profile yet and comes from the request; it is required only when there is services revenue.
+ * Builds the simulation profile for `regimes`. The ISS rate (percent) comes from the stored
+ * profile (BE-02.3c); `issRateOverride` (from the request, optional) replaces it for one run. It
+ * is required only when there is services revenue.
  */
 export function toSimulationProfile(
   p: FiscalProfile,
   regimes: readonly Regime[],
-  issRate: string | null,
+  issRateOverride: string | null = null,
 ): MappingResult {
+  const issRate = issRateOverride ?? p.issRate
   const issues: MappingIssue[] = []
   const need = (field: string, value: string | null): Decimal => {
     if (value === null) issues.push({ field, problem: "missing" })
