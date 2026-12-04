@@ -65,6 +65,10 @@ Follows the system preference through Nuxt UI's colour mode. Deep indigo night p
 `rgba(255,255,255,.08)` border (opaque fallback `#1c1b3a`), text `#dcdcee`, headings white, muted
 `#9494b8`, and the accents at their 400 shades (violet `#9a7dff`, blue `#5cb6ff`, mint `#2dd4a7`,
 orange `#fb923c`, red `#f87171`) with `#1c1b3a` text on solid buttons. Every pair is at least 5:1.
+Exception approved by Thales on 2026-12-04 (FE-02.3): solid primary buttons use violet 600 `#5a35eb`
+with white text (6.68:1; hover and active violet 700 `#4a27c7`) through the `--aurora-solid-primary*`
+tokens, because the light 400 shade with dark text read as low emphasis. In light mode the same tokens
+keep violet 500 with white text.
 
 ## Consequences
 

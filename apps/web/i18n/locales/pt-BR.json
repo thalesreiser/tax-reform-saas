@@ -513,6 +513,8 @@
     "previous": "Etapa anterior",
     "back": "Voltar para o cliente",
     "saved": "Perfil fiscal salvo.",
+    "savedChooseRegime": "Perfil fiscal salvo. Escolha o regime para liberar as próximas etapas.",
+    "chooseRegimeFirst": "As próximas etapas são liberadas depois que você escolher o regime.",
     "regimeHint": "Regime informado pela fonte cadastral: {regime}. Confirme o regime abaixo.",
     "steps": {
       "regime": "Regime tributário",
