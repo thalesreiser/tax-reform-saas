@@ -2,7 +2,18 @@
 // Fiscal profile wizard (FE-02.3, RF-03). Each step saves the whole profile (PUT with If-Match);
 // a returning user lands on the first step that still misses a field. Amounts are typed in pt-BR
 // ("1.234,56") and sent as decimal text, never as JS numbers.
-import type { FormSubmitEvent } from "@nuxt/ui"
+import {
+  DESTINATIONS,
+  OPERATION_TYPES,
+  classTribItems,
+  emptyRow,
+  mixBasis,
+  mixSchema,
+  toLines,
+  toRows,
+  type CodeItem,
+  type MixState,
+} from "~/utils/fiscal-mix"
 import {
   DECIMAL_FIELDS,
   FISCAL_REGIMES,
@@ -30,7 +41,7 @@ definePageMeta({ middleware: "auth", layout: "app" })
 const { t } = useI18n()
 const route = useRoute()
 const id = String(route.params.id)
-const { get, fiscalProfile, saveFiscalProfile } = useClients()
+const { get, fiscalProfile, saveFiscalProfile, searchCodes, taxSituations } = useClients()
 
 const { data: client } = await useAsyncData(`client:${id}`, () => get(id))
 const { data: profile, error: loadError } = await useAsyncData(`client-fiscal:${id}`, () =>
@@ -55,7 +66,13 @@ function toState(p: FiscalProfile): FiscalStepState {
 }
 
 const state = reactive<FiscalStepState>(toState(profile.value ?? ({} as FiscalProfile)))
-const schema = fiscalStepSchema(t)
+const toMix = (p: FiscalProfile | null): MixState => ({
+  mixBasis: mixBasis(p?.salesMix ?? []),
+  salesMix: toRows(p?.salesMix ?? []),
+})
+const mix = reactive<MixState>(toMix(profile.value ?? null))
+const stepSchema = fiscalStepSchema(t)
+const salesSchema = mixSchema(t)
 const regime = computed(() => (state.regime === "" ? null : (state.regime as FiscalRegime)))
 const simples = computed(() => regime.value === "simples_nacional" || regime.value === "mei")
 const steps = computed(() => stepsFor(regime.value))
@@ -92,6 +109,23 @@ async function goTo(target: StepId) {
   revealCurrentStep()
 }
 
+// The cClassTrib list is loaded once, on the first search.
+let classTribs: Promise<(CodeItem & { cst: string })[]> | null = null
+async function searchClassTrib(q: string) {
+  classTribs ??= taxSituations().then(classTribItems)
+  const needle = q.toLowerCase()
+  const all = await classTribs.catch((e: unknown) => {
+    classTribs = null
+    throw e
+  })
+  return all
+    .filter((i) => i.codigo.startsWith(q) || (i.descricao ?? "").toLowerCase().includes(needle))
+    .slice(0, 20)
+}
+const pickClassTrib = (row: MixState["salesMix"][number], item: CodeItem) => {
+  row.cst = (item as CodeItem & { cst?: string }).cst ?? ""
+}
+
 function revealCurrentStep() {
   document
     .querySelector<HTMLElement>('#fiscal-steps [aria-current="step"]')
@@ -99,9 +133,10 @@ function revealCurrentStep() {
 }
 onMounted(revealCurrentStep)
 
-async function onSubmit(event: FormSubmitEvent<FiscalStepState>) {
+// Both forms validate their own state; the save always sends the whole profile.
+async function onSubmit() {
   if (!profile.value) return
-  const s = event.data
+  const s = state
   saving.value = true
   error.value = null
   const next: FiscalProfile = {
@@ -117,10 +152,12 @@ async function onSubmit(event: FormSubmitEvent<FiscalStepState>) {
     fpasCode: digits(s.fpasCode),
     cprbOption: cprbValue(s.cprbOption),
     ...Object.fromEntries(DECIMAL_FIELDS.map((k) => [k, parseDecimal(s[k])])),
+    salesMix: toLines(mix.salesMix, mix.mixBasis),
   }
   try {
     profile.value = await saveFiscalProfile(id, profileBody(next), profile.value.version)
     Object.assign(state, toState(profile.value))
+    Object.assign(mix, toMix(profile.value))
     const following = steps.value[index.value + 1]
     if (following && stepEnabled(following, regime.value)) await goTo(following)
     else notice.value = t(following ? "fiscal.savedChooseRegime" : "fiscal.saved")
@@ -204,7 +241,13 @@ async function onSubmit(event: FormSubmitEvent<FiscalStepState>) {
         :description="notice"
       />
 
-      <UForm :schema="schema" :state="state" class="mt-6 space-y-5" @submit="onSubmit">
+      <UForm
+        :key="step === 'sales' ? 'sales' : 'fields'"
+        :schema="step === 'sales' ? salesSchema : stepSchema"
+        :state="step === 'sales' ? mix : state"
+        class="mt-6 space-y-5"
+        @submit="onSubmit"
+      >
         <template v-if="step === 'regime'">
           <UFormField :label="f('regime')" name="regime">
             <USelect
@@ -328,6 +371,81 @@ async function onSubmit(event: FormSubmitEvent<FiscalStepState>) {
               class="w-full max-w-xs"
             />
           </UFormField>
+        </template>
+
+        <template v-else-if="step === 'sales'">
+          <UFormField :label="f('mixBasis')" name="mixBasis">
+            <URadioGroup
+              v-model="mix.mixBasis"
+              orientation="horizontal"
+              :items="options(['share', 'amount'], 'basis')"
+            />
+          </UFormField>
+          <fieldset
+            v-for="(row, i) in mix.salesMix"
+            :key="i"
+            class="space-y-4 rounded-md border border-default p-4"
+          >
+            <legend class="px-1 text-sm font-semibold">
+              {{ t("fiscal.mix.line", { n: i + 1 }) }}
+            </legend>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <UFormField :label="f('operationType')" :name="`salesMix.${i}.operationType`">
+                <USelect
+                  v-model="row.operationType"
+                  :items="options(OPERATION_TYPES, 'operations')"
+                  class="w-full"
+                />
+              </UFormField>
+              <UFormField :label="f('destination')" :name="`salesMix.${i}.destination`">
+                <USelect
+                  v-model="row.destination"
+                  :items="options(DESTINATIONS, 'destinations')"
+                  class="w-full"
+                />
+              </UFormField>
+            </div>
+            <ClientsCodeSearch
+              v-model="row.code"
+              :name="`salesMix.${i}.code`"
+              :label="f(row.operationType === 'goods' ? 'ncm' : 'nbs')"
+              :help="t(`fiscal.help.${row.operationType === 'goods' ? 'ncm' : 'nbs'}`)"
+              :search="(q: string) => searchCodes(row.operationType === 'goods' ? 'ncm' : 'nbs', q)"
+            />
+            <UFormField :label="f('description')" :name="`salesMix.${i}.description`">
+              <UInput v-model="row.description" class="w-full" />
+            </UFormField>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <UFormField
+                :label="f(mix.mixBasis === 'share' ? 'sharePercent' : 'amount')"
+                :name="`salesMix.${i}.value`"
+                :help="t(`fiscal.help.${mix.mixBasis === 'share' ? 'percent' : 'amount'}`)"
+              >
+                <UInput v-model="row.value" inputmode="decimal" class="w-full" />
+              </UFormField>
+              <ClientsCodeSearch
+                v-model="row.cClassTrib"
+                :name="`salesMix.${i}.cClassTrib`"
+                :label="f('cClassTrib')"
+                :help="t(row.cst ? 'fiscal.help.cst' : 'fiscal.help.cClassTrib', { cst: row.cst })"
+                :search="searchClassTrib"
+                @update:model-value="row.cst = ''"
+                @pick="(item: CodeItem) => pickClassTrib(row, item)"
+              />
+            </div>
+            <UButton color="neutral" variant="ghost" size="sm" @click="mix.salesMix.splice(i, 1)">
+              {{ t("fiscal.mix.remove", { n: i + 1 }) }}
+            </UButton>
+          </fieldset>
+          <UButton
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-plus"
+            :disabled="mix.salesMix.length >= 200"
+            @click="mix.salesMix.push(emptyRow())"
+          >
+            {{ t("fiscal.mix.add") }}
+          </UButton>
         </template>
 
         <div class="flex flex-wrap gap-3 pt-2">

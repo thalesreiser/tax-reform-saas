@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { errorStatus, type Translate } from "./auth"
+import type { SalesMixLine } from "./fiscal-mix"
 
 // Fiscal profile wizard (FE-02.3, RF-03): API shapes (apps/api/src/routes/fiscal-profile.ts),
 // the steps each regime shows, where a half-filled profile resumes, and decimal text helpers.
@@ -35,7 +36,7 @@ export interface FiscalProfile {
   municipalityCode: Text
   revenue12m: Text
   payroll12m: Text
-  salesMix: Record<string, unknown>[]
+  salesMix: SalesMixLine[]
   creditablePurchases: Record<string, unknown>[]
   proLabore12m: Text
   individualContributors12m: Text
@@ -62,16 +63,24 @@ export function profileBody(p: FiscalProfile): Record<string, unknown> {
   return Object.fromEntries(Object.entries(p).filter(([k]) => !READ_ONLY.has(k)))
 }
 
-export type StepId = "regime" | "activity" | "revenue" | "profit" | "payroll"
+export type StepId = "regime" | "activity" | "revenue" | "profit" | "payroll" | "sales"
 
 /** Steps every regime shows; regime-specific steps are added once a regime is chosen. */
-export const GENERIC_STEPS: readonly StepId[] = ["regime", "activity", "revenue", "payroll"]
+export const GENERIC_STEPS: readonly StepId[] = [
+  "regime",
+  "activity",
+  "revenue",
+  "payroll",
+  "sales",
+]
 
 /** Steps listed for a regime. Without a regime the generic steps are listed (see `stepEnabled`). */
 export function stepsFor(regime: FiscalRegime | null): StepId[] {
   if (regime === null) return [...GENERIC_STEPS]
-  if (regime === "lucro_real") return ["regime", "activity", "revenue", "profit", "payroll"]
-  return ["regime", "activity", "revenue", "payroll"]
+  if (regime === "lucro_real") {
+    return ["regime", "activity", "revenue", "profit", "payroll", "sales"]
+  }
+  return ["regime", "activity", "revenue", "payroll", "sales"]
 }
 
 /** Until a regime is chosen only the regime step is reachable; the others show as disabled. */
@@ -100,6 +109,8 @@ export function stepMissing(step: StepId, p: FiscalProfile): boolean {
       return empty(p.accountingProfit12m)
     case "payroll":
       return empty(p.payroll12m)
+    case "sales":
+      return p.salesMix.length === 0
   }
 }
 

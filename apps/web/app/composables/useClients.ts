@@ -1,5 +1,6 @@
 import type { ClientDashboard, DashboardMappingInput } from "@trs/shared-types"
 import type { Client, ClientPage, CnpjRecord } from "~/utils/clients"
+import type { CodeItem } from "~/utils/fiscal-mix"
 import type { FiscalProfile } from "~/utils/fiscal-profile"
 import type { RespostaMapeamento } from "~/utils/painel/mapeamento"
 
@@ -53,6 +54,20 @@ export function useClients() {
         body,
         headers: { "if-match": `"${String(version)}"` },
       }),
+    /** NCM or NBS codes valid today matching a code prefix or description words. */
+    searchCodes: async (kind: "ncm" | "nbs", q: string) =>
+      (
+        await api<{ data: { items: CodeItem[] } }>(`/v1/reference/${kind}`, {
+          query: { q, pageSize: 20 },
+        })
+      ).data.items,
+    /** CBS/IBS situations (CST) with their classifications (cClassTrib). */
+    taxSituations: async () =>
+      (
+        await api<{ data: { codigo?: string; classificacoesTributarias?: CodeItem[] }[] }>(
+          "/v1/reference/cst",
+        )
+      ).data,
     remove: (id: string) =>
       api<null>(`/v1/clients/${encodeURIComponent(id)}`, { method: "DELETE" }),
   }
