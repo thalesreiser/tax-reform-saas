@@ -316,6 +316,9 @@ async function onSubmit() {
               <UInput v-model="state.municipalityCode" inputmode="numeric" class="w-full" />
             </UFormField>
           </div>
+          <UFormField :label="f('issRate')" name="issRate" :help="t('fiscal.help.issRate')">
+            <UInput v-model="state.issRate" inputmode="decimal" class="w-full max-w-xs" />
+          </UFormField>
           <UFormField
             v-if="regime === 'lucro_presumido'"
             :label="f('presumptionActivity')"

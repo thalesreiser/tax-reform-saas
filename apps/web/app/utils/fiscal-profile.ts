@@ -53,6 +53,8 @@ export interface FiscalProfile {
   csllAdditions12m: Text
   csllExclusions12m: Text
   csllPriorLosses: Text
+  /** Municipal ISS rate in percent, 2 to 5 (BE-02.3c). */
+  issRate: Text
   stProducts: StProductLine[]
   stateBenefits: StateBenefitLine[]
   updatedAt: Text
@@ -207,6 +209,7 @@ export const fiscalStepSchema = (t: Translate) =>
       individualContributors12m: decimal(t, 2),
       ratPercent: ranged(t, "0", "100", "fiscal.validation.percent"),
       fap: ranged(t, "0.5", "2", "fiscal.validation.fap"),
+      issRate: ranged(t, "2", "5", "fiscal.validation.issRate"),
       fpasCode: code(t, /^\d{3}$/, "fiscal.validation.fpas"),
       cprbOption: z.string(),
     })
@@ -222,6 +225,7 @@ export const DECIMAL_FIELDS = [
   "revenue12m", "rbt12", "payroll12m", "accountingProfit12m", "irpjAdditions12m",
   "irpjExclusions12m", "irpjPriorLosses", "csllAdditions12m", "csllExclusions12m",
   "csllPriorLosses", "proLabore12m", "individualContributors12m", "ratPercent", "fap",
+  "issRate",
 ] as const satisfies readonly (keyof FiscalProfile & keyof FiscalStepState)[] // prettier-ignore
 
 /** CPRB answer in the form: "" (not informed), "yes" or "no". */
