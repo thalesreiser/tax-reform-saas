@@ -23,7 +23,8 @@ reformed one for a specific company.
 
 A SaaS sold to **accounting offices** as a **core system, the tax calculator** (items 1-3 below),
 plus **two paid add-on modules** billed per office with a flat price each
-([ADR 013](adr/013-core-and-add-on-modules.md)). Each office onboards its client companies and gets:
+([ADR 013](adr/013-core-and-add-on-modules.md)). Prices are monthly fractions of the minimum wage in
+force: core 100%, each add-on 30% or 25%, both add-ons 45% ([ADR 015](adr/015-pricing.md)). Each office onboards its client companies and gets:
 
 1. **Simulator (for the business owner):** current burden vs reform burden, year by year from 2026
    to 2033, per tax, including Simples Nacional vs regular regime vs Simples with IBS/CBS paid
