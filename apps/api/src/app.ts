@@ -21,6 +21,7 @@ import { errorHandler, problem, sendProblem } from "./problem.js"
 import { registerApiKeyAuth } from "./api-keys/plugin.js"
 import { apiKeyRoutes } from "./routes/api-keys.js"
 import { auditRoutes } from "./routes/audit.js"
+import { calculationRoutes, profileDefaults } from "./routes/calculations.js"
 import { clientRoutes } from "./routes/clients.js"
 import { dashboardRoutes } from "./routes/dashboard.js"
 import { dashboardMappingRoutes } from "./routes/dashboard-mapping.js"
@@ -138,6 +139,7 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
         { name: "office", description: "The signed-in user's office: settings, logo, members" },
         { name: "reference", description: "Reference data of the official engines (cached)" },
         { name: "clients", description: "Client companies of the office and CNPJ lookup" },
+        { name: "calculations", description: "Public API: CBS, IBS and IS of an invoice" },
       ],
       components: {
         securitySchemes: {
@@ -160,6 +162,14 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
     engineUrl: config.ENGINE_REGIME_REGULAR_URL,
     timeoutMs: config.ENGINE_TIMEOUT_MS,
     ttlSeconds: config.REFERENCE_CACHE_TTL_SECONDS,
+  })
+
+  await app.register(calculationRoutes, {
+    prefix: "/v1/calculations",
+    authenticate: [app.requireApiKey("calculations:write")],
+    loadDefaults: profileDefaults(db),
+    engineUrl: config.ENGINE_REGIME_REGULAR_URL,
+    timeoutMs: config.ENGINE_TIMEOUT_MS,
   })
 
   await app.register(clientRoutes, {

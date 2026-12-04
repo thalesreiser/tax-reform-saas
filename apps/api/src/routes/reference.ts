@@ -126,7 +126,7 @@ const errors = { 400: problemSchema, 401: problemSchema, 403: problemSchema, 404
 const engineErrors = { 502: problemSchema, 503: problemSchema, 504: problemSchema }
 
 /** Decimals become their plain text (RNF: amounts and rates as decimal strings). */
-function plain(value: unknown): unknown {
+export function plain(value: unknown): unknown {
   if (Fiscal.isDecimal(value)) return value.toFixed()
   if (Array.isArray(value)) return value.map(plain)
   if (value !== null && typeof value === "object") {
