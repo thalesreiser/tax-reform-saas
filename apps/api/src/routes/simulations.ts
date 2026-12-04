@@ -36,7 +36,7 @@ export const PROVISIONAL_NOTICE =
 const year = z.number().int().min(TRANSITION_YEARS[0]).max(TRANSITION_YEARS[7])
 const createBody = z
   .object({
-    profileVersion: z.number().int().min(1),
+    profileVersion: z.number().int().min(0),
     scenarios: z.array(z.enum(SIMULATION_SCENARIOS)).min(1).max(4),
     fromYear: year,
     toYear: year,

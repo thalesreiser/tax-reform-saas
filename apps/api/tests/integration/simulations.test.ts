@@ -136,7 +136,7 @@ describe("simulations (RF-04 to RF-06)", () => {
     expect(body.engineTags).toEqual(["fake-v1.0.0"])
     expect(body.ruleVersions.length).toBeGreaterThan(0)
     expect(body.provisional).toBe(true)
-    const [presumido, hybrid] = body.result.scenarios
+    const [hybrid, presumido] = body.result.scenarios // form order of the scenarios
     expect(presumido?.status).toBe("computed")
     expect(presumido?.years).toHaveLength(3)
     expect(typeof presumido?.years[0]?.total).toBe("string")

@@ -37,6 +37,9 @@ const PRESUMIDO_ACTIVITY: Partial<Record<string, PresumidoActivity>> = {
 }
 
 /** RAT rate in percent (1, 2 or 3) is the risk level of Lei 8.212/1991, art. 22, II. */
+/** Placeholder FPAS where payroll is not read (it never reaches a computed figure). */
+const DEFAULT_FPAS: FpasCode = "515"
+
 const RAT_LEVEL: Partial<Record<string, RatRiskLevel>> = { "1": 1, "2": 2, "3": 3 }
 
 /**
@@ -80,8 +83,11 @@ export function toSimulationProfile(
   let annex: SimulationProfile["simples"]["annex"] = "I"
   let rbt12 = dec("0")
   if (simples) {
-    if (p.simplesAnnex === null) issues.push({ field: "simplesAnnex", problem: "missing" })
-    else annex = p.simplesAnnex as SimulationProfile["simples"]["annex"]
+    if (p.simplesAnnex === null) {
+      issues.push({ field: "simplesAnnex", problem: "missing" })
+    } else {
+      annex = p.simplesAnnex as SimulationProfile["simples"]["annex"]
+    }
     rbt12 = need("rbt12", p.rbt12)
   }
 
@@ -109,7 +115,7 @@ export function toSimulationProfile(
         ? {}
         : { individualContributorPay: dec(p.individualContributors12m) }),
       rat: { riskLevel: level ?? 1, fap: p.fap ?? "1" },
-      fpas: fpas ?? ("515" satisfies FpasCode),
+      fpas: fpas ?? DEFAULT_FPAS,
     }
   }
 
@@ -122,7 +128,9 @@ export function toSimulationProfile(
         field: "presumptionActivity",
         problem: p.presumptionActivity === null ? "missing" : "unsupported",
       })
-    } else presumidoActivity = mapped
+    } else {
+      presumidoActivity = mapped
+    }
   }
 
   const accountingProfit = real
