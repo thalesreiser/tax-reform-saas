@@ -37,6 +37,7 @@ import { officeRoutes } from "./routes/office.js"
 import { officeSettingsRoutes } from "./routes/office-settings.js"
 import { referenceRoutes } from "./routes/reference.js"
 import { simulationRoutes } from "./routes/simulations.js"
+import { xmlRoutes } from "./routes/xml.js"
 
 export const REQUEST_ID_HEADER = "x-request-id"
 
@@ -167,6 +168,11 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
           name: "calculations",
           description: "Public API (API key): CBS, IBS and IS of an invoice by the official engine",
         },
+        {
+          name: "xml",
+          description:
+            "Public API (API key): IBS/CBS XML group of an invoice by the official engine",
+        },
       ],
       components: {
         securitySchemes: {
@@ -200,6 +206,13 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
   await app.register(calculationRoutes, {
     prefix: "/v1/calculations",
     authenticate: [app.requireApiKey("calculations:write")],
+    loadDefaults: profileDefaults(db),
+    engineUrl: config.ENGINE_REGIME_REGULAR_URL,
+    timeoutMs: config.ENGINE_TIMEOUT_MS,
+  })
+  await app.register(xmlRoutes, {
+    prefix: "/v1/xml",
+    authenticate: [app.requireApiKey("xml:write")],
     loadDefaults: profileDefaults(db),
     engineUrl: config.ENGINE_REGIME_REGULAR_URL,
     timeoutMs: config.ENGINE_TIMEOUT_MS,
