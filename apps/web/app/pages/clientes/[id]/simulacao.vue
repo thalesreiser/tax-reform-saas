@@ -34,7 +34,7 @@ const schema = simulationSchema(t)
 const state = reactive<SimulationState>({
   scenarios: defaultScenarios(),
   fromYear: SIMULATION_YEARS[0],
-  toYear: SIMULATION_YEARS[SIMULATION_YEARS.length - 1],
+  toYear: SIMULATION_YEARS[7],
   label: "",
 })
 const scenarioItems = SIMULATION_SCENARIOS.map((v) => ({
