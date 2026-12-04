@@ -3,7 +3,7 @@ name: Web screenshots (temporary)
 # Temporary branch-only workflow to preview the web app before preview deployments exist. Never merged.
 on:
   push:
-    branches: [ci/web-screenshots]
+    branches: [ci/web-screenshots-fe023]
 
 permissions:
   contents: read
