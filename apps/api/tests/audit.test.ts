@@ -37,6 +37,9 @@ const VALID: Record<AuditAction, Record<string, unknown>> = {
     fileType: "csv",
     sizeBytes: 1024,
   },
+  "api_key.created": { clientId: ID, scopes: ["calculations:write"] },
+  "api_key.rotated": { clientId: ID, replacedKeyId: ID },
+  "api_key.revoked": { clientId: ID },
 }
 
 // Personal or fiscal data that must never reach the log, whatever the action.
