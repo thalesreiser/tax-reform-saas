@@ -100,7 +100,9 @@ export function groupLines(y: YearResult, group: TaxGroup): TaxLine[] {
 
 /** Rows of one group across the years: each tax once, in first-seen order. */
 export function groupTaxes(cells: YearCell[], group: TaxGroup): string[] {
-  const taxes = cells.flatMap((c) => (c.result ? groupLines(c.result, group).map((l) => l.tax) : []))
+  const taxes = cells.flatMap((c) =>
+    c.result ? groupLines(c.result, group).map((l) => l.tax) : [],
+  )
   return [...new Set(taxes)]
 }
 
@@ -127,7 +129,10 @@ export function chartSeries(
 export function allNotices(result: StoredResult): string[] {
   const list = [
     ...result.notices,
-    ...result.scenarios.flatMap((s) => [...(s.notices ?? []), ...s.years.flatMap((y) => y.notices)]),
+    ...result.scenarios.flatMap((s) => [
+      ...(s.notices ?? []),
+      ...s.years.flatMap((y) => y.notices),
+    ]),
   ]
   return [...new Set(list)]
 }

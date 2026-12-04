@@ -167,11 +167,7 @@ const createdAt = computed(() =>
             </tr>
             <tr v-for="tax in g.taxes" :key="tax" class="border-t border-default">
               <th scope="row" class="py-1.5 pe-4 text-start font-normal">{{ tax }}</th>
-              <td
-                v-for="c in table.cells"
-                :key="c.year"
-                class="px-2 py-1.5 text-end tabular-nums"
-              >
+              <td v-for="c in table.cells" :key="c.year" class="px-2 py-1.5 text-end tabular-nums">
                 <template v-if="c.result && findLine(c, g.group, tax)">
                   {{ formatMoney(findLine(c, g.group, tax)?.amount ?? "") }}
                   <sup v-if="findLine(c, g.group, tax)?.inTotal === false" class="text-muted"
@@ -197,7 +193,9 @@ const createdAt = computed(() =>
             </tr>
           </tfoot>
         </table>
-        <p v-if="table.excluded" class="mt-2 text-xs text-muted">{{ t("simulation.result.notInTotal") }}</p>
+        <p v-if="table.excluded" class="mt-2 text-xs text-muted">
+          {{ t("simulation.result.notInTotal") }}
+        </p>
       </div>
 
       <dl id="simulation-versions" class="surface-glass grid gap-2 p-4 text-xs text-muted sm:p-5">
