@@ -54,6 +54,12 @@ Thales chose, on 2026-12-04:
     flow (regime de caixa) side by side, from the same data sources as the dashboard.
 - **Add-ons are billed per office:** one flat price per add-on for the whole office, not per end
   client. This replaces the per-end-client billing of ADR 010. Prices stay open under Q-02.
+- **Fair-use client limit per add-on (Thales, 2026-12-04):** each add-on's flat price covers the
+  office's end clients up to a limit; above it the office moves to the next band (an extra fixed
+  amount per band of clients). The limit is a pricing lever, not a cost guard: the marginal
+  infrastructure cost of one more end client is small. **Provisional value: 100 end clients with
+  the add-on active per office, bands of 50 above it**, to be revisited with the beta offices
+  (NEG-01.4) before prices are published. Enforced by BE-04.3 (count) and PNL-04.1 (billing).
 - The dashboard keeps its current basis, **cash (`regime = caixa`)**. Both bases are offered in the
   reports module. Option 1 (a toggle in the dashboard) and per-end-client billing were rejected.
 
