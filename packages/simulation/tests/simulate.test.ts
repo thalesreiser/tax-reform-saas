@@ -142,4 +142,12 @@ describe("simulate", () => {
     expect(y2027?.status).toBe("engine-error")
     expect(y2027 && line(y2027, "CBS")).toBeUndefined()
   })
+
+  it("simulates only the requested regimes and years", async () => {
+    const engine = fakeEngine()
+    const result = await simulate(profile, engine, { regimes: ["REAL"], years: [2027, 2028] })
+    expect(result.scenarios.map((s) => s.regime)).toEqual(["REAL"])
+    expect(result.scenarios[0]?.years.map((y) => y.year)).toEqual([2027, 2028])
+    expect(engine.calls.map((c) => c.year)).toEqual([2027, 2028])
+  })
 })
