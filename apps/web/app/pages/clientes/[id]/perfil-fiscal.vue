@@ -358,7 +358,9 @@ async function onSubmit() {
             :key="i"
             class="space-y-4 rounded-md border border-default p-4"
           >
-            <legend class="px-1 text-sm font-semibold">{{ t("fiscal.mix.line", { n: i + 1 }) }}</legend>
+            <legend class="px-1 text-sm font-semibold">
+              {{ t("fiscal.mix.line", { n: i + 1 }) }}
+            </legend>
             <div class="grid gap-4 sm:grid-cols-2">
               <UFormField :label="f('operationType')" :name="`salesMix.${i}.operationType`">
                 <USelect
@@ -397,7 +399,7 @@ async function onSubmit() {
                 v-model="row.cClassTrib"
                 :name="`salesMix.${i}.cClassTrib`"
                 :label="f('cClassTrib')"
-                :help="row.cst ? t('fiscal.help.cst', { cst: row.cst }) : t('fiscal.help.cClassTrib')"
+                :help="t(row.cst ? 'fiscal.help.cst' : 'fiscal.help.cClassTrib', { cst: row.cst })"
                 :search="searchClassTrib"
                 @update:model-value="row.cst = ''"
                 @pick="(item: CodeItem) => pickClassTrib(row, item)"

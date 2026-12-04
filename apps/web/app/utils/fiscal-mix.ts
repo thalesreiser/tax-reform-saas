@@ -121,11 +121,16 @@ export const mixSchema = (t: Translate) =>
               cst: z.string(),
               cClassTrib: z
                 .string()
-                .refine((v) => v === "" || /^\d{6}$/.test(strip(v)), t("fiscal.validation.cClassTrib")),
+                .refine(
+                  (v) => v === "" || /^\d{6}$/.test(strip(v)),
+                  t("fiscal.validation.cClassTrib"),
+                ),
               destination: z.enum(DESTINATIONS),
             })
             .refine(
-              (r) => r.code === "" || (r.operationType === "goods" ? /^\d{8}$/ : /^\d{9}$/).test(strip(r.code)),
+              (r) =>
+                r.code === "" ||
+                (r.operationType === "goods" ? /^\d{8}$/ : /^\d{9}$/).test(strip(r.code)),
               { message: t("fiscal.validation.goodsOrServicesCode"), path: ["code"] },
             ),
         )
@@ -135,7 +140,8 @@ export const mixSchema = (t: Translate) =>
       const places = s.mixBasis === "share" ? 4 : 2
       s.salesMix.forEach((r, i) => {
         const d = parseDecimal(r.value)
-        const ok = d !== null && re(places).test(d) && (places === 2 || scaled4(d) <= scaled4("100"))
+        const ok =
+          d !== null && re(places).test(d) && (places === 2 || scaled4(d) <= scaled4("100"))
         if (r.value !== "" && !ok) {
           const key = places === 4 ? "fiscal.validation.percent" : "fiscal.validation.amount"
           ctx.addIssue({ code: "custom", message: t(key), path: ["salesMix", i, "value"] })
@@ -143,7 +149,8 @@ export const mixSchema = (t: Translate) =>
       })
       const values = s.salesMix.map((r) => r.value)
       if (s.mixBasis === "share" && values.length > 0 && !sharesTotalOk(values)) {
-        ctx.addIssue({ code: "custom", message: t("fiscal.validation.sharesTotal"), path: ["mixBasis"] })
+        const message = t("fiscal.validation.sharesTotal")
+        ctx.addIssue({ code: "custom", message, path: ["mixBasis"] })
       }
     })
 

@@ -41,7 +41,8 @@ describe("sales mix rows", () => {
   })
 
   it("sends the value on the chosen basis and strips code punctuation", () => {
-    const row = { ...emptyRow(), operationType: "services", code: "1.0101.10.00", value: "1.234,56" }
+    const row = { ...emptyRow(), operationType: "services", code: "1.0101.10.00" }
+    Object.assign(row, { value: "1.234,56" })
     expect(toLines([row], "amount")[0]).toMatchObject({
       nbs: "101011000",
       ncm: null,
@@ -65,10 +66,10 @@ describe("sales mix rows", () => {
 
   it("flattens the CST list into cClassTrib items", () => {
     const items = classTribItems([
-      { codigo: "000", classificacoesTributarias: [{ codigo: "000001", descricao: "Tributação" }] },
+      { codigo: "000", classificacoesTributarias: [{ codigo: "000001", descricao: "Tributo" }] },
       { codigo: "410" },
     ])
-    expect(items).toEqual([{ codigo: "000001", descricao: "Tributação", cst: "000" }])
+    expect(items).toEqual([{ codigo: "000001", descricao: "Tributo", cst: "000" }])
   })
 })
 
