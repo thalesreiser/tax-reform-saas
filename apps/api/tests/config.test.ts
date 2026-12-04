@@ -25,7 +25,12 @@ describe("loadConfig", () => {
       CORS_EXTRA_ORIGINS: [],
       SENTRY_ENVIRONMENT: "development",
       SENTRY_TRACES_SAMPLE_RATE: 0,
+      API_KEY_ENVIRONMENT: "test",
     })
+  })
+
+  it("rejects a short API key pepper", () => {
+    expect(() => loadConfig({ ...REQUIRED, API_KEY_PEPPER: "short" })).toThrow(/API_KEY_PEPPER/)
   })
 
   it("reads the proxy hops and engine URLs", () => {
