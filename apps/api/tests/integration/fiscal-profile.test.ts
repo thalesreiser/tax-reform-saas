@@ -4,7 +4,7 @@ import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import type { OfficeRole } from "../../src/auth/roles.js"
 import { withOffice } from "../../src/db/client.js"
-import { clientSalesMix } from "../../src/db/schema.js"
+import { clientSalesMix, clientStateBenefits, clientStProducts } from "../../src/db/schema.js"
 import { errorHandler } from "../../src/problem.js"
 import { fiscalProfileRoutes } from "../../src/routes/fiscal-profile.js"
 import {
@@ -182,11 +182,63 @@ describe("fiscal profile (RF-03)", () => {
     expect(res.json()).toMatchObject({ version: 2 })
   })
 
+  it("saves the BE-02.3b fields, keeps them when omitted and clears them with null", async () => {
+    const taxFields = {
+      proLabore12m: "60000",
+      ratPercent: "2",
+      fap: "1.05",
+      fpasCode: "515",
+      cprbOption: false,
+      presumptionActivity: "services",
+      accountingProfit12m: "-1500.5",
+      stProducts: [{ ncm: "22030000", cest: "0302100", sharePercent: "25.5" }],
+      stateBenefits: [
+        { uf: "RS", description: "Benefício fictício", legalReference: "Referência fictícia" },
+      ],
+    }
+    const saved = await call(officeA, "PUT", "", {
+      payload: { ...profile, revenue12m: "1300000", ...taxFields },
+      ifMatch: '"2"',
+    })
+    expect(saved.statusCode).toBe(200)
+    expect(saved.json()).toMatchObject({
+      version: 3,
+      proLabore12m: "60000.00",
+      ratPercent: "2.0000",
+      fap: "1.0500",
+      cprbOption: false,
+      accountingProfit12m: "-1500.50",
+      irpjPriorLosses: null,
+      stProducts: [{ ncm: "22030000", cest: "0302100", sharePercent: "25.5000" }],
+      stateBenefits: [{ uf: "RS", code: null, legalReference: "Referência fictícia" }],
+    })
+    const last = (await events()).at(-1)
+    expect(last?.metadata).toMatchObject({ stProductLines: 1, stateBenefitLines: 1 })
+    expect((last?.metadata as { fields: string[] }).fields).toEqual(
+      expect.arrayContaining(["fap", "stProducts", "stateBenefits"]) as unknown,
+    )
+    expect(JSON.stringify(last)).not.toContain("Benefício")
+
+    // A consumer that does not know the new fields keeps them.
+    const kept = await call(officeA, "PUT", "", {
+      payload: { ...profile, revenue12m: "1400000" },
+      ifMatch: '"3"',
+    })
+    expect(kept.json()).toMatchObject({ version: 4, fap: "1.0500", stProducts: [{}] })
+
+    const cleared = await call(officeA, "PUT", "", {
+      payload: { ...profile, revenue12m: "1400000", fap: null, stProducts: [] },
+      ifMatch: '"4"',
+    })
+    expect(cleared.json()).toMatchObject({ version: 5, fap: null, stProducts: [] })
+    expect(cleared.json()).toMatchObject({ stateBenefits: [{ uf: "RS" }] })
+  })
+
   it("rejects shares that do not total 100", async () => {
     const line = { ...profile.salesMix[0], sharePercent: "99.98" }
     const res = await call(officeA, "PUT", "", {
       payload: { ...profile, salesMix: [line] },
-      ifMatch: '"2"',
+      ifMatch: '"5"',
     })
     expect(res.statusCode).toBe(400)
   })
@@ -215,10 +267,29 @@ describe("office isolation (RNF-02)", () => {
     expect(pgErrorCode(error)).toBe("42501")
   })
 
+  it("reads no ST or benefit lines of another office and cannot write them", async () => {
+    const read = await withOffice(db.app, officeB, async (tx) => [
+      ...(await tx.select().from(clientStProducts)),
+      ...(await tx.select().from(clientStateBenefits)),
+    ])
+    expect(read).toEqual([])
+    const line = { officeId: officeA, clientId: clientA, position: 9 }
+    const st = await withOffice(db.app, officeB, (tx) =>
+      tx.insert(clientStProducts).values({ ...line, ncm: "22030000", sharePercent: "1" }),
+    ).catch((e: unknown) => e)
+    expect(pgErrorCode(st)).toBe("42501")
+    const benefit = await withOffice(db.app, officeB, (tx) =>
+      tx
+        .insert(clientStateBenefits)
+        .values({ ...line, uf: "SP", description: "x", legalReference: "x" }),
+    ).catch((e: unknown) => e)
+    expect(pgErrorCode(benefit)).toBe("42501")
+  })
+
   it("deletes the profile and its lines with the client", async () => {
     await db.admin.query("delete from clients where id = $1", [clientA])
     const left = await db.admin.query(
-      "select 1 from client_fiscal_profiles where client_id = $1 union all select 1 from client_sales_mix where client_id = $1",
+      "select 1 from client_fiscal_profiles where client_id = $1 union all select 1 from client_sales_mix where client_id = $1 union all select 1 from client_state_benefits where client_id = $1",
       [clientA],
     )
     expect(left.rowCount).toBe(0)
