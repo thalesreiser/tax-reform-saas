@@ -119,17 +119,45 @@ To find the error behind a support request, search Sentry for `request_id:<id>`.
 
 ### Uptime
 
-`.github/workflows/uptime.yml` runs every 30 minutes (and by hand). It requests the web home and the
-API `/health`, retrying for about a minute to cover a cold start. When either is down the job fails
+`.github/workflows/uptime.yml` runs every hour at minute 17 (and by hand). It requests the web home
+and the API `/health`, retrying for about a minute to cover a cold start. When either is down the job fails
 and opens one issue labelled `uptime` (later failures comment on it); the first good run closes it.
 GitHub e-mails the failure to watchers. Scheduled workflows run only on the default branch and may
 start a few minutes late. Inside Fly, the `/health` check in `api.toml` restarts a broken machine.
 
 **Cost.** Each API ping starts the stopped machine, which stops again after a few idle minutes:
-about 48 pings x ~5 min = ~4 h/day, ~120 h/month of a shared-cpu-1x 512MB (about US$ 0.0044/h), so
-roughly US$ 0.55/month of the US$ 5 allowance. The engines are not woken (`/health` does not call
-them). Every 15 minutes would double this and keep the machine up a third of the time; pinging only
-the web would cost nothing but miss API outages. An external uptime service is a later option.
+about 24 pings x ~5 min = ~2 h/day, ~60 h/month of a shared-cpu-1x 512MB in `gru` (US$ 3.69/month
+x 1.615 = about US$ 0.0082/h), so roughly US$ 0.50/month of the US$ 5 allowance. The engines are not
+woken (`/health` does not call them). Every 30 minutes doubles this; pinging only the web would cost
+nothing but miss API outages.
+
+### Cost guard
+
+Fly.io has **no hard spending cap**: a spend alert only e-mails, and on the Free plan going over the
+US$ 5 monthly allowance moves the organization to Pay As You Go and bills the **whole month** at
+standard rates ([Free plan](https://docs.fly.io/about/free-plan/),
+[Billing](https://docs.fly.io/about/billing/), [Pricing](https://fly.io/pricing)). Its API does not
+expose month-to-date usage, and machine event history is short (at most 50 events, reset when a
+machine is replaced), so `.github/workflows/fly-cost-guard.yml` keeps its own ledger:
+
+- Every 10 minutes it reads each machine's events and charges the window since the previous run:
+  running time at the `gru` price (US$ 2.19 per shared-cpu-1x 256MB month plus US$ 6/GB/month of
+  extra RAM, x 1.615; 730 h per month), stopped time as 2 GB of rootfs (US$ 0.15/GB/month x 1.615).
+  Any part of a window the history does not cover is charged as running, so the total can only be
+  too high, never too low. IPv6 and the shared IPv4 are free.
+- The ledger is the JSON in the open issue labelled `fly-cost-ledger`. The first run starts from
+  `FLY_COST_SEED_USD` (repository variable, default 1.50): set it to the month-to-date figure on the
+  Fly Billing page before the first run, or the next month starts clean anyway.
+- At `FLY_COST_LIMIT_USD` (repository variable, default 4.00, capped at 4.50 in the script) it runs
+  `fly scale count 0` on the three apps (no machine left for the proxy to start, no rootfs billed)
+  and disables `deploy-staging.yml` and `uptime.yml`. Every later run repeats the scale-down.
+- On the first run of a new month it re-enables both workflows and dispatches `deploy-staging.yml`,
+  which recreates the machines. A manual run with `action: reset` does the same mid-month, only if
+  the total is under the limit (for example after raising the variable). If a deploy does not
+  recreate a machine, run `fly scale count 1 --app <app>`.
+- It reuses the per-app deploy tokens of the `staging` environment and the workflow's own
+  `GITHUB_TOKEN` (`issues: write`, `actions: write`); no new secret is needed.
+- Also set a spend alert at US$ 4 (Fly dashboard, Billing) as an independent warning.
 
 ## Backups
 
