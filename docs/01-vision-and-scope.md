@@ -43,6 +43,10 @@ Add-on modules, enabled per office (ADR 013):
 5. **Relatórios financeiros:** DRE by competência and realised cash flow side by side, from the same
    data sources as the dashboard. Ships after launch.
 
+Data sources for the add-ons are chosen per end client: uploaded files, **Conta Azul** (the end
+client's ERP) or **Domínio** (the office's accounting system) through a local connector installed at
+the office ([ADR 014](adr/014-dominio-local-connector.md), after launch).
+
 ## Scope of the MVP (about 12 weeks, one developer)
 
 **In:**
@@ -61,8 +65,8 @@ Add-on modules, enabled per office (ADR 013):
 - Beta with 2-3 accounting offices.
 
 **Out (backlog):** ICMS-ST, DIFAL and state benefits outside RS and SP, Zona Franca rules, ERP
-marketplace apps, issuing invoices ourselves, PHP SDK and the Relatórios financeiros module (after
-MVP).
+marketplace apps, issuing invoices ourselves, PHP SDK, the Relatórios financeiros module and the Domínio
+connector (after MVP).
 
 ## Users
 
@@ -92,4 +96,5 @@ MVP).
 | Web issuer DOM changes break the extension | Selectors as remote config, failure telemetry, graceful fallback to copy-paste (EXT-01.5) |
 | 12 weeks is tight for one developer | Release cut by priority (M/S/C); depends on weekly hours (Q-03) |
 | Tax data is sensitive (LGPD) | Row-level isolation per office, office as controller and us as operator, export and deletion (BE-05.1) |
+| Domínio schema changes or licence terms break the connector | Schema-version detection stops the sync and alerts; Thomson Reuters confirmation before shipping (ADR 014, Q-09) |
 | Liability for wrong values | Terms of use and disclaimers reviewed before launch (NEG-01.3) |
