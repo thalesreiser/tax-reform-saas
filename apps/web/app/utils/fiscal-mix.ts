@@ -24,13 +24,13 @@ export interface SalesMixLine {
 
 /** One row of the form: the NCM or NBS goes in `code`, the share or amount in `value`. */
 export interface MixRow {
-  operationType: string
+  operationType: (typeof OPERATION_TYPES)[number]
   code: string
   description: string
   value: string
   cst: string
   cClassTrib: string
-  destination: string
+  destination: (typeof DESTINATIONS)[number]
 }
 
 /** Code item of the reference search (`/v1/reference/ncm|nbs`, cClassTrib from `/cst`). */
