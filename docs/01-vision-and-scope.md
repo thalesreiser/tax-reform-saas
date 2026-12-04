@@ -41,6 +41,9 @@ A SaaS sold to **accounting offices**. Each office onboards its client companies
 - Own engine for the current consumption taxes, simplified: Simples Nacional (annexes, brackets,
   effective rate, factor R), PIS/Cofins cumulative and non-cumulative, ICMS with internal and
   interstate rates, ISS with the municipal rate, IPI from an informed rate.
+- IRPJ, CSLL and CPP in the comparison, for Simples Nacional, Lucro Presumido and Lucro Real
+  (ADR 012).
+- ICMS-ST, DIFAL and the main state benefits for RS and SP; other UFs after launch (ADR 012).
 - Transition schedule 2026-2033 as versioned data.
 - Multi-tenant dashboard, simulator, PDF report, share link.
 - Public API with keys, rate limit and metering; TypeScript SDK.
@@ -48,8 +51,8 @@ A SaaS sold to **accounting offices**. Each office onboards its client companies
 - Subscription billing.
 - Beta with 2-3 accounting offices.
 
-**Out (backlog):** ICMS-ST, DIFAL, state tax benefits, Zona Franca rules, IRPJ/CSLL/CPP in the
-comparison (Q-04), ERP marketplace apps, issuing invoices ourselves, PHP SDK (after MVP).
+**Out (backlog):** ICMS-ST, DIFAL and state benefits outside RS and SP, Zona Franca rules, ERP
+marketplace apps, issuing invoices ourselves, PHP SDK (after MVP).
 
 ## Users
 
