@@ -63,7 +63,7 @@ export function toListsState(p: {
 export function toListLines(s: ListsState) {
   return {
     creditablePurchases: s.creditablePurchases.map((r) => ({
-      category: r.category as PurchaseLine["category"],
+      category: r.category,
       description: blank(r.description),
       amount: parseDecimal(r.amount) ?? "",
     })),
@@ -74,7 +74,7 @@ export function toListLines(s: ListsState) {
       sharePercent: parseDecimal(r.sharePercent) ?? "",
     })),
     stateBenefits: s.stateBenefits.map((r) => ({
-      uf: r.uf as StateBenefitLine["uf"],
+      uf: r.uf,
       code: blank(r.code),
       description: r.description.trim(),
       legalReference: r.legalReference.trim(),
