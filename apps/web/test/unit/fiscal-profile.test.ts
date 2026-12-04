@@ -51,8 +51,15 @@ const DRAFT: FiscalProfile = {
 describe("fiscal profile steps", () => {
   it("shows only the regime step until a regime is chosen", () => {
     expect(stepsFor(null)).toEqual(["regime"])
-    expect(stepsFor("lucro_real")).toEqual(["regime", "activity", "revenue", "profit", "payroll"])
-    expect(stepsFor("lucro_presumido")).toEqual(["regime", "activity", "revenue", "payroll"])
+    expect(stepsFor("lucro_real")).toEqual([
+      "regime",
+      "activity",
+      "revenue",
+      "profit",
+      "payroll",
+      "sales",
+    ])
+    expect(stepsFor("lucro_presumido")).toEqual(["regime", "activity", "revenue", "payroll", "sales"])
   })
 
   it("resumes a half-filled profile at the first step with a missing field", () => {
@@ -62,7 +69,12 @@ describe("fiscal profile steps", () => {
     expect(resumeStep({ ...confirmed, revenue12m: "100.00" })).toBe("revenue")
     const revenue = { ...confirmed, revenue12m: "100.00", rbt12: "100.00", simplesAnnex: "III" }
     expect(resumeStep(revenue)).toBe("payroll")
-    expect(resumeStep({ ...revenue, payroll12m: "10.00" })).toBe("payroll")
+    const payroll = { ...revenue, payroll12m: "10.00" }
+    expect(resumeStep(payroll)).toBe("sales")
+    const line = { operationType: "goods" as const, ncm: "22030000", nbs: null, description: null }
+    const mixed = { ...line, sharePercent: "100", amount: null, cst: null, cClassTrib: null }
+    const done = { ...payroll, salesMix: [{ ...mixed, destination: "intrastate" as const }] }
+    expect(resumeStep(done)).toBe("sales")
     const presumido = { ...DRAFT, regime: "lucro_presumido" as const, regimeConfirmed: true }
     expect(resumeStep({ ...presumido, revenue12m: "1.00", mainCnae: null })).toBe("activity")
     expect(resumeStep({ ...presumido, revenue12m: "1.00" })).toBe("activity")

@@ -519,7 +519,8 @@
       "activity": "Atividade e localização",
       "revenue": "Faturamento",
       "profit": "Lucro e ajustes (IRPJ/CSLL)",
-      "payroll": "Folha de pagamento"
+      "payroll": "Folha de pagamento",
+      "sales": "Mix de vendas"
     },
     "help": {
       "regime": "Escolha o regime do cliente. As próximas etapas dependem dele.",
@@ -536,7 +537,12 @@
       "percent": "Até 4 casas decimais, por exemplo 3 ou 1,5.",
       "fap": "Entre 0,5 e 2, até 4 casas decimais.",
       "fpas": "Código de 3 dígitos.",
-      "cprb": "Contribuição previdenciária sobre a receita bruta (desoneração da folha)."
+      "cprb": "Contribuição previdenciária sobre a receita bruta (desoneração da folha).",
+      "sales": "Produtos e serviços vendidos nos últimos 12 meses, com os códigos usados na nota fiscal.",
+      "ncm": "8 dígitos. Digite o código ou parte da descrição e clique em Buscar.",
+      "nbs": "9 dígitos (ex.: 1.0101.10.00). Digite o código ou parte da descrição e clique em Buscar.",
+      "cClassTrib": "6 dígitos. Busque pelo código ou pela descrição.",
+      "cst": "CST {cst}."
     },
     "fields": {
       "regime": "Regime tributário",
@@ -562,7 +568,16 @@
       "ratPercent": "RAT (%)",
       "fap": "FAP",
       "fpasCode": "Código FPAS",
-      "cprbOption": "Opção pela CPRB"
+      "cprbOption": "Opção pela CPRB",
+      "mixBasis": "Informar o mix por",
+      "operationType": "Tipo de operação",
+      "destination": "Destino",
+      "ncm": "NCM",
+      "nbs": "NBS",
+      "description": "Descrição",
+      "sharePercent": "Participação nas vendas (%)",
+      "amount": "Valor vendido nos últimos 12 meses (R$)",
+      "cClassTrib": "Classificação tributária (cClassTrib)"
     },
     "regimes": {
       "simples_nacional": "Simples Nacional",
@@ -585,7 +600,13 @@
       "regimeRequired": "Escolha o regime antes de confirmá-lo.",
       "percent": "Informe um percentual entre 0 e 100, com até 4 casas decimais.",
       "fap": "O FAP fica entre 0,5 e 2.",
-      "fpas": "O código FPAS tem 3 dígitos."
+      "fpas": "O código FPAS tem 3 dígitos.",
+      "required": "Preencha este campo.",
+      "description": "Use até 200 caracteres.",
+      "amount": "Informe um valor com até 2 casas decimais, por exemplo 1.234,56.",
+      "cClassTrib": "A cClassTrib tem 6 dígitos.",
+      "goodsOrServicesCode": "O NCM tem 8 dígitos e a NBS tem 9.",
+      "sharesTotal": "Os percentuais do mix precisam somar 100%."
     },
     "errors": {
       "stale": "O perfil foi alterado em outra sessão. Recarregue a página para ver a versão atual.",
@@ -605,6 +626,28 @@
     "cprb": {
       "yes": "Sim",
       "no": "Não"
+    },
+    "basis": {
+      "share": "Percentual das vendas",
+      "amount": "Valor em reais"
+    },
+    "operations": {
+      "goods": "Mercadorias",
+      "services": "Serviços"
+    },
+    "destinations": {
+      "intrastate": "Dentro do estado",
+      "interstate": "Para outros estados"
+    },
+    "mix": {
+      "line": "Item {n}",
+      "add": "Adicionar item",
+      "remove": "Remover item {n}"
+    },
+    "search": {
+      "button": "Buscar",
+      "none": "Nenhum código encontrado.",
+      "failed": "Não foi possível buscar os códigos. Tente novamente ou digite o código."
     }
   },
   "office": {
