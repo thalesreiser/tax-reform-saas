@@ -165,7 +165,8 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
         },
         {
           name: "xml",
-          description: "Public API (API key): IBS/CBS XML group of an invoice by the official engine",
+          description:
+            "Public API (API key): IBS/CBS XML group of an invoice by the official engine",
         },
       ],
       components: {
