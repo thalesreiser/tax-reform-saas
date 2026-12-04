@@ -502,6 +502,79 @@
       "done": "{name} foi excluído."
     }
   },
+  "fiscal": {
+    "open": "Perfil fiscal",
+    "title": "Perfil fiscal",
+    "stepsLabel": "Etapas do perfil fiscal",
+    "stepOf": "Etapa {n} de {total}",
+    "choose": "Selecione",
+    "save": "Salvar perfil",
+    "saveNext": "Salvar e continuar",
+    "previous": "Etapa anterior",
+    "back": "Voltar para o cliente",
+    "saved": "Perfil fiscal salvo.",
+    "regimeHint": "Regime informado pela fonte cadastral: {regime}. Confirme o regime abaixo.",
+    "steps": {
+      "regime": "Regime tributário",
+      "activity": "Atividade e localização",
+      "revenue": "Faturamento",
+      "payroll": "Folha de pagamento"
+    },
+    "help": {
+      "regime": "Escolha o regime do cliente. As próximas etapas dependem dele.",
+      "activity": "CNAEs e município de estabelecimento do cliente.",
+      "revenue": "Valores dos últimos 12 meses.",
+      "payroll": "Valores dos últimos 12 meses.",
+      "cnae": "7 dígitos, com ou sem pontuação (ex.: 6201-5/01).",
+      "cnaeList": "Separe os códigos por vírgula.",
+      "municipality": "Código IBGE de 7 dígitos.",
+      "amount": "Em reais, por exemplo 1.234,56."
+    },
+    "fields": {
+      "regime": "Regime tributário",
+      "regimeConfirmed": "Confirmo que este é o regime tributário do cliente",
+      "mainCnae": "CNAE principal",
+      "secondaryCnaes": "CNAEs secundários",
+      "uf": "UF",
+      "municipalityCode": "Código do município (IBGE)",
+      "revenue12m": "Faturamento dos últimos 12 meses (R$)",
+      "rbt12": "Receita bruta acumulada dos últimos 12 meses – RBT12 (R$)",
+      "simplesAnnex": "Anexo do Simples Nacional",
+      "payroll12m": "Folha de salários dos últimos 12 meses (R$)",
+      "proLabore12m": "Pró-labore dos últimos 12 meses (R$)",
+      "individualContributors12m": "Pagamentos a contribuintes individuais nos últimos 12 meses (R$)",
+      "ratPercent": "RAT (%)",
+      "fap": "FAP",
+      "fpasCode": "Código FPAS"
+    },
+    "regimes": {
+      "simples_nacional": "Simples Nacional",
+      "mei": "MEI",
+      "lucro_presumido": "Lucro Presumido",
+      "lucro_real": "Lucro Real"
+    },
+    "annexes": {
+      "I": "Anexo I",
+      "II": "Anexo II",
+      "III": "Anexo III",
+      "IV": "Anexo IV",
+      "V": "Anexo V"
+    },
+    "validation": {
+      "decimal": "Informe um valor numérico com até {places} casas decimais, por exemplo 1.234,56.",
+      "percent": "Informe um percentual entre 0 e 100.",
+      "fap": "O FAP fica entre 0,5 e 2.",
+      "cnae": "O CNAE tem 7 dígitos.",
+      "cnaeList": "Cada CNAE tem 7 dígitos. Separe os códigos por vírgula.",
+      "municipality": "O código do município tem 7 dígitos.",
+      "fpas": "O código FPAS tem 3 dígitos.",
+      "regimeRequired": "Escolha o regime antes de confirmá-lo."
+    },
+    "errors": {
+      "stale": "O perfil foi alterado em outra sessão. Recarregue a página para ver a versão atual.",
+      "invalid": "Alguns dados não foram aceitos. Confira os campos e tente novamente."
+    }
+  },
   "office": {
     "title": "Escritório",
     "description": "Dados, marca e equipe usados nos relatórios e no acesso ao sistema.",

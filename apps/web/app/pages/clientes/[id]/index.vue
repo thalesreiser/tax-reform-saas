@@ -30,6 +30,9 @@ async function onDeleted() {
           </h1>
         </div>
         <div class="flex flex-wrap gap-2">
+          <UButton :to="`/clientes/${id}/perfil-fiscal`" variant="outline" icon="i-lucide-scale">
+            {{ t("fiscal.open") }}
+          </UButton>
           <UButton :to="`/clientes/${id}/painel`" variant="outline" icon="i-lucide-chart-column">
             {{ t("painel.financeiro.abrir") }}
           </UButton>
