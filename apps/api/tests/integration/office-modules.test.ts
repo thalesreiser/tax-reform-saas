@@ -51,7 +51,11 @@ beforeAll(async () => {
   app.setErrorHandler(errorHandler)
   app.decorateRequest("office", null)
   const authenticate = (request: FastifyRequest) => {
-    request.office = { id: String(request.headers["x-office"]), role: "owner", userId: randomUUID() }
+    request.office = {
+      id: String(request.headers["x-office"]),
+      role: "owner",
+      userId: randomUUID(),
+    }
     return Promise.resolve(undefined)
   }
   await app.register(dashboardRoutes, {
@@ -96,16 +100,19 @@ describe("office_modules", () => {
   })
 
   it("cannot be written by the application role, not even for its own office", async () => {
-    const error = await withOffice(db.app, without, (tx) =>
+    const insert = withOffice(db.app, without, (tx) =>
       tx.insert(officeModules).values({ officeId: without, module: "painel" }),
-    ).catch((e: unknown) => e)
+    )
+    const error = await insert.catch((e: unknown) => e)
     expect(pgErrorCode(error)).toBe(INSUFFICIENT_PRIVILEGE)
   })
 
   it("rejects unknown modules", async () => {
-    const error = await db.admin
-      .query(`insert into office_modules (office_id, module) values ($1, 'outro')`, [without])
-      .catch((e: unknown) => e)
+    const insert = db.admin.query(
+      `insert into office_modules (office_id, module) values ($1, 'outro')`,
+      [without],
+    )
+    const error = await insert.catch((e: unknown) => e)
     expect(pgErrorCode(error)).toBe("23514")
   })
 })

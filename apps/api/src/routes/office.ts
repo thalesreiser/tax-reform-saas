@@ -42,7 +42,11 @@ export const officeRoutes: FastifyPluginAsyncZod<{ db: Db }> = (app, { db }) => 
           .from(offices)
           .where(eq(offices.id, office.id))
         if (row === undefined) return undefined
-        return { row, modules: await enabledModules(tx), activeClients: await activeModuleClients(tx) }
+        return {
+          row,
+          modules: await enabledModules(tx),
+          activeClients: await activeModuleClients(tx),
+        }
       })
       if (result === undefined) {
         throw Object.assign(new Error("No access to this office."), { statusCode: 403 })

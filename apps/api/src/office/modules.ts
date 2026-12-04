@@ -37,7 +37,10 @@ export async function activeModuleClients(tx: OfficeTx): Promise<number> {
  * (RF-25). Runs after `requireOffice`; place it last in the route's preHandler list.
  */
 export function requireModule(db: Db, module: OfficeModule) {
-  return async (request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply | undefined> => {
+  return async (
+    request: FastifyRequest,
+    reply: FastifyReply,
+  ): Promise<FastifyReply | undefined> => {
     const officeId = currentOffice(request).id
     const modules = await withOffice(db, officeId, enabledModules)
     if (modules.includes(module)) return undefined
