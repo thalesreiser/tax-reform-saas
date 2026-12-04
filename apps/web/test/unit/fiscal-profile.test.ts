@@ -178,15 +178,13 @@ describe("step validation", () => {
     [{ issRate: "1,9999" }],
     [{ issRate: "5,0001" }],
   ])("rejects %o", (patch) => expect(ok(patch)).toBe(false))
-  it.each([
-    [{ ratPercent: "100" }],
-    [{ fap: "2" }],
-    [{ fap: "1,2345" }],
-    [{ issRate: "2" }],
-    [{ issRate: "5" }],
-  ])("accepts %o", (patch) =>
+  it.each([[{ ratPercent: "100" }], [{ fap: "2" }], [{ fap: "1,2345" }]])("accepts %o", (patch) =>
     expect(ok(patch)).toBe(true),
   )
+  it("accepts the ISS rate limits", () => {
+    expect(ok({ issRate: "2" })).toBe(true)
+    expect(ok({ issRate: "5" })).toBe(true)
+  })
   it("scales decimal text without float math", () => {
     expect(scaled4("0.5")).toBe(5000n)
     expect(scaled4("100")).toBe(1000000n)
