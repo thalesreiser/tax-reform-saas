@@ -33,6 +33,7 @@ import { memberRoutes } from "./routes/members.js"
 import { officeRoutes } from "./routes/office.js"
 import { officeSettingsRoutes } from "./routes/office-settings.js"
 import { referenceRoutes } from "./routes/reference.js"
+import { xmlRoutes } from "./routes/xml.js"
 
 export const REQUEST_ID_HEADER = "x-request-id"
 
@@ -144,6 +145,7 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
         { name: "reference", description: "Reference data of the official engines (cached)" },
         { name: "clients", description: "Client companies of the office and CNPJ lookup" },
         { name: "calculations", description: "Public API: CBS, IBS and IS of an invoice" },
+        { name: "xml", description: "Public API: IBS/CBS XML group of an invoice" },
       ],
       components: {
         securitySchemes: {
@@ -171,6 +173,13 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
   await app.register(calculationRoutes, {
     prefix: "/v1/calculations",
     authenticate: [app.requireApiKey("calculations:write")],
+    loadDefaults: profileDefaults(db),
+    engineUrl: config.ENGINE_REGIME_REGULAR_URL,
+    timeoutMs: config.ENGINE_TIMEOUT_MS,
+  })
+  await app.register(xmlRoutes, {
+    prefix: "/v1/xml",
+    authenticate: [app.requireApiKey("xml:write")],
     loadDefaults: profileDefaults(db),
     engineUrl: config.ENGINE_REGIME_REGULAR_URL,
     timeoutMs: config.ENGINE_TIMEOUT_MS,
