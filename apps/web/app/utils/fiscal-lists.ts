@@ -32,9 +32,19 @@ export interface StateBenefitLine {
 const strip = (v: string) => v.replace(/[\s./-]/g, "")
 const blank = (v: string | null) => (v === null || v.trim() === "" ? null : v.trim())
 
-export const emptyPurchase = () => ({ category: "inputs", description: "", amount: "" })
+export const emptyPurchase = (): ListsState["creditablePurchases"][number] => ({
+  category: "inputs",
+  description: "",
+  amount: "",
+})
 export const emptyStProduct = () => ({ ncm: "", cest: "", description: "", sharePercent: "" })
-export const emptyBenefit = () => ({ uf: "", code: "", description: "", legalReference: "" })
+export const emptyBenefit = (): ListsState["stateBenefits"][number] => ({
+  // No UF until the user picks one; the schema rejects the blank value on submit.
+  uf: "" as (typeof UFS)[number],
+  code: "",
+  description: "",
+  legalReference: "",
+})
 
 export type ListsState = z.input<ReturnType<typeof listsSchema>>
 
