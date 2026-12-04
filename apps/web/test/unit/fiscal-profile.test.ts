@@ -109,11 +109,6 @@ describe("step validation", () => {
     rbt12: "",
     simplesAnnex: "",
     payroll12m: "",
-    proLabore12m: "",
-    individualContributors12m: "",
-    ratPercent: "3",
-    fap: "1,2",
-    fpasCode: "515",
   }
   const schema = fiscalStepSchema(t)
   const ok = (patch: Record<string, unknown>) => schema.safeParse({ ...base, ...patch }).success
@@ -121,20 +116,10 @@ describe("step validation", () => {
   it("accepts a valid step and blank fields", () => expect(ok({})).toBe(true))
   it.each([
     [{ revenue12m: "1,234" }],
-    [{ ratPercent: "101" }],
-    [{ fap: "0,4" }],
-    [{ fap: "2,1" }],
     [{ mainCnae: "123" }],
     [{ secondaryCnaes: "6201501, 12" }],
-    [{ fpasCode: "51" }],
     [{ regime: "", regimeConfirmed: true }],
   ])("rejects %o", (patch) => expect(ok(patch)).toBe(false))
-  it("accepts the FAP bounds", () => {
-    expect(ok({ fap: "0,5" })).toBe(true)
-    expect(ok({ fap: "2" })).toBe(true)
-    expect(ok({ ratPercent: "100" })).toBe(true)
-  })
-
   it("maps API failures to messages", () => {
     expect(fiscalErrorKey({ response: { status: 412 } })).toBe("fiscal.errors.stale")
     expect(fiscalErrorKey({ response: { status: 400 } })).toBe("fiscal.errors.invalid")

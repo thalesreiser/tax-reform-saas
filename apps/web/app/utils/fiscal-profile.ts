@@ -76,9 +76,7 @@ export function stepMissing(step: StepId, p: FiscalProfile): boolean {
     case "activity":
       return empty(p.mainCnae) || empty(p.uf) || empty(p.municipalityCode)
     case "revenue":
-      return (
-        empty(p.revenue12m) || (simples(p.regime) && (empty(p.rbt12) || empty(p.simplesAnnex)))
-      )
+      return empty(p.revenue12m) || (simples(p.regime) && (empty(p.rbt12) || empty(p.simplesAnnex)))
     case "payroll":
       return empty(p.payroll12m)
   }
@@ -96,7 +94,8 @@ export function parseDecimal(input: string): string | null {
   if (v === "") return null
   const sign = v.startsWith("-") ? "-" : ""
   const body = sign ? v.slice(1) : v
-  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(body)) return sign + body.replace(/\./g, "").replace(",", ".")
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(body))
+    return sign + body.replace(/\./g, "").replace(",", ".")
   if (/^\d+(,\d+)?$/.test(body)) return sign + body.replace(",", ".")
   if (/^\d+\.\d+$/.test(body)) return sign + body
   return input
@@ -111,23 +110,13 @@ export function formatDecimal(value: Text): string {
 }
 
 const decimal = (t: Translate, places: number) =>
-  z
-    .string()
-    .refine(
-      (v) => {
-        const d = parseDecimal(v)
-        return d === null || new RegExp(`^\\d{1,13}(\\.\\d{1,${String(places)}})?$`).test(d)
-      },
-      t("fiscal.validation.decimal", { places }),
-    )
-
-const percent = (t: Translate) =>
-  decimal(t, 4).refine((v) => {
-    const d = parseDecimal(v)
-    if (d === null) return true
-    const [int = ""] = d.split(".")
-    return int.length < 3 || /^100(\.0+)?$/.test(d)
-  }, t("fiscal.validation.percent"))
+  z.string().refine(
+    (v) => {
+      const d = parseDecimal(v)
+      return d === null || new RegExp(`^\\d{1,13}(\\.\\d{1,${String(places)}})?$`).test(d)
+    },
+    t("fiscal.validation.decimal", { places }),
+  )
 
 const code = (t: Translate, re: RegExp, key: string) =>
   z.string().refine((v) => v.trim() === "" || re.test(v.replace(/[\s./-]/g, "")), t(key))
@@ -151,15 +140,6 @@ export const fiscalStepSchema = (t: Translate) =>
       rbt12: decimal(t, 2),
       simplesAnnex: z.string(),
       payroll12m: decimal(t, 2),
-      proLabore12m: decimal(t, 2),
-      individualContributors12m: decimal(t, 2),
-      ratPercent: percent(t),
-      fap: z.string().refine((v) => {
-        const d = parseDecimal(v)
-        // 0.5 to 2 (API rule), checked on the text.
-        return d === null || /^(0\.[5-9]\d{0,3}|1(\.\d{1,4})?|2(\.0{1,4})?)$/.test(d)
-      }, t("fiscal.validation.fap")),
-      fpasCode: code(t, /^\d{3}$/, "fiscal.validation.fpas"),
     })
     .refine((s) => !s.regimeConfirmed || s.regime !== "", {
       message: t("fiscal.validation.regimeRequired"),

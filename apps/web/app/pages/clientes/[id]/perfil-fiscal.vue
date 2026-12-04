@@ -33,15 +33,7 @@ const { data: profile, error: loadError } = await useAsyncData(`client-fiscal:${
 )
 useHead({ title: () => `${t("fiscal.title")} · ${client.value?.legalName ?? ""}` })
 
-const DECIMALS = [
-  "revenue12m",
-  "rbt12",
-  "payroll12m",
-  "proLabore12m",
-  "individualContributors12m",
-  "ratPercent",
-  "fap",
-] as const
+const DECIMALS = ["revenue12m", "rbt12", "payroll12m"] as const
 
 function toState(p: FiscalProfile): FiscalStepState {
   return {
@@ -52,7 +44,6 @@ function toState(p: FiscalProfile): FiscalStepState {
     uf: p.uf ?? "",
     municipalityCode: p.municipalityCode ?? "",
     simplesAnnex: p.simplesAnnex ?? "",
-    fpasCode: p.fpasCode ?? "",
     ...Object.fromEntries(DECIMALS.map((k) => [k, formatDecimal(p[k])])),
   } as FiscalStepState
 }
@@ -98,7 +89,6 @@ async function onSubmit(event: FormSubmitEvent<FiscalStepState>) {
     uf: blank(s.uf),
     municipalityCode: digits(s.municipalityCode),
     simplesAnnex: blank(s.simplesAnnex),
-    fpasCode: digits(s.fpasCode),
     ...Object.fromEntries(DECIMALS.map((k) => [k, parseDecimal(s[k])])),
   }
   try {
@@ -240,29 +230,6 @@ async function onSubmit(event: FormSubmitEvent<FiscalStepState>) {
           <UFormField :label="f('payroll12m')" name="payroll12m" :help="t('fiscal.help.amount')">
             <UInput v-model="state.payroll12m" inputmode="decimal" class="w-full max-w-xs" />
           </UFormField>
-          <template v-if="!simples">
-            <UFormField :label="f('proLabore12m')" name="proLabore12m">
-              <UInput v-model="state.proLabore12m" inputmode="decimal" class="w-full max-w-xs" />
-            </UFormField>
-            <UFormField :label="f('individualContributors12m')" name="individualContributors12m">
-              <UInput
-                v-model="state.individualContributors12m"
-                inputmode="decimal"
-                class="w-full max-w-xs"
-              />
-            </UFormField>
-            <div class="grid gap-5 sm:grid-cols-3">
-              <UFormField :label="f('ratPercent')" name="ratPercent">
-                <UInput v-model="state.ratPercent" inputmode="decimal" class="w-full" />
-              </UFormField>
-              <UFormField :label="f('fap')" name="fap">
-                <UInput v-model="state.fap" inputmode="decimal" class="w-full" />
-              </UFormField>
-              <UFormField :label="f('fpasCode')" name="fpasCode">
-                <UInput v-model="state.fpasCode" inputmode="numeric" class="w-full" />
-              </UFormField>
-            </div>
-          </template>
         </template>
 
         <div class="flex flex-wrap gap-3 pt-2">

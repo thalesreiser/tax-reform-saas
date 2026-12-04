@@ -540,12 +540,7 @@
       "revenue12m": "Faturamento dos últimos 12 meses (R$)",
       "rbt12": "Receita bruta acumulada dos últimos 12 meses – RBT12 (R$)",
       "simplesAnnex": "Anexo do Simples Nacional",
-      "payroll12m": "Folha de salários dos últimos 12 meses (R$)",
-      "proLabore12m": "Pró-labore dos últimos 12 meses (R$)",
-      "individualContributors12m": "Pagamentos a contribuintes individuais nos últimos 12 meses (R$)",
-      "ratPercent": "RAT (%)",
-      "fap": "FAP",
-      "fpasCode": "Código FPAS"
+      "payroll12m": "Folha de salários dos últimos 12 meses (R$)"
     },
     "regimes": {
       "simples_nacional": "Simples Nacional",
@@ -562,12 +557,9 @@
     },
     "validation": {
       "decimal": "Informe um valor numérico com até {places} casas decimais, por exemplo 1.234,56.",
-      "percent": "Informe um percentual entre 0 e 100.",
-      "fap": "O FAP fica entre 0,5 e 2.",
       "cnae": "O CNAE tem 7 dígitos.",
       "cnaeList": "Cada CNAE tem 7 dígitos. Separe os códigos por vírgula.",
       "municipality": "O código do município tem 7 dígitos.",
-      "fpas": "O código FPAS tem 3 dígitos.",
       "regimeRequired": "Escolha o regime antes de confirmá-lo."
     },
     "errors": {
