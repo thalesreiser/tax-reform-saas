@@ -18,6 +18,7 @@ import { CnpjLookup, brasilApiProvider } from "./clients/lookup.js"
 import { createDb } from "./db/client.js"
 import { configOriginPolicy, isAllowedOrigin } from "./origins.js"
 import { errorHandler, problem, sendProblem } from "./problem.js"
+import { registerApiKeyAuth } from "./api-keys/plugin.js"
 import { apiKeyRoutes } from "./routes/api-keys.js"
 import { auditRoutes } from "./routes/audit.js"
 import { clientRoutes } from "./routes/clients.js"
@@ -114,6 +115,13 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
   const mailer = deps.mailer ?? new LogMailer(base.log, config.NODE_ENV === "production")
   const auth = createAuth({ config, db, mailer, log: base.log, origins })
   registerAuth(base, { auth, db, baseUrl: config.BETTER_AUTH_URL })
+  // Bearer API keys of the public API (BE-03.1); BE-03.2 plugs rate limit and metering into
+  // `onAuthenticated`.
+  registerApiKeyAuth(base, {
+    db,
+    pepper: config.API_KEY_PEPPER,
+    environment: config.API_KEY_ENVIRONMENT,
+  })
 
   const app = base.withTypeProvider<ZodTypeProvider>()
 
@@ -131,6 +139,12 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
         { name: "reference", description: "Reference data of the official engines (cached)" },
         { name: "clients", description: "Client companies of the office and CNPJ lookup" },
       ],
+      components: {
+        securitySchemes: {
+          // Public API (BE-03.1): `trs_live_…` / `trs_test_…` keys of one client company.
+          apiKey: { type: "http", scheme: "bearer", description: "API key of a client company" },
+        },
+      },
     },
     transform: jsonSchemaTransform,
   })
