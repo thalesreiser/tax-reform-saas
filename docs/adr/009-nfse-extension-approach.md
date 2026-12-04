@@ -1,8 +1,8 @@
 # 009 - Approach for the Emissor Nacional da NFS-e integration
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-11-24
-- **Decided by:** pending (Thales)
+- **Decided by:** Thales, 2026-12-04
 - **Reference:** DEC-04, Q-07, EXT-01.1, RF-16
 
 ## Context
@@ -38,7 +38,7 @@ target of the browser extension. The spike
 
 ## Decision
 
-Proposed, pending Thales:
+Accepted by Thales on 2026-12-04:
 
 - Ship (c) first, as the guaranteed path and the base of (a).
 - Then (a) as an assisted, user-initiated fill of steps 2 and 3 only. It never submits the DPS,

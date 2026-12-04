@@ -8,7 +8,7 @@ Priorities: **M** must for the MVP, **S** should (right after launch), **C** cou
 |---|---|---|
 | RF-01 | An office signs up, invites members and assigns roles (owner, accountant) | M |
 | RF-02 | The office registers client companies; CNPJ lookup fills name, address, CNAE and regime | M |
-| RF-03 | Each client has a fiscal profile: regime, CNAEs, UF and municipality, revenue (12 months), sales mix by NCM/NBS with cClassTrib, purchases eligible for credit | M |
+| RF-03 | Each client has a fiscal profile: regime, CNAEs, UF and municipality, revenue (12 months), sales mix by NCM/NBS with cClassTrib, purchases eligible for credit, payroll, profit (Lucro Real) or activity (Lucro Presumido), ST products and state benefits | M |
 | RF-04 | A simulation computes current and reform burden per year 2026-2033, per tax | M |
 | RF-05 | A simulation compares Simples Nacional, regular regime and Simples with IBS/CBS outside the DAS | M |
 | RF-06 | Simulations are stored with the engine version and rule table version used, and can be compared | M |
@@ -27,7 +27,8 @@ Priorities: **M** must for the MVP, **S** should (right after launch), **C** cou
 | RF-19 | A client's data can be exported and deleted on request (LGPD) | M |
 | RF-20 | A PHP SDK is published | S |
 | RF-21 | IPI in the current-tax engine | S |
-| RF-22 | ICMS-ST, DIFAL and state benefits | C |
+| RF-22 | ICMS-ST, DIFAL and state benefits, starting with RS and SP; other UFs after launch ([ADR 012](adr/012-wider-comparison-scope.md)) | M |
+| RF-23 | The comparison includes IRPJ, CSLL and CPP for Simples Nacional, Lucro Presumido and Lucro Real ([ADR 012](adr/012-wider-comparison-scope.md)) | M |
 
 ## Non-functional
 
