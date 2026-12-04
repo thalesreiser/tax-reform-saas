@@ -287,6 +287,16 @@ describe.each<Mode>(["light", "dark"])("Aurora tokens, %s mode", (mode) => {
     }
   })
 
+  // FE-02.3: solid primary buttons use their own tokens (app.config.ts), a solid violet with
+  // white text in both modes (dark mode used to put dark text on the light 400 shade).
+  it("solid primary button: white text reaches 4.5:1 at rest and on hover/active", () => {
+    const text = opaque("--aurora-on-solid-primary", mode)
+    expect(text).toEqual([255, 255, 255])
+    for (const bg of ["--aurora-solid-primary", "--aurora-solid-primary-hover"]) {
+      expect(contrast(text, opaque(bg, mode))).toBeGreaterThanOrEqual(TEXT)
+    }
+  })
+
   it("report header preview: fixed foreground on white paper in both modes", () => {
     expect(contrast(parse("#1c1b3a").rgb, [255, 255, 255])).toBeGreaterThanOrEqual(TEXT)
   })
@@ -298,6 +308,11 @@ describe.each<Mode>(["light", "dark"])("Aurora tokens, %s mode", (mode) => {
 })
 
 describe("documented adjustments", () => {
+  it("dark mode solid primary is a deeper violet than the 400 text shade", () => {
+    expect(tokens.dark.get("--aurora-solid-primary")).toBe("var(--ui-color-primary-600)")
+    expect(contrast([255, 255, 255], opaque("--aurora-solid-primary", "dark"))).toBeCloseTo(6.68, 1)
+  })
+
   it("keeps the decorative brand gradient end below text contrast, so it must not carry text", () => {
     const white = opaque("--aurora-on-brand", "light")
     expect(contrast(white, opaque("--aurora-brand-to", "light"))).toBeLessThan(TEXT)
