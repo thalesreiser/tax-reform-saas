@@ -11,7 +11,7 @@ import {
   locationMatches,
   toEngineInput,
 } from "../calculations/invoice.js"
-import { UFS, type Uf } from "../clients/fiscal-profile.js"
+import { UFS } from "../clients/fiscal-profile.js"
 import { type Db, withOffice } from "../db/client.js"
 import { clientFiscalProfiles } from "../db/schema.js"
 import { problem, problemSchema, sendProblem } from "../problem.js"
@@ -170,7 +170,7 @@ export const calculationRoutes: FastifyPluginAsyncZod<CalculationOptions> = (app
           ),
         )
       }
-      const location: Location = { uf: uf as Uf, municipalityCode }
+      const location: Location = { uf, municipalityCode }
       if (!locationMatches(location)) {
         return sendProblem(
           reply,
