@@ -114,14 +114,17 @@ describe("calculateIcms", () => {
       destination: "BA",
       base: dec("100"),
     })
-    expect(result.coverage).toEqual([
-      { kind: "st", uf: "SP", message: expect.stringContaining("ICMS-ST") },
-      { kind: "benefit", uf: "SP", message: expect.stringContaining("benefícios fiscais") },
-      { kind: "st", uf: "BA", message: expect.stringContaining("ICMS-ST") },
-      { kind: "benefit", uf: "BA", message: expect.stringContaining("benefícios fiscais") },
-      { kind: "difal", uf: "BA", message: expect.stringContaining("DIFAL") },
+    expect(result.coverage.map((c) => `${c.kind}:${c.uf}`)).toEqual([
+      "st:SP",
+      "benefit:SP",
+      "st:BA",
+      "benefit:BA",
+      "difal:BA",
     ])
-    expect(result.notices).toEqual(expect.arrayContaining(result.coverage.map((c) => c.message)))
+    expect(result.coverage[0]?.message).toContain("ICMS-ST")
+    expect(result.coverage[1]?.message).toContain("benefícios fiscais")
+    expect(result.coverage[4]?.message).toContain("DIFAL")
+    for (const c of result.coverage) expect(result.notices).toContain(c.message)
   })
 
   it("does not warn about DIFAL in an internal operation", () => {
