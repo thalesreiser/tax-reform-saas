@@ -141,4 +141,38 @@ describe("GET /openapi.json", () => {
     )
     expect(Object.keys(doc.paths)).not.toContain("/openapi.json")
   })
+
+  it("documents the public calculation route with an example and its errors", async () => {
+    const res = await (await start()).inject({ method: "GET", url: "/openapi.json" })
+    const doc = z
+      .object({
+        info: z.object({ description: z.string() }),
+        paths: z.object({
+          "/v1/calculations/": z.object({
+            post: z.object({
+              description: z.string(),
+              security: z.array(z.record(z.string(), z.unknown())),
+              responses: z.record(z.string(), z.unknown()),
+            }),
+          }),
+        }),
+      })
+      .parse(res.json())
+    expect(doc.info.description).toContain("Retry-After")
+    // The request example (fictional NCM) and the problem example are in the document.
+    expect(res.body).toContain("84713012")
+    expect(res.body).toContain("LOCATION_MISSING")
+    const post = doc.paths["/v1/calculations/"].post
+    expect(post.security).toEqual([{ apiKey: [] }])
+    expect(Object.keys(post.responses)).toEqual(expect.arrayContaining(["200", "401", "429"]))
+  })
+})
+
+describe("GET /docs", () => {
+  it("serves the reference page bound to the OpenAPI document", async () => {
+    const res = await (await start()).inject({ method: "GET", url: "/docs" })
+    expect(res.statusCode).toBe(200)
+    expect(res.headers["content-type"]).toContain("text/html")
+    expect(res.body).toContain('data-url="/openapi.json"')
+  })
 })
