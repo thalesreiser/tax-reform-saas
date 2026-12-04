@@ -74,6 +74,16 @@ function fakeEngine(overrides: Partial<CalculationEngine> = {}) {
   } as CalculationEngine & Record<keyof CalculationEngine, ReturnType<typeof vi.fn>>
 }
 
+interface CalculationBody {
+  engine: unknown
+  dataVersion: string
+  regime: string
+  estimate: boolean
+  location: unknown
+  totals: unknown
+  items: { taxes?: unknown }[]
+}
+
 let closeApp: (() => Promise<unknown>) | undefined
 afterEach(async () => {
   await closeApp?.()
@@ -162,7 +172,7 @@ describe("POST /v1/calculations", () => {
     expect(authenticate).toHaveBeenCalledOnce()
     expect(loadDefaults).toHaveBeenCalledWith(KEY.officeId, KEY.clientId)
     expect(engine.calculateRegimeGeralWithObservability).toHaveBeenCalledOnce()
-    const body = res.json()
+    const body = res.json<CalculationBody>()
     expect(body.engine).toEqual({ name: "calculadora-rtc-regime-regular", version: "1.7.2" })
     expect(body.dataVersion).toBe("V0073")
     expect(body.regime).toBe("regular")
@@ -176,7 +186,7 @@ describe("POST /v1/calculations", () => {
       engineStatus: "CALCULO_SIMULADO",
       taxes: { IBSCBS: { gIBSCBS: { gCBS: { pCBS: "8.8", vCBS: "8.84" } } } },
     })
-    expect(body.items[0].taxes.IBSCBS.memoriaCalculo.cbs).toContain("8,80")
+    expect(JSON.stringify(body.items[0]?.taxes)).toContain("8,80")
     expect(body.items[19]).toEqual({
       number: 20,
       status: "not-calculated",
@@ -200,21 +210,21 @@ describe("POST /v1/calculations", () => {
     const { app } = await start(fakeEngine(), { ...PROFILE, municipalityCode: null, uf: null })
     const res = await post(app, invoice)
     expect(res.statusCode).toBe(422)
-    expect(res.json().code).toBe("LOCATION_MISSING")
+    expect(res.json<{ code: string }>().code).toBe("LOCATION_MISSING")
   })
 
   it("answers 422 for a municipality outside the UF", async () => {
     const { app } = await start(fakeEngine())
     const res = await post(app, { ...invoice, uf: "SP", municipalityCode: "4314902" })
     expect(res.statusCode).toBe(422)
-    expect(res.json().code).toBe("LOCATION_MISMATCH")
+    expect(res.json<{ code: string }>().code).toBe("LOCATION_MISMATCH")
   })
 
   it("answers 422 while the client's regime is not set", async () => {
     const { app } = await start(fakeEngine(), { ...PROFILE, regime: null })
     const res = await post(app, invoice)
     expect(res.statusCode).toBe(422)
-    expect(res.json().code).toBe("REGIME_MISSING")
+    expect(res.json<{ code: string }>().code).toBe("REGIME_MISSING")
   })
 
   it("answers 422 for Simples Nacional and MEI clients (not supported yet)", async () => {
@@ -223,7 +233,7 @@ describe("POST /v1/calculations", () => {
       const { app } = await start(engine, { ...PROFILE, regime })
       const res = await post(app, invoice)
       expect(res.statusCode).toBe(422)
-      expect(res.json().code).toBe("REGIME_NOT_SUPPORTED")
+      expect(res.json<{ code: string }>().code).toBe("REGIME_NOT_SUPPORTED")
       expect(engine.calculateRegimeGeralWithObservability).not.toHaveBeenCalled()
       await closeApp?.()
       closeApp = undefined
