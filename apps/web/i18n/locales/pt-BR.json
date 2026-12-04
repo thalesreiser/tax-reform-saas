@@ -518,17 +518,25 @@
       "regime": "Regime tributário",
       "activity": "Atividade e localização",
       "revenue": "Faturamento",
+      "profit": "Lucro e ajustes (IRPJ/CSLL)",
       "payroll": "Folha de pagamento"
     },
     "help": {
       "regime": "Escolha o regime do cliente. As próximas etapas dependem dele.",
       "activity": "CNAEs e município de estabelecimento do cliente.",
       "revenue": "Valores dos últimos 12 meses.",
-      "payroll": "Valores dos últimos 12 meses.",
+      "payroll": "Valores dos últimos 12 meses e dados da contribuição previdenciária patronal.",
       "cnae": "7 dígitos, com ou sem pontuação (ex.: 6201-5/01).",
       "cnaeList": "Separe os códigos por vírgula.",
       "municipality": "Código IBGE de 7 dígitos.",
-      "amount": "Em reais, por exemplo 1.234,56."
+      "amount": "Em reais, por exemplo 1.234,56.",
+      "profit": "Valores dos últimos 12 meses, conforme a escrituração (LALUR/LACS).",
+      "presumptionActivity": "Grupo de atividade usado para a presunção do lucro.",
+      "signedAmount": "Em reais; use o sinal de menos para prejuízo, por exemplo -1.234,56.",
+      "percent": "Até 4 casas decimais, por exemplo 3 ou 1,5.",
+      "fap": "Entre 0,5 e 2, até 4 casas decimais.",
+      "fpas": "Código de 3 dígitos.",
+      "cprb": "Contribuição previdenciária sobre a receita bruta (desoneração da folha)."
     },
     "fields": {
       "regime": "Regime tributário",
@@ -540,7 +548,21 @@
       "revenue12m": "Faturamento dos últimos 12 meses (R$)",
       "rbt12": "Receita bruta acumulada dos últimos 12 meses – RBT12 (R$)",
       "simplesAnnex": "Anexo do Simples Nacional",
-      "payroll12m": "Folha de salários dos últimos 12 meses (R$)"
+      "payroll12m": "Folha de salários dos últimos 12 meses (R$)",
+      "presumptionActivity": "Atividade para presunção do lucro",
+      "accountingProfit12m": "Lucro (ou prejuízo) contábil antes do IRPJ e da CSLL (R$)",
+      "irpjAdditions12m": "Adições ao lucro – IRPJ (R$)",
+      "irpjExclusions12m": "Exclusões do lucro – IRPJ (R$)",
+      "irpjPriorLosses": "Prejuízos fiscais de períodos anteriores – IRPJ (R$)",
+      "csllAdditions12m": "Adições – CSLL (R$)",
+      "csllExclusions12m": "Exclusões – CSLL (R$)",
+      "csllPriorLosses": "Base negativa de períodos anteriores – CSLL (R$)",
+      "proLabore12m": "Pró-labore dos últimos 12 meses (R$)",
+      "individualContributors12m": "Pagamentos a contribuintes individuais nos últimos 12 meses (R$)",
+      "ratPercent": "RAT (%)",
+      "fap": "FAP",
+      "fpasCode": "Código FPAS",
+      "cprbOption": "Opção pela CPRB"
     },
     "regimes": {
       "simples_nacional": "Simples Nacional",
@@ -560,11 +582,29 @@
       "cnae": "O CNAE tem 7 dígitos.",
       "cnaeList": "Cada CNAE tem 7 dígitos. Separe os códigos por vírgula.",
       "municipality": "O código do município tem 7 dígitos.",
-      "regimeRequired": "Escolha o regime antes de confirmá-lo."
+      "regimeRequired": "Escolha o regime antes de confirmá-lo.",
+      "percent": "Informe um percentual entre 0 e 100, com até 4 casas decimais.",
+      "fap": "O FAP fica entre 0,5 e 2.",
+      "fpas": "O código FPAS tem 3 dígitos."
     },
     "errors": {
       "stale": "O perfil foi alterado em outra sessão. Recarregue a página para ver a versão atual.",
       "invalid": "Alguns dados não foram aceitos. Confira os campos e tente novamente."
+    },
+    "notInformed": "Não informado",
+    "activities": {
+      "fuel_resale": "Revenda de combustíveis",
+      "goods_and_industry": "Comércio e indústria",
+      "hospital_services": "Serviços hospitalares",
+      "cargo_transport": "Transporte de cargas",
+      "passenger_transport": "Transporte de passageiros",
+      "small_services": "Serviços de pequeno porte",
+      "financial": "Instituições financeiras",
+      "services": "Demais serviços"
+    },
+    "cprb": {
+      "yes": "Sim",
+      "no": "Não"
     }
   },
   "office": {

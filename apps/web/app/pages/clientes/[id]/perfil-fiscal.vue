@@ -4,9 +4,13 @@
 // ("1.234,56") and sent as decimal text, never as JS numbers.
 import type { FormSubmitEvent } from "@nuxt/ui"
 import {
+  DECIMAL_FIELDS,
   FISCAL_REGIMES,
+  PRESUMPTION_ACTIVITIES,
   SIMPLES_ANNEXES,
   UFS,
+  cprbText,
+  cprbValue,
   fiscalErrorKey,
   fiscalStepSchema,
   formatDecimal,
@@ -33,8 +37,6 @@ const { data: profile, error: loadError } = await useAsyncData(`client-fiscal:${
 )
 useHead({ title: () => `${t("fiscal.title")} · ${client.value?.legalName ?? ""}` })
 
-const DECIMALS = ["revenue12m", "rbt12", "payroll12m"] as const
-
 function toState(p: FiscalProfile): FiscalStepState {
   return {
     regime: p.regime ?? "",
@@ -44,7 +46,10 @@ function toState(p: FiscalProfile): FiscalStepState {
     uf: p.uf ?? "",
     municipalityCode: p.municipalityCode ?? "",
     simplesAnnex: p.simplesAnnex ?? "",
-    ...Object.fromEntries(DECIMALS.map((k) => [k, formatDecimal(p[k])])),
+    presumptionActivity: p.presumptionActivity ?? "",
+    fpasCode: p.fpasCode ?? "",
+    cprbOption: cprbText(p.cprbOption),
+    ...Object.fromEntries(DECIMAL_FIELDS.map((k) => [k, formatDecimal(p[k])])),
   } as FiscalStepState
 }
 
@@ -66,6 +71,13 @@ const f = (key: string) => t(`fiscal.fields.${key}`)
 const options = (list: readonly string[], group: string): { value: string; label: string }[] =>
   list.map((v) => ({ value: v, label: t(`fiscal.${group}.${v}`) }))
 const ufItems: string[] = [...UFS]
+const cprbItems = ["yes", "no"].map((v) => ({ value: v, label: t(`fiscal.cprb.${v}`) }))
+/** Amount inputs of the profit and payroll steps, in display order. */
+const PROFIT = [
+  "accountingProfit12m", "irpjAdditions12m", "irpjExclusions12m", "irpjPriorLosses",
+  "csllAdditions12m", "csllExclusions12m", "csllPriorLosses",
+] as const // prettier-ignore
+const PAYROLL = ["payroll12m", "proLabore12m", "individualContributors12m"] as const
 const blank = (v: string) => (v.trim() === "" ? null : v.trim())
 const digits = (v: string) => blank(v)?.replace(/[\s./-]/g, "") ?? null
 
@@ -91,7 +103,10 @@ async function onSubmit(event: FormSubmitEvent<FiscalStepState>) {
     uf: blank(s.uf),
     municipalityCode: digits(s.municipalityCode),
     simplesAnnex: blank(s.simplesAnnex),
-    ...Object.fromEntries(DECIMALS.map((k) => [k, parseDecimal(s[k])])),
+    presumptionActivity: blank(s.presumptionActivity),
+    fpasCode: digits(s.fpasCode),
+    cprbOption: cprbValue(s.cprbOption),
+    ...Object.fromEntries(DECIMAL_FIELDS.map((k) => [k, parseDecimal(s[k])])),
   }
   try {
     profile.value = await saveFiscalProfile(id, profileBody(next), profile.value.version)
@@ -207,6 +222,19 @@ async function onSubmit(event: FormSubmitEvent<FiscalStepState>) {
               <UInput v-model="state.municipalityCode" inputmode="numeric" class="w-full" />
             </UFormField>
           </div>
+          <UFormField
+            v-if="regime === 'lucro_presumido'"
+            :label="f('presumptionActivity')"
+            name="presumptionActivity"
+            :help="t('fiscal.help.presumptionActivity')"
+          >
+            <USelect
+              v-model="state.presumptionActivity"
+              :items="options(PRESUMPTION_ACTIVITIES, 'activities')"
+              :placeholder="t('fiscal.choose')"
+              class="w-full"
+            />
+          </UFormField>
         </template>
 
         <template v-else-if="step === 'revenue'">
@@ -228,9 +256,49 @@ async function onSubmit(event: FormSubmitEvent<FiscalStepState>) {
           </template>
         </template>
 
+        <template v-else-if="step === 'profit'">
+          <div class="grid gap-5 sm:grid-cols-2">
+            <UFormField
+              v-for="k in PROFIT"
+              :key="k"
+              :label="f(k)"
+              :name="k"
+              :help="t(`fiscal.help.${k === 'accountingProfit12m' ? 'signedAmount' : 'amount'}`)"
+              :class="k === 'accountingProfit12m' ? 'sm:col-span-2' : undefined"
+            >
+              <UInput v-model="state[k]" inputmode="decimal" class="w-full" />
+            </UFormField>
+          </div>
+        </template>
+
         <template v-else-if="step === 'payroll'">
-          <UFormField :label="f('payroll12m')" name="payroll12m" :help="t('fiscal.help.amount')">
-            <UInput v-model="state.payroll12m" inputmode="decimal" class="w-full max-w-xs" />
+          <UFormField
+            v-for="k in PAYROLL"
+            :key="k"
+            :label="f(k)"
+            :name="k"
+            :help="t('fiscal.help.amount')"
+          >
+            <UInput v-model="state[k]" inputmode="decimal" class="w-full max-w-xs" />
+          </UFormField>
+          <div class="grid gap-5 sm:grid-cols-3">
+            <UFormField :label="f('ratPercent')" name="ratPercent" :help="t('fiscal.help.percent')">
+              <UInput v-model="state.ratPercent" inputmode="decimal" class="w-full" />
+            </UFormField>
+            <UFormField :label="f('fap')" name="fap" :help="t('fiscal.help.fap')">
+              <UInput v-model="state.fap" inputmode="decimal" class="w-full" />
+            </UFormField>
+            <UFormField :label="f('fpasCode')" name="fpasCode" :help="t('fiscal.help.fpas')">
+              <UInput v-model="state.fpasCode" inputmode="numeric" class="w-full" />
+            </UFormField>
+          </div>
+          <UFormField :label="f('cprbOption')" name="cprbOption" :help="t('fiscal.help.cprb')">
+            <USelect
+              v-model="state.cprbOption"
+              :items="cprbItems"
+              :placeholder="t('fiscal.notInformed')"
+              class="w-full max-w-xs"
+            />
           </UFormField>
         </template>
 

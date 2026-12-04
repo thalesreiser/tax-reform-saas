@@ -8,6 +8,11 @@ import { errorStatus, type Translate } from "./auth"
 export const FISCAL_REGIMES = ["simples_nacional", "mei", "lucro_presumido", "lucro_real"] as const
 export type FiscalRegime = (typeof FISCAL_REGIMES)[number]
 export const SIMPLES_ANNEXES = ["I", "II", "III", "IV", "V"] as const
+/** Lucro Presumido activity groups (apps/api/src/db/schema.ts); the rates live in the API. */
+export const PRESUMPTION_ACTIVITIES = [
+  "fuel_resale", "goods_and_industry", "hospital_services", "cargo_transport",
+  "passenger_transport", "small_services", "financial", "services",
+] as const // prettier-ignore
 export const UFS = [
   "AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA", "MG", "MS", "MT", "PA",
   "PB", "PE", "PI", "PR", "RJ", "RN", "RO", "RR", "RS", "SC", "SE", "SP", "TO",
@@ -57,11 +62,12 @@ export function profileBody(p: FiscalProfile): Record<string, unknown> {
   return Object.fromEntries(Object.entries(p).filter(([k]) => !READ_ONLY.has(k)))
 }
 
-export type StepId = "regime" | "activity" | "revenue" | "payroll"
+export type StepId = "regime" | "activity" | "revenue" | "profit" | "payroll"
 
 /** Steps shown for a regime; until a regime is chosen only the first one is reachable. */
 export function stepsFor(regime: FiscalRegime | null): StepId[] {
   if (regime === null) return ["regime"]
+  if (regime === "lucro_real") return ["regime", "activity", "revenue", "profit", "payroll"]
   return ["regime", "activity", "revenue", "payroll"]
 }
 
@@ -74,9 +80,16 @@ export function stepMissing(step: StepId, p: FiscalProfile): boolean {
     case "regime":
       return p.regime === null || !p.regimeConfirmed
     case "activity":
-      return empty(p.mainCnae) || empty(p.uf) || empty(p.municipalityCode)
+      return (
+        empty(p.mainCnae) ||
+        empty(p.uf) ||
+        empty(p.municipalityCode) ||
+        (p.regime === "lucro_presumido" && empty(p.presumptionActivity))
+      )
     case "revenue":
       return empty(p.revenue12m) || (simples(p.regime) && (empty(p.rbt12) || empty(p.simplesAnnex)))
+    case "profit":
+      return empty(p.accountingProfit12m)
     case "payroll":
       return empty(p.payroll12m)
   }
@@ -109,14 +122,29 @@ export function formatDecimal(value: Text): string {
   return (value.startsWith("-") ? "-" : "") + grouped + (frac === undefined ? "" : `,${frac}`)
 }
 
-const decimal = (t: Translate, places: number) =>
+const decimal = (t: Translate, places: number, signed = false) =>
   z.string().refine(
     (v) => {
       const d = parseDecimal(v)
-      return d === null || new RegExp(`^\\d{1,13}(\\.\\d{1,${String(places)}})?$`).test(d)
+      const re = `^${signed ? "-?" : ""}\\d{1,13}(\\.\\d{1,${String(places)}})?$`
+      return d === null || new RegExp(re).test(d)
     },
     t("fiscal.validation.decimal", { places }),
   )
+
+/** Decimal text scaled to 4 places as a BigInt, so ranges compare without float math. */
+export function scaled4(d: string): bigint {
+  const [int = "0", frac = ""] = d.split(".")
+  return BigInt(int + frac.padEnd(4, "0").slice(0, 4))
+}
+
+/** Percent (at most 100) or FAP (0,5 to 2) with up to 4 places; blank allowed. */
+const ranged = (t: Translate, min: string, max: string, key: string) =>
+  decimal(t, 4).refine((v) => {
+    const d = parseDecimal(v)
+    if (d === null || !/^\d{1,13}(\.\d{1,4})?$/.test(d)) return true
+    return scaled4(d) >= scaled4(min) && scaled4(d) <= scaled4(max)
+  }, t(key))
 
 const code = (t: Translate, re: RegExp, key: string) =>
   z.string().refine((v) => v.trim() === "" || re.test(v.replace(/[\s./-]/g, "")), t(key))
@@ -140,6 +168,20 @@ export const fiscalStepSchema = (t: Translate) =>
       rbt12: decimal(t, 2),
       simplesAnnex: z.string(),
       payroll12m: decimal(t, 2),
+      presumptionActivity: z.string(),
+      accountingProfit12m: decimal(t, 2, true),
+      irpjAdditions12m: decimal(t, 2),
+      irpjExclusions12m: decimal(t, 2),
+      irpjPriorLosses: decimal(t, 2),
+      csllAdditions12m: decimal(t, 2),
+      csllExclusions12m: decimal(t, 2),
+      csllPriorLosses: decimal(t, 2),
+      proLabore12m: decimal(t, 2),
+      individualContributors12m: decimal(t, 2),
+      ratPercent: ranged(t, "0", "100", "fiscal.validation.percent"),
+      fap: ranged(t, "0.5", "2", "fiscal.validation.fap"),
+      fpasCode: code(t, /^\d{3}$/, "fiscal.validation.fpas"),
+      cprbOption: z.string(),
     })
     .refine((s) => !s.regimeConfirmed || s.regime !== "", {
       message: t("fiscal.validation.regimeRequired"),
@@ -147,6 +189,17 @@ export const fiscalStepSchema = (t: Translate) =>
     })
 
 export type FiscalStepState = z.input<ReturnType<typeof fiscalStepSchema>>
+
+/** Amount and rate fields, typed in pt-BR in the form and sent as decimal text. */
+export const DECIMAL_FIELDS = [
+  "revenue12m", "rbt12", "payroll12m", "accountingProfit12m", "irpjAdditions12m",
+  "irpjExclusions12m", "irpjPriorLosses", "csllAdditions12m", "csllExclusions12m",
+  "csllPriorLosses", "proLabore12m", "individualContributors12m", "ratPercent", "fap",
+] as const satisfies readonly (keyof FiscalProfile & keyof FiscalStepState)[] // prettier-ignore
+
+/** CPRB answer in the form: "" (not informed), "yes" or "no". */
+export const cprbText = (v: boolean | null) => (v === null ? "" : v ? "yes" : "no")
+export const cprbValue = (v: string) => (v === "" ? null : v === "yes")
 
 /** CNAE list typed with commas, semicolons or line breaks. */
 export function splitCodes(v: string): string[] {
