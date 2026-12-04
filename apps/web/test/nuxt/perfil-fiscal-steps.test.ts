@@ -68,13 +68,10 @@ beforeEach(() => {
   )
 })
 
-const stepButtons = (w: Awaited<ReturnType<typeof mountSuspended>>) =>
-  w.findAll("#fiscal-steps button")
-
 describe("fiscal profile step list", () => {
   it("lists the following steps as disabled until a regime is chosen", async () => {
     const w = await mountSuspended(PerfilFiscalPage, { route: ROUTE })
-    const buttons = stepButtons(w)
+    const buttons = w.findAll("#fiscal-steps button")
     expect(buttons).toHaveLength(4)
     expect(buttons[0]?.attributes("aria-current")).toBe("step")
     expect(buttons[0]?.attributes("disabled")).toBeUndefined()
@@ -95,7 +92,8 @@ describe("fiscal profile step list", () => {
   it("enables every step once the profile has a regime", async () => {
     api.fiscalProfile.mockResolvedValue({ ...EMPTY, regime: "lucro_presumido" })
     const w = await mountSuspended(PerfilFiscalPage, { route: ROUTE })
-    for (const b of stepButtons(w)) expect(b.attributes("disabled")).toBeUndefined()
+    for (const b of w.findAll("#fiscal-steps button"))
+      expect(b.attributes("disabled")).toBeUndefined()
   })
 
   it("renders the regime confirmation as a square checkbox, not a round one", async () => {
