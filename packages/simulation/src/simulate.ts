@@ -136,15 +136,24 @@ export const SIMPLES_TRANSITION_PENDING =
 /** Year the unchanged income and payroll taxes are computed for (ADR 012). */
 const BASE_YEAR = 2026
 
+/** Subset to simulate; the default is every regime and every transition year. */
+export interface SimulateOptions {
+  regimes?: readonly Regime[]
+  years?: readonly TransitionYear[]
+}
+
 export async function simulate(
   profile: SimulationProfile,
   engine: ReformEngine,
+  options: SimulateOptions = {},
 ): Promise<SimulationResult> {
   const scenarios: ScenarioResult[] = []
-  for (const regime of REGIMES) {
+  const regimes = REGIMES.filter((r) => options.regimes?.includes(r) ?? true)
+  const selectedYears = TRANSITION_YEARS.filter((y) => options.years?.includes(y) ?? true)
+  for (const regime of regimes) {
     const fixed = fixedTaxes(regime, profile)
     const years: YearResult[] = []
-    for (const year of TRANSITION_YEARS)
+    for (const year of selectedYears)
       years.push(await simulateYear(regime, year, profile, engine, fixed))
     scenarios.push({ regime, years })
   }

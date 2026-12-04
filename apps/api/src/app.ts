@@ -9,6 +9,8 @@ import {
   validatorCompiler,
   type ZodTypeProvider,
 } from "fastify-type-provider-zod"
+import { createRegimeRegularClient } from "@trs/engine-client"
+import { type ReformEngine, createReformEngine } from "@trs/simulation"
 import { createAuth } from "./auth/auth.js"
 import { LogMailer, type Mailer } from "./auth/mailer.js"
 import { type UploadStorage, supabaseStorage } from "./dashboard/storage.js"
@@ -34,6 +36,7 @@ import { memberRoutes } from "./routes/members.js"
 import { officeRoutes } from "./routes/office.js"
 import { officeSettingsRoutes } from "./routes/office-settings.js"
 import { referenceRoutes } from "./routes/reference.js"
+import { simulationRoutes } from "./routes/simulations.js"
 import { xmlRoutes } from "./routes/xml.js"
 
 export const REQUEST_ID_HEADER = "x-request-id"
@@ -81,6 +84,8 @@ export interface AppDeps {
   cnpjLookup?: CnpjLookup
   /** Storage of the dashboard uploads; defaults to Supabase Storage (tests pass MemoryStorage). */
   uploadStorage?: UploadStorage
+  /** Official-engine port of the simulator (tests pass a fake). */
+  reformEngine?: ReformEngine
 }
 
 /**
@@ -240,6 +245,21 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
     storage: deps.uploadStorage ?? supabaseStorage({ url: config.SUPABASE_URL }),
   })
   await app.register(dashboardRoutes, { db, authenticate: [app.requireOffice] })
+  await app.register(simulationRoutes, {
+    db,
+    authenticate: [app.requireOffice],
+    // Official regime-regular engine; without its URL POST /simulations answers 503.
+    engine:
+      deps.reformEngine ??
+      (config.ENGINE_REGIME_REGULAR_URL === undefined
+        ? undefined
+        : createReformEngine({
+            regimeRegular: createRegimeRegularClient({
+              baseUrl: config.ENGINE_REGIME_REGULAR_URL,
+              timeoutMs: config.ENGINE_TIMEOUT_MS,
+            }),
+          })),
+  })
 
   app.get("/openapi.json", { schema: { hide: true } }, () => app.swagger())
   await app.register(docsRoutes)

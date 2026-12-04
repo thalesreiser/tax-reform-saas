@@ -12,6 +12,7 @@
 !packages/engine-client/
 !packages/tax-legacy/
 !packages/shared-types/
+!packages/simulation/
 
 **/node_modules
 **/dist
