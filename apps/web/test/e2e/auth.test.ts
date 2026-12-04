@@ -108,7 +108,13 @@ function mockApi(req: IncomingMessage, res: ServerResponse) {
   if (!signedIn) return send(res, 401, { status: 401, title: "Unauthorized" })
   const role = (req.headers.cookie ?? "").includes(ACCOUNTANT) ? "accountant" : "owner"
   if (url.pathname === "/office") {
-    return send(res, 200, { id: "o1", name: "Escritório Fictício Ltda", role })
+    return send(res, 200, {
+      id: "o1",
+      name: "Escritório Fictício Ltda",
+      role,
+      modules: ["painel"],
+      moduleUsage: { activeClients: 1, limit: 100 },
+    })
   }
   if (url.pathname === "/v1/office") return send(res, 200, { ...OFFICE, role })
   if (url.pathname === "/v1/office/members") return send(res, 200, { items: MEMBERS })

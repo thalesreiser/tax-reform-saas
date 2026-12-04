@@ -8,6 +8,9 @@ const { get } = useClients()
 const notice = useClientsNotice()
 
 const { data: client, error } = await useAsyncData(`client:${id}`, () => get(id))
+// Dashboard entry points only when the office has the add-on (BE-04.3).
+const { data: office } = await useOffice()
+const painel = computed(() => hasModule(office.value, "painel"))
 useHead({ title: () => client.value?.legalName ?? t("clients.edit.title") })
 
 const created = route.query.criado === "1"
@@ -36,15 +39,17 @@ async function onDeleted() {
           <UButton :to="`/clientes/${id}/simulacao`" variant="outline" icon="i-lucide-play">
             {{ t("simulation.open") }}
           </UButton>
-          <UButton :to="`/clientes/${id}/painel`" variant="outline" icon="i-lucide-chart-column">
-            {{ t("painel.financeiro.abrir") }}
-          </UButton>
-          <UButton :to="`/clientes/${id}/mapeamento`" variant="outline" icon="i-lucide-columns-3">
-            {{ t("painel.mapeamento.abrir") }}
-          </UButton>
-          <UButton :to="`/clientes/${id}/arquivos`" variant="outline" icon="i-lucide-upload">
-            {{ t("painel.arquivos.abrir") }}
-          </UButton>
+          <template v-if="painel">
+            <UButton :to="`/clientes/${id}/painel`" variant="outline" icon="i-lucide-chart-column">
+              {{ t("painel.financeiro.abrir") }}
+            </UButton>
+            <UButton :to="`/clientes/${id}/mapeamento`" variant="outline" icon="i-lucide-columns-3">
+              {{ t("painel.mapeamento.abrir") }}
+            </UButton>
+            <UButton :to="`/clientes/${id}/arquivos`" variant="outline" icon="i-lucide-upload">
+              {{ t("painel.arquivos.abrir") }}
+            </UButton>
+          </template>
           <UButton color="error" variant="outline" icon="i-lucide-trash-2" @click="deleting = true">
             {{ t("clients.actions.delete") }}
           </UButton>
