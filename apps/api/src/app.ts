@@ -9,7 +9,8 @@ import {
   validatorCompiler,
   type ZodTypeProvider,
 } from "fastify-type-provider-zod"
-import type { ReformEngine } from "@trs/simulation"
+import { createRegimeRegularClient } from "@trs/engine-client"
+import { type ReformEngine, createReformEngine } from "@trs/simulation"
 import { createAuth } from "./auth/auth.js"
 import { LogMailer, type Mailer } from "./auth/mailer.js"
 import { type UploadStorage, supabaseStorage } from "./dashboard/storage.js"
@@ -234,9 +235,17 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
   await app.register(simulationRoutes, {
     db,
     authenticate: [app.requireOffice],
-    // WIRING POINT (BE-02.4): default to the engine-client adapter of @trs/simulation
-    // (`createReformEngine`) once it is merged; until then POST /simulations answers 503.
-    engine: deps.reformEngine,
+    // Official regime-regular engine; without its URL POST /simulations answers 503.
+    engine:
+      deps.reformEngine ??
+      (config.ENGINE_REGIME_REGULAR_URL === undefined
+        ? undefined
+        : createReformEngine({
+            regimeRegular: createRegimeRegularClient({
+              baseUrl: config.ENGINE_REGIME_REGULAR_URL,
+              timeoutMs: config.ENGINE_TIMEOUT_MS,
+            }),
+          })),
   })
 
   app.get("/openapi.json", { schema: { hide: true } }, () => app.swagger())

@@ -49,6 +49,7 @@ const profile = {
     {
       operationType: "goods",
       ncm: "22021000",
+      cst: "000",
       sharePercent: "100",
       cClassTrib: "000001",
       destination: "intrastate",

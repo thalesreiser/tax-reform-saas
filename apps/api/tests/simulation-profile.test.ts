@@ -18,10 +18,11 @@ const base: FiscalProfile = {
   municipalityCode: "4314902",
   revenue12m: "1200000.00",
   payroll12m: "240000.00",
+  // prettier-ignore
   salesMix: [
-    { operationType: "goods", ncm: "22021000", nbs: null, description: null, sharePercent: "75.0000", amount: null, cst: null, cClassTrib: "000001", destination: "intrastate" },
-    { operationType: "services", ncm: null, nbs: "101011000", description: null, sharePercent: null, amount: "300000.00", cst: null, cClassTrib: "000001", destination: "intrastate" },
-  ], // prettier-ignore
+    { operationType: "goods", ncm: "22021000", nbs: null, description: null, sharePercent: "75.0000", amount: null, cst: "000", cClassTrib: "000001", destination: "intrastate" },
+    { operationType: "services", ncm: null, nbs: "101011000", description: null, sharePercent: null, amount: "300000.00", cst: "000", cClassTrib: "000001", destination: "intrastate" },
+  ],
   creditablePurchases: [
     { category: "goods_for_resale", description: null, amount: "300000.00" },
     { category: "energy", description: null, amount: "100000.00" },
@@ -57,6 +58,11 @@ describe("toSimulationProfile", () => {
     expect(p.payroll).toMatchObject({ rat: { riskLevel: 1, fap: "1.0000" }, fpas: "515" })
     expect(p.lucroReal.irpj.additions.isZero()).toBe(true)
     expect(p.simples).toMatchObject({ annex: "I" })
+    expect(p.reform.municipalityCode).toBe("4314902")
+    expect(p.reform.sales.map((s) => [s.ncm ?? s.nbs, s.amount.toFixed(2)])).toEqual([
+      ["22021000", "900000.00"],
+      ["101011000", "300000.00"],
+    ])
   })
 
   it("requires the ISS rate only when there is services revenue", () => {
@@ -75,6 +81,14 @@ describe("toSimulationProfile", () => {
       "fpasCode",
       "accountingProfit12m",
     ])
+  })
+
+  it("requires the CBS/IBS classification of each sale for the regular regime", () => {
+    const [goods] = base.salesMix
+    const unclassified = { ...base, salesMix: goods ? [{ ...goods, cst: null }] : [] }
+    expect(toSimulationProfile(unclassified, ["SIMPLES"], null).ok).toBe(true)
+    const r = toSimulationProfile(unclassified, ["REAL"], null)
+    expect(r.ok ? [] : r.issues).toEqual([{ field: "salesMix[0].cst", problem: "missing" }])
   })
 
   it("reports activities, FPAS and RAT the rule tables do not cover instead of guessing", () => {

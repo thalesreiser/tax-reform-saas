@@ -7,7 +7,7 @@ import {
   sum,
   toAmount,
 } from "@trs/tax-legacy"
-import type { Regime, SimulationProfile } from "@trs/simulation"
+import type { Regime, ReformSale, SimulationProfile } from "@trs/simulation"
 import type Decimal from "decimal.js"
 import type { FiscalProfile } from "../routes/fiscal-profile.js"
 
@@ -79,6 +79,25 @@ export function toSimulationProfile(
   const simples = regimes.includes("SIMPLES")
   const presumido = regimes.includes("PRESUMIDO")
   const real = regimes.includes("REAL")
+
+  // CBS/IBS input of the official engine, read only for Presumido and Real (regular regime).
+  const sales: ReformSale[] = []
+  if (presumido || real) {
+    if (p.municipalityCode === null) issues.push({ field: "municipalityCode", problem: "missing" })
+    p.salesMix.forEach((l, i) => {
+      const at = (f: string) => `salesMix[${String(i)}].${f}`
+      const code = l.operationType === "goods" ? "ncm" : "nbs"
+      const value = l[code]
+      if (value === null) issues.push({ field: at(code), problem: "missing" })
+      if (l.cst === null) issues.push({ field: at("cst"), problem: "missing" })
+      if (l.cClassTrib === null) issues.push({ field: at("cClassTrib"), problem: "missing" })
+      const amount = amounts[i]?.amount ?? dec("0")
+      if (value !== null && l.cst !== null && l.cClassTrib !== null) {
+        const id = code === "ncm" ? { ncm: value } : { nbs: value }
+        sales.push({ ...id, cst: l.cst, cClassTrib: l.cClassTrib, amount })
+      }
+    })
+  }
 
   let annex: SimulationProfile["simples"]["annex"] = "I"
   let rbt12 = dec("0")
@@ -165,6 +184,7 @@ export function toSimulationProfile(
         },
       },
       payroll,
+      reform: { municipalityCode: p.municipalityCode ?? "", sales },
     },
   }
 }
