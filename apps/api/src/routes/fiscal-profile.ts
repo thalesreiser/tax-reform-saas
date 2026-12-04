@@ -116,7 +116,7 @@ export const fiscalProfileSchema = z.object({
   ),
   updatedAt: z.iso.datetime().nullable(),
 })
-type FiscalProfile = z.output<typeof fiscalProfileSchema>
+export type FiscalProfile = z.output<typeof fiscalProfileSchema>
 
 const issueSchema = z.object({
   field: z.string(),
@@ -203,7 +203,7 @@ function normalize(input: FiscalProfileInput): FiscalProfileInput {
 }
 
 /** The stored profile, or a version-0 draft from the registry fields of the client. */
-async function load(tx: OfficeTx, clientId: string, lock = false): Promise<FiscalProfile> {
+export async function load(tx: OfficeTx, clientId: string, lock = false): Promise<FiscalProfile> {
   const [client] = await tx.select().from(clients).where(eq(clients.id, clientId))
   if (client === undefined) throw httpError(404, "Client not found.")
   const query = tx

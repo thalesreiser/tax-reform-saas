@@ -9,6 +9,7 @@ import {
   validatorCompiler,
   type ZodTypeProvider,
 } from "fastify-type-provider-zod"
+import type { ReformEngine } from "@trs/simulation"
 import { createAuth } from "./auth/auth.js"
 import { LogMailer, type Mailer } from "./auth/mailer.js"
 import { type UploadStorage, supabaseStorage } from "./dashboard/storage.js"
@@ -33,6 +34,7 @@ import { memberRoutes } from "./routes/members.js"
 import { officeRoutes } from "./routes/office.js"
 import { officeSettingsRoutes } from "./routes/office-settings.js"
 import { referenceRoutes } from "./routes/reference.js"
+import { simulationRoutes } from "./routes/simulations.js"
 
 export const REQUEST_ID_HEADER = "x-request-id"
 
@@ -65,6 +67,8 @@ export interface AppDeps {
   cnpjLookup?: CnpjLookup
   /** Storage of the dashboard uploads; defaults to Supabase Storage (tests pass MemoryStorage). */
   uploadStorage?: UploadStorage
+  /** Official-engine port of the simulator (tests pass a fake). */
+  reformEngine?: ReformEngine
 }
 
 /**
@@ -203,6 +207,13 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
     storage: deps.uploadStorage ?? supabaseStorage({ url: config.SUPABASE_URL }),
   })
   await app.register(dashboardRoutes, { db, authenticate: [app.requireOffice] })
+  await app.register(simulationRoutes, {
+    db,
+    authenticate: [app.requireOffice],
+    // WIRING POINT (BE-02.4): default to the engine-client adapter of @trs/simulation
+    // (`createReformEngine`) once it is merged; until then POST /simulations answers 503.
+    engine: deps.reformEngine,
+  })
 
   app.get("/openapi.json", { schema: { hide: true } }, () => app.swagger())
 

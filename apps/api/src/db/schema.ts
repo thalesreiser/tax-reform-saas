@@ -759,3 +759,57 @@ export const apiUsage = pgTable(
     check("api_usage_request_count_check", sql`${t.requestCount} >= 0`),
   ],
 )
+
+export const SIMULATION_SCENARIOS = [
+  "simples_nacional",
+  "simples_hybrid",
+  "lucro_presumido",
+  "lucro_real",
+] as const
+export type SimulationScenario = (typeof SIMULATION_SCENARIOS)[number]
+export const SIMULATION_STATUSES = ["done", "failed"] as const
+export type SimulationStatus = (typeof SIMULATION_STATUSES)[number]
+
+/**
+ * Stored simulation of a client (RF-04 to RF-06, BE-02.4). Immutable once written: reopening it
+ * shows the same numbers, with the engine tags and rule table versions that produced them.
+ * `result` holds the orchestrator output with decimals as text (0021_simulations.sql).
+ */
+export const simulations = pgTable(
+  "simulations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    officeId: uuid("office_id")
+      .notNull()
+      .references(() => offices.id),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => clients.id, { onDelete: "cascade" }),
+    profileVersion: integer("profile_version").notNull(),
+    scenarios: text("scenarios").array().$type<SimulationScenario[]>().notNull(),
+    fromYear: integer("from_year").notNull(),
+    toYear: integer("to_year").notNull(),
+    label: text("label"),
+    status: text("status").$type<SimulationStatus>().notNull(),
+    result: jsonb("result").$type<Record<string, unknown>>(),
+    engineTags: text("engine_tags").array().notNull(),
+    ruleVersions: text("rule_versions").array().notNull(),
+    provisional: boolean("provisional").notNull(),
+    createdBy: uuid("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("simulations_client_created_idx").on(t.clientId, t.createdAt),
+    clientOfficeFk("simulations", t),
+    check("simulations_label_check", sql`char_length(${t.label}) between 1 and 120`),
+    check(
+      "simulations_years_check",
+      sql`${t.fromYear} between 2026 and ${t.toYear} and ${t.toYear} <= 2033`,
+    ),
+    check(
+      "simulations_scenarios_check",
+      sql`cardinality(${t.scenarios}) > 0 and ${t.scenarios} <@ array[${inList(SIMULATION_SCENARIOS)}]::text[]`,
+    ),
+    check("simulations_status_check", sql`${t.status} in (${inList(SIMULATION_STATUSES)})`),
+  ],
+)

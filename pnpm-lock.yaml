@@ -222,12 +222,18 @@ importers:
       '@trs/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
+      '@trs/simulation':
+        specifier: workspace:*
+        version: link:../../packages/simulation
       '@trs/tax-legacy':
         specifier: workspace:*
         version: link:../../packages/tax-legacy
       better-auth:
         specifier: 'catalog:'
         version: 1.7.28(@opentelemetry/api@1.10.0)(drizzle-orm@0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1))(pg@8.23.1)
+      decimal.js:
+        specifier: 'catalog:'
+        version: 10.6.0
       drizzle-orm:
         specifier: 'catalog:'
         version: 0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1)
