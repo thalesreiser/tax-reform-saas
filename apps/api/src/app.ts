@@ -18,6 +18,7 @@ import { CnpjLookup, brasilApiProvider } from "./clients/lookup.js"
 import { createDb } from "./db/client.js"
 import { configOriginPolicy, isAllowedOrigin } from "./origins.js"
 import { errorHandler, problem, sendProblem } from "./problem.js"
+import { apiKeyRoutes } from "./routes/api-keys.js"
 import { auditRoutes } from "./routes/audit.js"
 import { clientRoutes } from "./routes/clients.js"
 import { dashboardRoutes } from "./routes/dashboard.js"
@@ -160,6 +161,12 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
       ),
   })
 
+  await app.register(apiKeyRoutes, {
+    db,
+    authenticate: [app.requireOffice],
+    pepper: config.API_KEY_PEPPER,
+    environment: config.API_KEY_ENVIRONMENT,
+  })
   await app.register(fiscalProfileRoutes, { db, authenticate: [app.requireOffice] })
   await app.register(dashboardMappingRoutes, { db, authenticate: [app.requireOffice] })
   await app.register(dashboardUploadRoutes, {

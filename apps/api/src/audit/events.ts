@@ -3,6 +3,7 @@ import { z } from "zod"
 import { OFFICE_ROLES } from "../auth/roles.js"
 import type { OfficeTx } from "../db/client.js"
 import {
+  API_KEY_SCOPES,
   AUDIT_ACTIONS,
   type AuditAction,
   FISCAL_REGIMES,
@@ -96,6 +97,14 @@ export const AUDIT_METADATA = {
     fileType: z.enum(["csv", "xlsx"]),
     sizeBytes: z.number().int().min(1),
   }),
+  /** BE-03.1: the client and the scopes; never the key, its hash or its name (free text). */
+  "api_key.created": z.strictObject({
+    clientId: z.uuid(),
+    scopes: z.array(z.enum(API_KEY_SCOPES)).min(1),
+  }),
+  /** The new key is the resource; the replaced key is revoked in the same transaction. */
+  "api_key.rotated": z.strictObject({ clientId: z.uuid(), replacedKeyId: z.uuid() }),
+  "api_key.revoked": z.strictObject({ clientId: z.uuid() }),
 } satisfies Record<AuditAction, z.ZodType>
 
 /** The kind of resource each action is about; `resourceId` is that resource's id. */
@@ -117,6 +126,9 @@ export const AUDIT_RESOURCE_OF = {
   "client.regime_confirmed": "client",
   "client.dashboard_mapping_updated": "client",
   "client.dashboard_file_uploaded": "client",
+  "api_key.created": "api_key",
+  "api_key.rotated": "api_key",
+  "api_key.revoked": "api_key",
 } as const satisfies Record<AuditAction, AuditResourceType>
 
 const actorSchema = z.object({ userId: z.uuid(), role: role.nullable() }).nullable()
