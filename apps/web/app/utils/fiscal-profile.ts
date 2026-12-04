@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { errorStatus, type Translate } from "./auth"
+import type { PurchaseLine, StateBenefitLine, StProductLine } from "./fiscal-lists"
 import type { SalesMixLine } from "./fiscal-mix"
 
 // Fiscal profile wizard (FE-02.3, RF-03): API shapes (apps/api/src/routes/fiscal-profile.ts),
@@ -37,7 +38,7 @@ export interface FiscalProfile {
   revenue12m: Text
   payroll12m: Text
   salesMix: SalesMixLine[]
-  creditablePurchases: Record<string, unknown>[]
+  creditablePurchases: PurchaseLine[]
   proLabore12m: Text
   individualContributors12m: Text
   ratPercent: Text
@@ -52,8 +53,8 @@ export interface FiscalProfile {
   csllAdditions12m: Text
   csllExclusions12m: Text
   csllPriorLosses: Text
-  stProducts: Record<string, unknown>[]
-  stateBenefits: Record<string, unknown>[]
+  stProducts: StProductLine[]
+  stateBenefits: StateBenefitLine[]
   updatedAt: Text
 }
 
@@ -63,15 +64,23 @@ export function profileBody(p: FiscalProfile): Record<string, unknown> {
   return Object.fromEntries(Object.entries(p).filter(([k]) => !READ_ONLY.has(k)))
 }
 
-export type StepId = "regime" | "activity" | "revenue" | "profit" | "payroll" | "sales"
+export type StepId =
+  | "regime"
+  | "activity"
+  | "revenue"
+  | "profit"
+  | "payroll"
+  | "sales"
+  | "purchases"
+  | "icms"
 
 /** Steps shown for a regime; until a regime is chosen only the first one is reachable. */
 export function stepsFor(regime: FiscalRegime | null): StepId[] {
   if (regime === null) return ["regime"]
   if (regime === "lucro_real") {
-    return ["regime", "activity", "revenue", "profit", "payroll", "sales"]
+    return ["regime", "activity", "revenue", "profit", "payroll", "sales", "purchases", "icms"]
   }
-  return ["regime", "activity", "revenue", "payroll", "sales"]
+  return ["regime", "activity", "revenue", "payroll", "sales", "purchases", "icms"]
 }
 
 const empty = (v: Text) => v === null || v === ""
@@ -97,6 +106,10 @@ export function stepMissing(step: StepId, p: FiscalProfile): boolean {
       return empty(p.payroll12m)
     case "sales":
       return p.salesMix.length === 0
+    // Optional lists: an empty list is a valid answer.
+    case "purchases":
+    case "icms":
+      return false
   }
 }
 

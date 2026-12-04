@@ -58,8 +58,10 @@ describe("fiscal profile steps", () => {
       "profit",
       "payroll",
       "sales",
+      "purchases",
+      "icms",
     ])
-    const presumido = ["regime", "activity", "revenue", "payroll", "sales"]
+    const presumido = ["regime", "activity", "revenue", "payroll", "sales", "purchases", "icms"]
     expect(stepsFor("lucro_presumido")).toEqual(presumido)
   })
 
@@ -75,7 +77,7 @@ describe("fiscal profile steps", () => {
     const line = { operationType: "goods" as const, ncm: "22030000", nbs: null, description: null }
     const mixed = { ...line, sharePercent: "100", amount: null, cst: null, cClassTrib: null }
     const done = { ...payroll, salesMix: [{ ...mixed, destination: "intrastate" as const }] }
-    expect(resumeStep(done)).toBe("sales")
+    expect(resumeStep(done)).toBe("icms")
     const presumido = { ...DRAFT, regime: "lucro_presumido" as const, regimeConfirmed: true }
     expect(resumeStep({ ...presumido, revenue12m: "1.00", mainCnae: null })).toBe("activity")
     expect(resumeStep({ ...presumido, revenue12m: "1.00" })).toBe("activity")
