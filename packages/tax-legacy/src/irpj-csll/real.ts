@@ -13,7 +13,6 @@ import {
  * (ADR 012). No LALUR bookkeeping: the caller informs the adjustments and the loss balances.
  */
 
-const RIR_URL = "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/decreto/d9580.htm"
 const LEI_9249_URL = "https://www.planalto.gov.br/ccivil_03/leis/l9249.htm"
 const LEI_7689_URL = "https://www.planalto.gov.br/ccivil_03/leis/l7689.htm"
 const LEI_9065_URL = "https://www.planalto.gov.br/ccivil_03/leis/l9065.htm"
