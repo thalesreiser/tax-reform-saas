@@ -37,10 +37,10 @@ const PRESUMIDO_ACTIVITY: Partial<Record<string, PresumidoActivity>> = {
 }
 
 /** RAT rate in percent (1, 2 or 3) is the risk level of Lei 8.212/1991, art. 22, II. */
+const RAT_LEVELS: readonly RatRiskLevel[] = [1, 2, 3]
+
 /** Placeholder FPAS where payroll is not read (it never reaches a computed figure). */
 const DEFAULT_FPAS: FpasCode = "515"
-
-const RAT_LEVEL: Partial<Record<string, RatRiskLevel>> = { "1": 1, "2": 2, "3": 3 }
 
 /**
  * Builds the simulation profile for `regimes`. `issRate` (percent) is not part of the stored
@@ -100,7 +100,8 @@ export function toSimulationProfile(
   }
   if (payrollNeeded) {
     const employeePayroll = need("payroll12m", p.payroll12m)
-    const level = p.ratPercent === null ? undefined : RAT_LEVEL[dec(p.ratPercent).toFixed()]
+    const rat = p.ratPercent
+    const level = RAT_LEVELS.find((l) => rat !== null && dec(rat).equals(l))
     if (level === undefined) {
       issues.push({ field: "ratPercent", problem: p.ratPercent === null ? "missing" : "invalid" })
     }
@@ -111,9 +112,7 @@ export function toSimulationProfile(
     }
     payroll = {
       employeePayroll,
-      ...(p.individualContributors12m === null
-        ? {}
-        : { individualContributorPay: dec(p.individualContributors12m) }),
+      individualContributorPay: optional(p.individualContributors12m),
       rat: { riskLevel: level ?? 1, fap: p.fap ?? "1" },
       fpas: fpas ?? DEFAULT_FPAS,
     }
