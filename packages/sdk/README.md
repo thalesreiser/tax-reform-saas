@@ -70,25 +70,25 @@ Do not convert them with `Number()`; use a decimal library if you need arithmeti
 
 ## Errors
 
-| Class            | When                                                                       |
-| ---------------- | -------------------------------------------------------------------------- |
+| Class            | When                                                                          |
+| ---------------- | ----------------------------------------------------------------------------- |
 | `ApiError`       | The API answered 4xx/5xx. `status`, `code`, `requestId`, `problem` (RFC 9457) |
-| `RateLimitError` | 429 after the retries were used up. `retryAfter` in seconds                 |
-| `TimeoutError`   | No answer within `timeoutMs`                                               |
-| `NetworkError`   | The request did not reach the API                                          |
+| `RateLimitError` | 429 after the retries were used up. `retryAfter` in seconds                   |
+| `TimeoutError`   | No answer within `timeoutMs`                                                  |
+| `NetworkError`   | The request did not reach the API                                             |
 
 All extend `TaxReformError`. Quote `requestId` when asking for support.
 
 ## Options
 
-| Option            | Default        | Meaning                                                        |
-| ----------------- | -------------- | -------------------------------------------------------------- |
-| `apiKey`          | required       | Sent as `Authorization: Bearer <key>`                          |
-| `baseUrl`         | required       | API origin, without `/v1`                                      |
-| `timeoutMs`       | `30000`        | Per attempt                                                    |
-| `maxRetries`      | `2`            | Retries after a 429, waiting `Retry-After` (or 1 s, 2 s, ...)  |
-| `maxRetryDelayMs` | `60000`        | A longer `Retry-After` fails at once with `RateLimitError`     |
-| `fetch`           | global `fetch` | Custom fetch (proxy, tests)                                    |
+| Option            | Default        | Meaning                                                       |
+| ----------------- | -------------- | ------------------------------------------------------------- |
+| `apiKey`          | required       | Sent as `Authorization: Bearer <key>`                         |
+| `baseUrl`         | required       | API origin, without `/v1`                                     |
+| `timeoutMs`       | `30000`        | Per attempt                                                   |
+| `maxRetries`      | `2`            | Retries after a 429, waiting `Retry-After` (or 1 s, 2 s, ...) |
+| `maxRetryDelayMs` | `60000`        | A longer `Retry-After` fails at once with `RateLimitError`    |
+| `fetch`           | global `fetch` | Custom fetch (proxy, tests)                                   |
 
 Every method also takes `{ signal }` to cancel the call.
 

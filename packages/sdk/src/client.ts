@@ -77,7 +77,7 @@ export class TaxReformClient {
     if (!options.apiKey) throw new TypeError("apiKey is required")
     if (!options.baseUrl) throw new TypeError("baseUrl is required")
     this.#apiKey = options.apiKey
-    this.#baseUrl = options.baseUrl.replace(/\/+$/, "")
+    this.#baseUrl = options.baseUrl.endsWith("/") ? options.baseUrl.slice(0, -1) : options.baseUrl
     this.#timeoutMs = options.timeoutMs ?? 30_000
     this.#maxRetries = Math.max(0, options.maxRetries ?? 2)
     this.#maxRetryDelayMs = options.maxRetryDelayMs ?? 60_000

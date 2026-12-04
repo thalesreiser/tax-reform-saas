@@ -102,7 +102,9 @@ describe("TaxReformClient", () => {
     const fetch = vi
       .fn<typeof globalThis.fetch>()
       .mockResolvedValue(json(422, problem(422, "LOCATION_MISSING")))
-    const error = await client(fetch).calculate(invoice).catch((e: unknown) => e)
+    const error = await client(fetch)
+      .calculate(invoice)
+      .catch((e: unknown) => e)
 
     expect(error).toBeInstanceOf(ApiError)
     expect(error).toMatchObject({ status: 422, code: "LOCATION_MISSING", requestId: "req-1" })
@@ -110,9 +112,11 @@ describe("TaxReformClient", () => {
   })
 
   it("keeps the status when the error body is not JSON", async () => {
-    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(
-      new Response("bad gateway", { status: 502, headers: { "x-request-id": "req-2" } }),
-    )
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValue(
+        new Response("bad gateway", { status: 502, headers: { "x-request-id": "req-2" } }),
+      )
     await expect(client(fetch).calculate(invoice)).rejects.toMatchObject({
       status: 502,
       code: undefined,
@@ -139,7 +143,9 @@ describe("TaxReformClient", () => {
     const fetch = vi
       .fn<typeof globalThis.fetch>()
       .mockImplementation(() => Promise.resolve(json(429, problem(429), { "retry-after": "0" })))
-    const error = await client(fetch, { maxRetries: 1 }).calculate(invoice).catch((e: unknown) => e)
+    const error = await client(fetch, { maxRetries: 1 })
+      .calculate(invoice)
+      .catch((e: unknown) => e)
     expect(error).toBeInstanceOf(RateLimitError)
     expect(error).toMatchObject({ status: 429, retryAfter: 0 })
     expect(fetch).toHaveBeenCalledTimes(2)
