@@ -79,6 +79,12 @@ const configSchema = z.object({
   /** Marker in issued keys (`trs_live_` / `trs_test_`); only keys of this environment are accepted. */
   API_KEY_ENVIRONMENT: z.enum(["live", "test"]).default("test"),
   /**
+   * Public API rate limit (BE-03.2): requests per minute per key and per office. Provisional
+   * defaults until plan pricing (Q-02); BE-04.2 replaces them with per-plan limits.
+   */
+  API_RATE_LIMIT_PER_KEY_PER_MINUTE: z.coerce.number().int().min(1).max(100_000).default(60),
+  API_RATE_LIMIT_PER_OFFICE_PER_MINUTE: z.coerce.number().int().min(1).max(1_000_000).default(300),
+  /**
    * Supabase project URL for the dashboard's raw files (ADR 010), one
    * private bucket per office; uploads answer 503 when unset.
    * The service key (SUPABASE_SERVICE_ROLE_KEY) is read from the environment at call time and is

@@ -13,6 +13,7 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -732,5 +733,29 @@ export const apiKeys = pgTable(
       "api_keys_scopes_check",
       sql`cardinality(${t.scopes}) > 0 and ${t.scopes} <@ array[${inList(API_KEY_SCOPES)}]::text[]`,
     ),
+  ],
+)
+
+/**
+ * Public API usage (RF-14, BE-03.2): requests accepted per key in one-minute windows. The rate
+ * limit (src/api-keys/rate-limit.ts) reads and increments it, and the same rows are the usage
+ * meter per office and per key. Rejected requests (429) are not counted (0020_api_usage.sql).
+ */
+export const apiUsage = pgTable(
+  "api_usage",
+  {
+    officeId: uuid("office_id")
+      .notNull()
+      .references(() => offices.id),
+    apiKeyId: uuid("api_key_id")
+      .notNull()
+      .references(() => apiKeys.id, { onDelete: "cascade" }),
+    windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+    requestCount: integer("request_count").notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ name: "api_usage_pkey", columns: [t.apiKeyId, t.windowStart] }),
+    index("api_usage_office_window_idx").on(t.officeId, t.windowStart),
+    check("api_usage_request_count_check", sql`${t.requestCount} >= 0`),
   ],
 )
