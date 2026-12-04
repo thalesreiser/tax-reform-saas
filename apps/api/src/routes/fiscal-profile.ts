@@ -10,6 +10,7 @@ import {
   CODE_FORMATS,
   type FiscalProfileInput,
   PROFILE_NEEDS,
+  TAX_SCALAR_FIELDS,
   type ProfileForCompleteness,
   UFS,
   UF_IBGE,
@@ -17,6 +18,8 @@ import {
   profileCompleteness,
   type purchaseLineSchema,
   type salesMixLineSchema,
+  type stProductSchema,
+  type stateBenefitSchema,
 } from "../clients/fiscal-profile.js"
 import { type Db, type OfficeTx, withOffice } from "../db/client.js"
 import {
@@ -24,6 +27,8 @@ import {
   clientCreditablePurchases,
   clientFiscalProfiles,
   clientSalesMix,
+  clientStProducts,
+  clientStateBenefits,
   clients,
 } from "../db/schema.js"
 import { problemSchema } from "../problem.js"
@@ -41,6 +46,8 @@ const httpError = (status: number, message: string) =>
 
 type MixLine = z.output<typeof salesMixLineSchema>
 type PurchaseLine = z.output<typeof purchaseLineSchema>
+type StProduct = z.output<typeof stProductSchema>
+type StateBenefit = z.output<typeof stateBenefitSchema>
 
 const nullableText = z.string().nullable()
 export const fiscalProfileSchema = z.object({
@@ -76,6 +83,37 @@ export const fiscalProfileSchema = z.object({
   creditablePurchases: z.array(
     z.object({ category: z.string(), description: nullableText, amount: z.string() }),
   ),
+  // BE-02.3b (ADR 012): payroll, Lucro Presumido activity, Lucro Real profit, ST and benefits.
+  proLabore12m: nullableText,
+  individualContributors12m: nullableText,
+  ratPercent: nullableText,
+  fap: nullableText,
+  fpasCode: nullableText,
+  cprbOption: z.boolean().nullable(),
+  presumptionActivity: nullableText,
+  accountingProfit12m: nullableText,
+  irpjAdditions12m: nullableText,
+  irpjExclusions12m: nullableText,
+  irpjPriorLosses: nullableText,
+  csllAdditions12m: nullableText,
+  csllExclusions12m: nullableText,
+  csllPriorLosses: nullableText,
+  stProducts: z.array(
+    z.object({
+      ncm: z.string(),
+      cest: nullableText,
+      description: nullableText,
+      sharePercent: z.string(),
+    }),
+  ),
+  stateBenefits: z.array(
+    z.object({
+      uf: z.string(),
+      code: nullableText,
+      description: z.string(),
+      legalReference: z.string(),
+    }),
+  ),
   updatedAt: z.iso.datetime().nullable(),
 })
 type FiscalProfile = z.output<typeof fiscalProfileSchema>
@@ -93,6 +131,57 @@ const completenessSchema = z.object({
 
 const toAmountText = (v: string | null) => (v === null ? null : format(dec(v), 2))
 const toPercentText = (v: string | null) => (v === null ? null : format(dec(v), 4))
+
+type TaxScalars = Pick<FiscalProfile, (typeof TAX_SCALAR_FIELDS)[number]>
+type Complete = FiscalProfileInput &
+  TaxScalars &
+  Pick<FiscalProfile, "stProducts" | "stateBenefits">
+
+/** The BE-02.3b scalar fields of a profile, a stored row or a draft (`source` null). */
+function taxScalars(source: TaxScalars | null): TaxScalars {
+  const v = <K extends keyof TaxScalars>(k: K): TaxScalars[K] | null => source?.[k] ?? null
+  return {
+    proLabore12m: v("proLabore12m"),
+    individualContributors12m: v("individualContributors12m"),
+    ratPercent: v("ratPercent"),
+    fap: v("fap"),
+    fpasCode: v("fpasCode"),
+    cprbOption: v("cprbOption"),
+    presumptionActivity: v("presumptionActivity"),
+    accountingProfit12m: v("accountingProfit12m"),
+    irpjAdditions12m: v("irpjAdditions12m"),
+    irpjExclusions12m: v("irpjExclusions12m"),
+    irpjPriorLosses: v("irpjPriorLosses"),
+    csllAdditions12m: v("csllAdditions12m"),
+    csllExclusions12m: v("csllExclusions12m"),
+    csllPriorLosses: v("csllPriorLosses"),
+  }
+}
+
+/** An omitted BE-02.3b field keeps its stored value; then everything gets the stored text form. */
+function withStored(input: FiscalProfileInput, before: FiscalProfile): Complete {
+  const merged = { ...input } as Record<string, unknown>
+  for (const f of [...TAX_SCALAR_FIELDS, "stProducts", "stateBenefits"] as const) {
+    if (input[f] === undefined) merged[f] = before[f]
+  }
+  const m = merged as Complete
+  const amt = (v: string | null) => (v === null ? null : format(dec(v), 2))
+  return {
+    ...m,
+    proLabore12m: amt(m.proLabore12m),
+    individualContributors12m: amt(m.individualContributors12m),
+    ratPercent: toPercentText(m.ratPercent),
+    fap: toPercentText(m.fap),
+    accountingProfit12m: amt(m.accountingProfit12m),
+    irpjAdditions12m: amt(m.irpjAdditions12m),
+    irpjExclusions12m: amt(m.irpjExclusions12m),
+    irpjPriorLosses: amt(m.irpjPriorLosses),
+    csllAdditions12m: amt(m.csllAdditions12m),
+    csllExclusions12m: amt(m.csllExclusions12m),
+    csllPriorLosses: amt(m.csllPriorLosses),
+    stProducts: m.stProducts.map((l) => ({ ...l, sharePercent: format(dec(l.sharePercent), 4) })),
+  }
+}
 
 /** Same text form as Postgres numeric(15, 2) / numeric(7, 4), so values compare as stored. */
 function normalize(input: FiscalProfileInput): FiscalProfileInput {
@@ -148,6 +237,9 @@ async function load(tx: OfficeTx, clientId: string, lock = false): Promise<Fisca
       payroll12m: null,
       salesMix: [],
       creditablePurchases: [],
+      ...taxScalars(null),
+      stProducts: [],
+      stateBenefits: [],
       updatedAt: null,
     }
   }
@@ -161,6 +253,16 @@ async function load(tx: OfficeTx, clientId: string, lock = false): Promise<Fisca
     .from(clientCreditablePurchases)
     .where(eq(clientCreditablePurchases.clientId, clientId))
     .orderBy(asc(clientCreditablePurchases.position))
+  const stProducts = await tx
+    .select()
+    .from(clientStProducts)
+    .where(eq(clientStProducts.clientId, clientId))
+    .orderBy(asc(clientStProducts.position))
+  const benefits = await tx
+    .select()
+    .from(clientStateBenefits)
+    .where(eq(clientStateBenefits.clientId, clientId))
+    .orderBy(asc(clientStateBenefits.position))
   const confirmed = row.confirmedBy !== null && row.confirmedAt !== null
   return {
     clientId,
@@ -195,6 +297,19 @@ async function load(tx: OfficeTx, clientId: string, lock = false): Promise<Fisca
       category: l.category,
       description: l.description,
       amount: l.amount,
+    })),
+    ...taxScalars(row),
+    stProducts: stProducts.map((l) => ({
+      ncm: l.ncm,
+      cest: l.cest,
+      description: l.description,
+      sharePercent: l.sharePercent,
+    })),
+    stateBenefits: benefits.map((l) => ({
+      uf: l.uf,
+      code: l.code,
+      description: l.description,
+      legalReference: l.legalReference,
     })),
     updatedAt: row.updatedAt.toISOString(),
   }
@@ -232,11 +347,12 @@ const SCALAR_FIELDS = [
   "municipalityCode",
   "revenue12m",
   "payroll12m",
+  ...TAX_SCALAR_FIELDS,
 ] as const
 
 function changedFields(
   before: FiscalProfile,
-  after: FiscalProfileInput,
+  after: Complete,
   confirmationChanged: boolean,
 ): (typeof PROFILE_FIELDS)[number][] {
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
@@ -248,6 +364,8 @@ function changedFields(
   if (!same(before.creditablePurchases, after.creditablePurchases)) {
     fields.push("creditablePurchases")
   }
+  if (!same(before.stProducts, after.stProducts)) fields.push("stProducts")
+  if (!same(before.stateBenefits, after.stateBenefits)) fields.push("stateBenefits")
   if (confirmationChanged) fields.push("regimeConfirmation")
   return fields
 }
@@ -324,7 +442,7 @@ export const fiscalProfileRoutes: FastifyPluginAsyncZod<FiscalProfileRoutesOptio
       if (expected === undefined) {
         throw httpError(428, "Send If-Match with the version from GET (0 for a new profile).")
       }
-      const input = normalize(request.body)
+      const body = normalize(request.body)
       const office = currentOffice(request)
       const clientId = request.params.id
       const profile = await withOffice(db, office.id, async (tx) => {
@@ -332,6 +450,7 @@ export const fiscalProfileRoutes: FastifyPluginAsyncZod<FiscalProfileRoutesOptio
         if (before.version !== expected) {
           throw httpError(412, "The profile changed since it was read. Reload and try again.")
         }
+        const input = withStored(body, before)
         const regimeChanged = before.regime !== input.regime
         const confirm = input.regimeConfirmed && (regimeChanged || !before.regimeConfirmed)
         const unconfirm = before.regimeConfirmed && (!input.regimeConfirmed || regimeChanged)
@@ -354,6 +473,7 @@ export const fiscalProfileRoutes: FastifyPluginAsyncZod<FiscalProfileRoutesOptio
           municipalityCode: input.municipalityCode,
           revenue12m: input.revenue12m,
           payroll12m: input.payroll12m,
+          ...taxScalars(input),
           ...confirmation,
           version: before.version + 1,
           updatedAt: now,
@@ -366,7 +486,7 @@ export const fiscalProfileRoutes: FastifyPluginAsyncZod<FiscalProfileRoutesOptio
             .set(values)
             .where(eq(clientFiscalProfiles.clientId, clientId))
         }
-        await replaceLines(tx, office.id, clientId, input.salesMix, input.creditablePurchases)
+        await replaceLines(tx, office.id, clientId, input)
         await recordAudit(tx, {
           action: "client.fiscal_profile_updated",
           resourceId: clientId,
@@ -374,6 +494,8 @@ export const fiscalProfileRoutes: FastifyPluginAsyncZod<FiscalProfileRoutesOptio
             fields,
             salesMixLines: input.salesMix.length,
             creditablePurchaseLines: input.creditablePurchases.length,
+            stProductLines: input.stProducts.length,
+            stateBenefitLines: input.stateBenefits.length,
           },
           ...auditContext(request),
         })
@@ -417,11 +539,28 @@ async function replaceLines(
   tx: OfficeTx,
   officeId: string,
   clientId: string,
-  mix: MixLine[],
-  purchases: PurchaseLine[],
+  lines: {
+    salesMix: MixLine[]
+    creditablePurchases: PurchaseLine[]
+    stProducts: StProduct[]
+    stateBenefits: StateBenefit[]
+  },
 ): Promise<void> {
+  const { salesMix: mix, creditablePurchases: purchases, stProducts, stateBenefits } = lines
   await tx.delete(clientSalesMix).where(eq(clientSalesMix.clientId, clientId))
   await tx.delete(clientCreditablePurchases).where(eq(clientCreditablePurchases.clientId, clientId))
+  await tx.delete(clientStProducts).where(eq(clientStProducts.clientId, clientId))
+  await tx.delete(clientStateBenefits).where(eq(clientStateBenefits.clientId, clientId))
+  if (stProducts.length > 0) {
+    await tx
+      .insert(clientStProducts)
+      .values(stProducts.map((l, position) => ({ ...l, officeId, clientId, position })))
+  }
+  if (stateBenefits.length > 0) {
+    await tx
+      .insert(clientStateBenefits)
+      .values(stateBenefits.map((l, position) => ({ ...l, officeId, clientId, position })))
+  }
   if (mix.length > 0) {
     await tx
       .insert(clientSalesMix)

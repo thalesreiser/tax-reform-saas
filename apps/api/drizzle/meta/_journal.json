@@ -127,6 +127,13 @@
       "when": 1795459036459,
       "tag": "0017_dashboard_cash_balances",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795459041459,
+      "tag": "0018_fiscal_profile_tax_fields",
+      "breakpoints": true
     }
   ]
 }

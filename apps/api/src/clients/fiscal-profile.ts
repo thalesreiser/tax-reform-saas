@@ -4,6 +4,7 @@ import {
   DESTINATIONS,
   FISCAL_REGIMES,
   OPERATION_TYPES,
+  PRESUMPTION_ACTIVITIES,
   PURCHASE_CATEGORIES,
   SIMPLES_ANNEXES,
 } from "../db/schema.js"
@@ -34,6 +35,8 @@ export const CODE_FORMATS = {
   municipality: /^\d{7}$/,
   cClassTrib: /^\d{6}$/,
   cst: /^\d{3}$/,
+  cest: /^\d{7}$/,
+  fpas: /^\d{3}$/,
 } as const
 
 /** Strips dots, dashes, slashes and spaces, so "6201-5/01" and "1.0101.10.00" are accepted. */
@@ -50,6 +53,15 @@ const decimalText = (places: number, label: string) =>
 
 const amount = decimalText(2, "Amount")
 const percent = decimalText(4, "Percent").refine((v) => !dec(v).gt(dec("100")), "Percent above 100")
+/** Lucro Real profit may be a loss. */
+const signedAmount = z
+  .string()
+  .regex(/^-?\d{1,13}(\.\d{1,2})?$/, "Amount: decimal as text")
+  .transform((v) => (/^-0(\.0*)?$/.test(v) ? v.slice(1) : v))
+const fap = z
+  .string()
+  .regex(/^\d(\.\d{1,4})?$/, "FAP: decimal as text")
+  .refine((v) => dec(v).gte(dec("0.5")) && dec(v).lte(dec("2")), "FAP between 0.5 and 2")
 const optional = <T extends z.ZodType>(schema: T) => schema.nullable().default(null)
 
 export const salesMixLineSchema = z
@@ -74,6 +86,67 @@ export const purchaseLineSchema = z.strictObject({
   amount,
 })
 
+export const stProductSchema = z.strictObject({
+  ncm: digits(CODE_FORMATS.ncm, "NCM"),
+  cest: optional(digits(CODE_FORMATS.cest, "CEST")),
+  description: optional(z.string().trim().max(200)),
+  /** Share of the client's sales. */
+  sharePercent: percent,
+})
+
+export const stateBenefitSchema = z.strictObject({
+  uf: z.enum(UFS),
+  code: optional(z.string().trim().min(1).max(50)),
+  description: z.string().trim().min(1).max(200),
+  legalReference: z.string().trim().min(1).max(200),
+})
+
+/**
+ * Fields added by BE-02.3b (ADR 012). Unlike the BE-02.3 fields they may be omitted: an omitted
+ * field keeps its stored value, so a consumer that does not know them never clears them. `null`
+ * (or `[]` for the lists) clears a field.
+ */
+const keep = <T extends z.ZodType>(schema: T) => schema.nullable().optional()
+export const taxFieldsSchema = {
+  proLabore12m: keep(amount),
+  individualContributors12m: keep(amount),
+  ratPercent: keep(percent),
+  fap: keep(fap),
+  fpasCode: keep(digits(CODE_FORMATS.fpas, "FPAS")),
+  cprbOption: keep(z.boolean()),
+  presumptionActivity: keep(z.enum(PRESUMPTION_ACTIVITIES)),
+  accountingProfit12m: keep(signedAmount),
+  irpjAdditions12m: keep(amount),
+  irpjExclusions12m: keep(amount),
+  irpjPriorLosses: keep(amount),
+  csllAdditions12m: keep(amount),
+  csllExclusions12m: keep(amount),
+  csllPriorLosses: keep(amount),
+  stProducts: z.array(stProductSchema).max(500).optional(),
+  stateBenefits: z.array(stateBenefitSchema).max(50).optional(),
+}
+export const TAX_SCALAR_FIELDS = [
+  "proLabore12m",
+  "individualContributors12m",
+  "ratPercent",
+  "fap",
+  "fpasCode",
+  "cprbOption",
+  "presumptionActivity",
+  "accountingProfit12m",
+  "irpjAdditions12m",
+  "irpjExclusions12m",
+  "irpjPriorLosses",
+  "csllAdditions12m",
+  "csllExclusions12m",
+  "csllPriorLosses",
+] as const
+
+/** ST shares are a part of the sales, so they total at most 100 % (exact decimal sum). */
+export function stProductsTotalOk(lines: readonly { sharePercent: string }[]): boolean {
+  return sum(lines.map((l) => dec(l.sharePercent))).lte(dec("100"))
+}
+
 /** Body of PUT /v1/clients/:id/fiscal-profile: the whole profile. Empty fields are allowed. */
 export const fiscalProfileInputSchema = z
   .strictObject({
@@ -90,6 +163,7 @@ export const fiscalProfileInputSchema = z
     payroll12m: optional(amount),
     salesMix: z.array(salesMixLineSchema).max(200).default([]),
     creditablePurchases: z.array(purchaseLineSchema).max(50).default([]),
+    ...taxFieldsSchema,
   })
   .refine(
     (p) =>
@@ -99,6 +173,10 @@ export const fiscalProfileInputSchema = z
   .refine((p) => salesMixIssues(p.salesMix).length === 0, {
     message: "salesMix: use one basis; shares must total 100",
     path: ["salesMix"],
+  })
+  .refine((p) => p.stProducts === undefined || stProductsTotalOk(p.stProducts), {
+    message: "stProducts: shares total more than 100",
+    path: ["stProducts"],
   })
   .refine((p) => !p.regimeConfirmed || p.regime !== null, {
     message: "regimeConfirmed needs a regime",

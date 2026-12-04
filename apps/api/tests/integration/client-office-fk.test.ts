@@ -32,6 +32,14 @@ const TABLES: Record<string, { columns: string; values: string }> = {
     columns: ", position, category, amount",
     values: ", 1, 'inputs', '10.00'",
   },
+  client_st_products: {
+    columns: ", position, ncm, share_percent",
+    values: ", 1, '22030000', '1.0000'",
+  },
+  client_state_benefits: {
+    columns: ", position, uf, description, legal_reference",
+    values: ", 1, 'SP', 'Fictício', 'Fictícia'",
+  },
   dashboard_client_mappings: { columns: ", config", values: ", '{}'" },
   dashboard_uploads: {
     columns: ", storage_path, original_filename, size_bytes, retain_until",

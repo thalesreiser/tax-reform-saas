@@ -41,6 +41,22 @@ export const PROFILE_FIELDS = [
   "salesMix",
   "creditablePurchases",
   "regimeConfirmation",
+  "proLabore12m",
+  "individualContributors12m",
+  "ratPercent",
+  "fap",
+  "fpasCode",
+  "cprbOption",
+  "presumptionActivity",
+  "accountingProfit12m",
+  "irpjAdditions12m",
+  "irpjExclusions12m",
+  "irpjPriorLosses",
+  "csllAdditions12m",
+  "csllExclusions12m",
+  "csllPriorLosses",
+  "stProducts",
+  "stateBenefits",
 ] as const
 const lineCount = z.number().int().min(0).max(1000)
 
@@ -67,6 +83,9 @@ export const AUDIT_METADATA = {
     fields: z.array(z.enum(PROFILE_FIELDS)),
     salesMixLines: lineCount,
     creditablePurchaseLines: lineCount,
+    /** BE-02.3b; absent on events recorded before it. */
+    stProductLines: lineCount.optional(),
+    stateBenefitLines: lineCount.optional(),
   }),
   "client.regime_confirmed": z.strictObject({ regime: z.enum(FISCAL_REGIMES) }),
   /** The new version only; the mapping itself (source column names) is never logged. */
