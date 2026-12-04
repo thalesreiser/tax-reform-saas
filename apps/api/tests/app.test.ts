@@ -152,12 +152,6 @@ describe("GET /openapi.json", () => {
             post: z.object({
               description: z.string(),
               security: z.array(z.record(z.string(), z.unknown())),
-              requestBody: z.object({
-                content: z.object({
-                  // @fastify/swagger moves the schema examples to the media type.
-                  "application/json": z.object({ examples: z.record(z.string(), z.unknown()) }),
-                }),
-              }),
               responses: z.record(z.string(), z.unknown()),
             }),
           }),
@@ -165,6 +159,9 @@ describe("GET /openapi.json", () => {
       })
       .parse(res.json())
     expect(doc.info.description).toContain("Retry-After")
+    // The request example (fictional NCM) and the problem example are in the document.
+    expect(res.body).toContain("84713012")
+    expect(res.body).toContain("LOCATION_MISSING")
     const post = doc.paths["/v1/calculations/"].post
     expect(post.security).toEqual([{ apiKey: [] }])
     expect(Object.keys(post.responses)).toEqual(expect.arrayContaining(["200", "401", "429"]))
