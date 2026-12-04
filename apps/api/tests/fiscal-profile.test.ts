@@ -181,3 +181,73 @@ describe("profileCompleteness", () => {
     expect(result.needs.currentTaxes).toEqual([])
   })
 })
+
+describe("payroll, profit, ST and benefits (BE-02.3b, ADR 012)", () => {
+  // Fictional values; the legal reference is an example of the shape only.
+  const taxFields = {
+    proLabore12m: "60000.00",
+    individualContributors12m: "12000",
+    ratPercent: "2",
+    fap: "1.0500",
+    fpasCode: "515",
+    cprbOption: false,
+    presumptionActivity: "services",
+    accountingProfit12m: "-15000.50",
+    irpjAdditions12m: "1000",
+    irpjExclusions12m: "0",
+    irpjPriorLosses: "5000",
+    csllAdditions12m: "1000",
+    csllExclusions12m: "0",
+    csllPriorLosses: "5000",
+    stProducts: [{ ncm: "2203.00.00", cest: "03.021.00", sharePercent: "25.5" }],
+    stateBenefits: [
+      {
+        uf: "RS",
+        code: "EX-1",
+        description: "Crédito presumido fictício",
+        legalReference: "Lei X",
+      },
+    ],
+  }
+
+  it("leaves the new fields undefined when omitted, so stored values are kept", () => {
+    const result = parse(body)
+    expect(result.success).toBe(true)
+    expect(result.data?.stProducts).toBeUndefined()
+    expect(result.data?.fap).toBeUndefined()
+  })
+
+  it("accepts the fields, a loss as profit and strips code punctuation", () => {
+    const result = parse({ ...body, ...taxFields })
+    expect(result.success).toBe(true)
+    expect(result.data?.accountingProfit12m).toBe("-15000.50")
+    expect(result.data?.stProducts?.[0]).toMatchObject({ ncm: "22030000", cest: "0302100" })
+  })
+
+  it("accepts null to clear a field", () => {
+    expect(parse({ ...body, fap: null, stProducts: [] }).success).toBe(true)
+  })
+
+  it.each([
+    ["fap", "0.4999"],
+    ["fap", "2.0001"],
+    ["fpasCode", "51"],
+    ["ratPercent", "100.5"],
+    ["presumptionActivity", "lucro"],
+    ["proLabore12m", "-1.00"],
+    ["irpjPriorLosses", 5000],
+    ["cprbOption", "yes"],
+  ])("rejects %s = %s", (field, value) => {
+    expect(parse({ ...body, ...taxFields, [field]: value }).success).toBe(false)
+  })
+
+  it("rejects ST shares above 100 % and incomplete lines", () => {
+    const st = (sharePercent: string) => ({ ncm: "22030000", sharePercent })
+    expect(parse({ ...body, stProducts: [st("60"), st("40")] }).success).toBe(true)
+    expect(parse({ ...body, stProducts: [st("60"), st("40.0001")] }).success).toBe(false)
+    expect(parse({ ...body, stProducts: [{ ncm: "22030000" }] }).success).toBe(false)
+    const benefit = { uf: "SP", description: "Benefício fictício" }
+    expect(parse({ ...body, stateBenefits: [benefit] }).success).toBe(false)
+    expect(parse({ ...body, stateBenefits: [{ ...benefit, uf: "XX" }] }).success).toBe(false)
+  })
+})
