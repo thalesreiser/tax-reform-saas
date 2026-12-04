@@ -16,14 +16,14 @@ repository, one pull request. Estimates are hours of focused work. The stack is 
 | Extension | 6 | 29 h | 29 h |
 | Financial dashboard | 15 | 54 h | 44 h |
 | Financial reports | 9 | 28 h | 0 h |
-| Domínio connector | 16 | 60 h | 0 h |
+| Domínio connector | 18 | 70 h | 0 h |
 | Business | 5 | 14 h | 14 h |
-| **Total** | **124** | **497 h** | **388 h** |
+| **Total** | **126** | **507 h** | **388 h** |
 
 At 25 h per week the M scope takes about 15.5 weeks; at 20 h per week, 19.5 weeks (Q-03). The PNL track adds 44 h of M work. The wider comparison scope of [ADR 012](adr/012-wider-comparison-scope.md) (IRPJ, CSLL, CPP, and ICMS-ST, DIFAL and state benefits for RS and SP) added 47 h of M work on 2026-12-04. The core-and-add-ons decision of
 [ADR 013](adr/013-core-and-add-on-modules.md) added the module entitlement (BE-04.3, 3 h of M work)
 and the REL track (28 h, all S, after launch) on 2026-12-04. The Domínio local connector of
-[ADR 014](adr/014-dominio-local-connector.md) added the DOM track (60 h, all S, after launch) on
+[ADR 014](adr/014-dominio-local-connector.md) added the DOM track (70 h, all S, after launch) on
 2026-12-04.
 
 ## Process
@@ -375,7 +375,9 @@ Add-on data from Domínio (Thomson Reuters), the office's accounting system
 ([ADR 014](adr/014-dominio-local-connector.md)): a local connector installed at the office reads the
 on-premise database over ODBC with the read-only external user and pushes chart of accounts, entries
 (razão) and balancete per client company to our API. The data source is chosen per end client
-(uploads, Conta Azul or Domínio); both feed the same PNL and REL marts. Priority S: after launch, and
+(uploads, Conta Azul or Domínio); all feed the same PNL and REL marts. Domínio Web offices use the
+same connector on the downloaded backup (.dom), batch and usually monthly, or upload Domínio report
+exports in their fixed layout when they do not want to install anything. RPA was rejected. Priority S: after launch, and
 after the PNL track is in production. Shipping (DOM-06.3) is blocked by the Thomson Reuters
 confirmation (Q-09), design and build are not.
 
@@ -386,7 +388,7 @@ confirmation (Q-09), design and build are not.
 | DOM-01.1 | Thomson Reuters confirmation: partner registration (Integração com ERP), commercial use of the external user, visible tables (manual, Thales) | RF-26 | S | 2 h | Q-09 |
 | DOM-01.2 | Schema discovery on a test Domínio installation with fictional data: companies, chart of accounts, entries, balances, version table; spike doc | RF-26 | S | 6 h | Q-11 |
 
-### DOM-02 - Connector service (17 h)
+### DOM-02 - Connector service (22 h)
 
 | ID | Task | Req. | Prio. | Est. | Depends on |
 |---|---|---|---|---|---|
@@ -394,6 +396,7 @@ confirmation (Q-09), design and build are not.
 | DOM-02.2 | ODBC read (SQL Anywhere 16/17) of companies, chart of accounts, entries and balancete; schema-version check before each run | RF-26 | S | 6 h | DOM-02.1 |
 | DOM-02.3 | Incremental sync with local watermark, batching, retries and backoff over outbound HTTPS | RF-26 | S | 4 h | DOM-02.2, DOM-03.2 |
 | DOM-02.4 | Local CLI for setup: ODBC DSN, pairing code exchange, token stored with DPAPI, status | RF-26 | S | 3 h | DOM-02.1, DOM-03.1 |
+| DOM-02.5 | Domínio Web backup mode: extract `contabil.db` from the .dom file, open it locally over ODBC, push the same data in batch, delete the extract | RF-26 | S | 5 h | DOM-02.2, DOM-02.3 |
 
 ### DOM-03 - API (10 h)
 
@@ -403,12 +406,13 @@ confirmation (Q-09), design and build are not.
 | DOM-03.2 | Ingestion endpoints under RLS with connector-token auth, payload validation, audit log | RF-26, RF-18 | S | 4 h | DOM-03.1, PNL-01.2 |
 | DOM-03.3 | Mapping Domínio companies to clients by CNPJ; data source per client (uploads, Conta Azul, Domínio) | RF-26 | S | 3 h | DOM-03.2, BE-02.2 |
 
-### DOM-04 - Data (8 h)
+### DOM-04 - Data (13 h)
 
 | ID | Task | Req. | Prio. | Est. | Depends on |
 |---|---|---|---|---|---|
 | DOM-04.1 | dbt staging models from Domínio ledger and balancete into the existing intermediate models, so both sources feed the PNL and REL marts | RF-26, RF-24 | S | 5 h | DOM-01.2, PNL-01.3, REL-01.2, REL-01.3 |
 | DOM-04.2 | Chart of accounts to dashboard categories and DRE lines *(validation)* | RF-26, RF-24 | S | 3 h | DOM-04.1, REL-01.1 |
+| DOM-04.3 | Parser for Domínio report exports (balancete, DRE, razão; XLSX/CSV, fixed layout, no column mapping) in the upload flow, feeding the same marts | RF-26 | S | 5 h | Q-12, DOM-04.1, PNL-02.2 |
 
 ### DOM-05 - Release and operations (9 h)
 
@@ -432,6 +436,10 @@ confirmation (Q-09), design and build are not.
 - **DOM-03.2:** a new integration contract for the connector, versioned; changes are Thales's
   decision like any API contract.
 - **DOM-04.2:** the partner accountant approves the mapping; the approved example becomes a dbt test.
+- **DOM-02.5:** the backup stays on the office machine; only the mapped companies are pushed.
+- **DOM-04.3:** needs sample exports with fictional data (Q-12); fixture files are fictional only.
+- **DOM-01.1:** also asks whether reading the Domínio Web backup is allowed and whether a Domínio
+  Web read API exists or is planned.
 - **DOM-06.3:** blocked by DOM-01.1 (Q-09): no shipping before Thomson Reuters confirms.
 
 ## Business

@@ -45,7 +45,7 @@ Add-on modules, enabled per office (ADR 013):
 
 Data sources for the add-ons are chosen per end client: uploaded files, **Conta Azul** (the end
 client's ERP) or **Domínio** (the office's accounting system) through a local connector installed at
-the office ([ADR 014](adr/014-dominio-local-connector.md), after launch).
+the office, or for Domínio Web from its backup file or exported reports ([ADR 014](adr/014-dominio-local-connector.md), after launch).
 
 ## Scope of the MVP (about 12 weeks, one developer)
 

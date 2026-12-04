@@ -23,7 +23,7 @@ Priorities: **M** must for the MVP, **S** should (right after launch), **C** cou
 | RF-15 | A TypeScript SDK is published | M |
 | RF-16 | The browser extension reads the invoice form in the target issuer, calls the API and fills the IBS/CBS fields | M |
 | RF-17 | The office subscribes to a plan with Pix, boleto or card; plan limits are enforced; add-on modules are billed per office, one flat price per add-on ([ADR 013](adr/013-core-and-add-on-modules.md)) | M |
-| RF-26 | The data source of the add-on modules is chosen per end client: uploaded files, Conta Azul, or Domínio through a local connector at the office that reads the database with the read-only external user and pushes chart of accounts, entries and balancete per client company; both sources feed the same marts ([ADR 014](adr/014-dominio-local-connector.md)) | S |
+| RF-26 | The data source of the add-on modules is chosen per end client: uploaded files, Conta Azul, or Domínio through a local connector at the office that reads the database with the read-only external user and pushes chart of accounts, entries and balancete per client company; for Domínio Web, the connector reads the downloaded backup (.dom) locally, or the office uploads Domínio report exports in their fixed layout; all sources feed the same marts ([ADR 014](adr/014-dominio-local-connector.md)) | S |
 | RF-18 | Actions on clients, simulations and keys are written to an audit log | M |
 | RF-19 | A client's data can be exported and deleted on request (LGPD) | M |
 | RF-20 | A PHP SDK is published | S |
