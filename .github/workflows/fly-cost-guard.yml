@@ -1,0 +1,130 @@
+name: Fly cost guard
+
+# Keeps Fly.io staging under the US$ 5/month Free allowance (deploy/README.md, Cost guard). Fly has
+# no hard spending cap, so every 10 minutes this adds an upper bound of the machines' cost since the
+# previous run to a ledger (one issue labelled `fly-cost-ledger`). At LIMIT_USD it scales every app
+# to zero machines (nothing left for the proxy to auto start) and disables the deploy and uptime
+# workflows. On the 1st of the next month, or on a manual reset, it re-enables them and redeploys.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "check, or reset (re-enable deploys after a trip; only useful if under the limit)"
+        type: choice
+        options: [check, reset]
+        default: check
+
+concurrency:
+  group: fly-cost-guard
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # Trip threshold in US$ for the month; the script never accepts more than 4.50.
+  LIMIT_USD: ${{ vars.FLY_COST_LIMIT_USD || '4.00' }}
+  # Month-to-date cost assumed on the very first run (read it on the Fly Billing page).
+  SEED_USD: ${{ vars.FLY_COST_SEED_USD || '1.50' }}
+  FLYCTL_VERSION: 0.5.16
+
+jobs:
+  guard:
+    name: Check month-to-date cost
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: staging
+    permissions:
+      contents: read
+      issues: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - name: Read the ledger
+        id: ledger
+        run: |
+          issue=$(gh issue list --label fly-cost-ledger --state open --limit 1 --json number --jq '.[0].number // empty')
+          if [ -z "$issue" ]; then
+            gh label create fly-cost-ledger --color 0E8A16 --description "Fly cost guard ledger" --force
+            issue=$(gh issue create --title "Fly cost guard ledger" --label fly-cost-ledger \
+              --body "Written by the Fly cost guard workflow. Do not edit." | grep -o '[0-9]*$')
+          fi
+          gh issue view "$issue" --json body --jq .body \
+            | sed -n '/^```json$/,/^```$/p' | sed '1d;$d' > ledger-in.json
+          echo "issue=$issue" >> "$GITHUB_OUTPUT"
+
+      - name: Add the cost since the last run
+        id: cost
+        env:
+          ACTION: ${{ inputs.action || 'check' }}
+          FLY_TOKENS: |
+            trs-tax-api=${{ secrets.FLY_TOKEN_API }}
+            trs-engine-rr=${{ secrets.FLY_TOKEN_ENGINE_RR }}
+            trs-engine-sn=${{ secrets.FLY_TOKEN_ENGINE_SN }}
+        run: LEDGER="$(cat ledger-in.json)" python3 .github/scripts/fly_cost_guard.py
+
+      - name: Save the ledger
+        if: always() && steps.cost.outcome == 'success'
+        env:
+          ISSUE: ${{ steps.ledger.outputs.issue }}
+        run: |
+          {
+            echo "Written by the Fly cost guard workflow. Do not edit."
+            echo
+            echo "Month-to-date upper bound: US\$ ${{ steps.cost.outputs.total }} (limit US\$ $LIMIT_USD)."
+            echo
+            echo '```json'
+            cat ledger.json
+            echo
+            echo '```'
+          } > body.md
+          gh issue edit "$ISSUE" --body-file body.md
+          echo "Month-to-date upper bound: US\$ ${{ steps.cost.outputs.total }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
+        if: steps.cost.outputs.tripped == 'true'
+        with:
+          version: ${{ env.FLYCTL_VERSION }}
+
+      # Repeated on every run while tripped, so a machine created meanwhile is removed too.
+      - name: Scale every app to zero and stop deploys
+        if: steps.cost.outputs.tripped == 'true'
+        env:
+          TOKEN_API: ${{ secrets.FLY_TOKEN_API }}
+          TOKEN_RR: ${{ secrets.FLY_TOKEN_ENGINE_RR }}
+          TOKEN_SN: ${{ secrets.FLY_TOKEN_ENGINE_SN }}
+          ISSUE: ${{ steps.ledger.outputs.issue }}
+        run: |
+          failed=0
+          for pair in "trs-tax-api:$TOKEN_API" "trs-engine-rr:$TOKEN_RR" "trs-engine-sn:$TOKEN_SN"; do
+            app="${pair%%:*}"
+            FLY_API_TOKEN="${pair#*:}" flyctl scale count 0 --app "$app" --yes || failed=1
+          done
+          for wf in deploy-staging.yml uptime.yml; do
+            if [ "$(gh workflow view "$wf" --json state --jq .state)" = "active" ]; then
+              gh workflow disable "$wf"
+              gh issue comment "$ISSUE" --body "Limit reached at $(date -u +%FT%TZ): apps scaled to 0, $wf disabled."
+            fi
+          done
+          echo "::warning::Fly cost limit reached; staging is off until next month or a reset"
+          exit "$failed"
+
+      - name: Resume deploys and uptime
+        if: steps.cost.outputs.resume == 'true'
+        env:
+          ISSUE: ${{ steps.ledger.outputs.issue }}
+        run: |
+          gh workflow enable deploy-staging.yml
+          gh workflow enable uptime.yml
+          # Recreates the machines from develop.
+          gh workflow run deploy-staging.yml --ref develop
+          gh issue comment "$ISSUE" --body "Resumed at $(date -u +%FT%TZ): workflows enabled, staging redeploying."
