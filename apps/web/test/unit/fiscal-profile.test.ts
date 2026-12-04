@@ -7,6 +7,7 @@ import {
   parseDecimal,
   profileBody,
   resumeStep,
+  scaled4,
   splitCodes,
   stepEnabled,
   stepsFor,
@@ -51,7 +52,8 @@ const DRAFT: FiscalProfile = {
 describe("fiscal profile steps", () => {
   it("shows only the regime step until a regime is chosen", () => {
     expect(stepsFor(null)).toEqual(["regime", "activity", "revenue", "payroll"])
-    expect(stepsFor("lucro_real")).toEqual(["regime", "activity", "revenue", "payroll"])
+    expect(stepsFor("lucro_real")).toEqual(["regime", "activity", "revenue", "profit", "payroll"])
+    expect(stepsFor("lucro_presumido")).toEqual(["regime", "activity", "revenue", "payroll"])
   })
 
   it("lists the following steps as disabled until a regime is chosen", () => {
@@ -72,7 +74,14 @@ describe("fiscal profile steps", () => {
     expect(resumeStep({ ...revenue, payroll12m: "10.00" })).toBe("payroll")
     const presumido = { ...DRAFT, regime: "lucro_presumido" as const, regimeConfirmed: true }
     expect(resumeStep({ ...presumido, revenue12m: "1.00", mainCnae: null })).toBe("activity")
-    expect(resumeStep({ ...presumido, revenue12m: "1.00" })).toBe("payroll")
+    expect(resumeStep({ ...presumido, revenue12m: "1.00" })).toBe("activity")
+    const activity = { ...presumido, revenue12m: "1.00", presumptionActivity: "services" }
+    expect(resumeStep(activity)).toBe("payroll")
+    const real = { ...DRAFT, regime: "lucro_real" as const, regimeConfirmed: true }
+    expect(resumeStep({ ...real, revenue12m: "1.00" })).toBe("profit")
+    expect(resumeStep({ ...real, revenue12m: "1.00", accountingProfit12m: "-5.00" })).toBe(
+      "payroll",
+    )
   })
 
   it("drops the read-only fields from the PUT body", () => {
@@ -118,6 +127,20 @@ describe("step validation", () => {
     rbt12: "",
     simplesAnnex: "",
     payroll12m: "",
+    presumptionActivity: "",
+    accountingProfit12m: "-1.234,56",
+    irpjAdditions12m: "",
+    irpjExclusions12m: "",
+    irpjPriorLosses: "",
+    csllAdditions12m: "",
+    csllExclusions12m: "",
+    csllPriorLosses: "",
+    proLabore12m: "",
+    individualContributors12m: "",
+    ratPercent: "1,5",
+    fap: "0,5",
+    fpasCode: "515",
+    cprbOption: "",
   }
   const schema = fiscalStepSchema(t)
   const ok = (patch: Record<string, unknown>) => schema.safeParse({ ...base, ...patch }).success
@@ -128,7 +151,21 @@ describe("step validation", () => {
     [{ mainCnae: "123" }],
     [{ secondaryCnaes: "6201501, 12" }],
     [{ regime: "", regimeConfirmed: true }],
+    [{ irpjAdditions12m: "-1,00" }],
+    [{ ratPercent: "100,0001" }],
+    [{ ratPercent: "1,23456" }],
+    [{ fap: "0,4999" }],
+    [{ fap: "2,0001" }],
+    [{ fpasCode: "51" }],
   ])("rejects %o", (patch) => expect(ok(patch)).toBe(false))
+  it.each([[{ ratPercent: "100" }], [{ fap: "2" }], [{ fap: "1,2345" }]])("accepts %o", (patch) =>
+    expect(ok(patch)).toBe(true),
+  )
+  it("scales decimal text without float math", () => {
+    expect(scaled4("0.5")).toBe(5000n)
+    expect(scaled4("100")).toBe(1000000n)
+    expect(scaled4("1.2345")).toBe(12345n)
+  })
   it("maps API failures to messages", () => {
     expect(fiscalErrorKey({ response: { status: 412 } })).toBe("fiscal.errors.stale")
     expect(fiscalErrorKey({ response: { status: 400 } })).toBe("fiscal.errors.invalid")
