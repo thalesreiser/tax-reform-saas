@@ -71,6 +71,14 @@ const configSchema = z.object({
     .default("https://brasilapi.com.br/api/cnpj/v1"),
   CNPJ_LOOKUP_TIMEOUT_MS: z.coerce.number().int().min(500).max(30_000).default(8000),
   /**
+   * Server-side secret (pepper) of the API key hashes: HMAC-SHA-256(pepper, secret). At least 32
+   * characters, random per environment; changing it invalidates every issued key. API key
+   * management and Bearer authentication answer 503 when unset.
+   */
+  API_KEY_PEPPER: z.string().min(32, "Must be at least 32 characters").optional(),
+  /** Marker in issued keys (`trs_live_` / `trs_test_`); only keys of this environment are accepted. */
+  API_KEY_ENVIRONMENT: z.enum(["live", "test"]).default("test"),
+  /**
    * Supabase project URL for the dashboard's raw files (ADR 010), one
    * private bucket per office; uploads answer 503 when unset.
    * The service key (SUPABASE_SERVICE_ROLE_KEY) is read from the environment at call time and is
