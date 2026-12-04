@@ -41,17 +41,46 @@ export const invoiceItemSchema = z
     message: "Send ncm (goods) or nbs (services), not both",
   })
 
-export const invoiceSchema = z.strictObject({
-  issuedAt: z.iso
-    .datetime({ offset: true })
-    .describe("Taxable event date and time with offset, e.g. 2027-01-15T10:00:00-03:00"),
-  uf: z.enum(UFS).optional().describe("Default: the client's fiscal profile"),
-  municipalityCode: code(CODE_FORMATS.municipality, "Municipality")
-    .optional()
-    .describe("IBGE code; default: the client's fiscal profile"),
-  documentModel: z.number().int().min(1).max(99).optional().describe("e.g. 55 = NF-e, 65 = NFC-e"),
-  items: z.array(invoiceItemSchema).min(1).max(MAX_ITEMS),
-})
+export const invoiceSchema = z
+  .strictObject({
+    issuedAt: z.iso
+      .datetime({ offset: true })
+      .describe("Taxable event date and time with offset, e.g. 2027-01-15T10:00:00-03:00"),
+    uf: z.enum(UFS).optional().describe("Default: the client's fiscal profile"),
+    municipalityCode: code(CODE_FORMATS.municipality, "Municipality")
+      .optional()
+      .describe("IBGE code; default: the client's fiscal profile"),
+    documentModel: z
+      .number()
+      .int()
+      .min(1)
+      .max(99)
+      .optional()
+      .describe("e.g. 55 = NF-e, 65 = NFC-e"),
+    items: z.array(invoiceItemSchema).min(1).max(MAX_ITEMS),
+  })
+  .meta({
+    description: "One invoice: the issue date and its items. Fictional example data.",
+    examples: [
+      {
+        issuedAt: "2027-01-15T10:00:00-03:00",
+        uf: "SP",
+        municipalityCode: "3550308",
+        documentModel: 55,
+        items: [
+          {
+            ncm: "84713012",
+            cst: "000",
+            cClassTrib: "000001",
+            taxBase: "1000.00",
+            quantity: "1",
+            unit: "UN",
+            nominalRates: { cbs: "0.9", ibsState: "0.1", ibsMunicipal: "0" },
+          },
+        ],
+      },
+    ],
+  })
 
 export type Invoice = z.output<typeof invoiceSchema>
 export interface Location {
