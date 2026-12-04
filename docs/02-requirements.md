@@ -22,13 +22,15 @@ Priorities: **M** must for the MVP, **S** should (right after launch), **C** cou
 | RF-14 | API usage is rate-limited and metered per office and per key | M |
 | RF-15 | A TypeScript SDK is published | M |
 | RF-16 | The browser extension reads the invoice form in the target issuer, calls the API and fills the IBS/CBS fields | M |
-| RF-17 | The office subscribes to a plan with Pix, boleto or card; plan limits are enforced | M |
+| RF-17 | The office subscribes to a plan with Pix, boleto or card; plan limits are enforced; add-on modules are billed per office, one flat price per add-on ([ADR 013](adr/013-core-and-add-on-modules.md)) | M |
 | RF-18 | Actions on clients, simulations and keys are written to an audit log | M |
 | RF-19 | A client's data can be exported and deleted on request (LGPD) | M |
 | RF-20 | A PHP SDK is published | S |
 | RF-21 | IPI in the current-tax engine | S |
 | RF-22 | ICMS-ST, DIFAL and state benefits, starting with RS and SP; other UFs after launch ([ADR 012](adr/012-wider-comparison-scope.md)) | M |
 | RF-23 | The comparison includes IRPJ, CSLL and CPP for Simples Nacional, Lucro Presumido and Lucro Real ([ADR 012](adr/012-wider-comparison-scope.md)) | M |
+| RF-24 | The Relatórios financeiros add-on shows, per client, the DRE by competência and the realised cash flow side by side, from the same data sources as the dashboard, with a print/PDF version ([ADR 013](adr/013-core-and-add-on-modules.md)) | S |
+| RF-25 | Add-on modules (Painel por cliente, Relatórios financeiros) are enabled per office; routes and screens of a module not enabled are blocked ([ADR 013](adr/013-core-and-add-on-modules.md)) | M |
 
 ## Non-functional
 

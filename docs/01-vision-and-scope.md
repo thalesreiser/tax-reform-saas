@@ -21,7 +21,9 @@ reformed one for a specific company.
 
 ## Product
 
-A SaaS sold to **accounting offices**. Each office onboards its client companies and gets:
+A SaaS sold to **accounting offices** as a **core system, the tax calculator** (items 1-3 below),
+plus **two paid add-on modules** billed per office with a flat price each
+([ADR 013](adr/013-core-and-add-on-modules.md)). Each office onboards its client companies and gets:
 
 1. **Simulator (for the business owner):** current burden vs reform burden, year by year from 2026
    to 2033, per tax, including Simples Nacional vs regular regime vs Simples with IBS/CBS paid
@@ -33,6 +35,13 @@ A SaaS sold to **accounting offices**. Each office onboards its client companies
      ready XML group for the invoice, using the client's fiscal profile as defaults.
    - **Browser extension** that reads the invoice form in a web issuer (first target: Emissor
      Nacional da NFS-e, decided in Q-07), calls the API and fills the IBS/CBS fields.
+
+Add-on modules, enabled per office (ADR 013):
+
+4. **Painel por cliente:** financial dashboard per client, on a cash basis, from uploaded CSV/XLSX
+   files or the Conta Azul integration ([ADR 010](adr/010-dashboard-module.md)).
+5. **Relatórios financeiros:** DRE by competência and realised cash flow side by side, from the same
+   data sources as the dashboard. Ships after launch.
 
 ## Scope of the MVP (about 12 weeks, one developer)
 
@@ -48,11 +57,12 @@ A SaaS sold to **accounting offices**. Each office onboards its client companies
 - Multi-tenant dashboard, simulator, PDF report, share link.
 - Public API with keys, rate limit and metering; TypeScript SDK.
 - Extension for one web issuer.
-- Subscription billing.
+- Subscription billing, with the add-on modules billed per office.
 - Beta with 2-3 accounting offices.
 
 **Out (backlog):** ICMS-ST, DIFAL and state benefits outside RS and SP, Zona Franca rules, ERP
-marketplace apps, issuing invoices ourselves, PHP SDK (after MVP).
+marketplace apps, issuing invoices ourselves, PHP SDK and the Relatórios financeiros module (after
+MVP).
 
 ## Users
 
