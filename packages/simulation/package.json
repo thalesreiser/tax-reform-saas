@@ -1,0 +1,33 @@
+{
+  "name": "@trs/simulation",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@trs/engine-client": "workspace:*",
+    "@trs/shared-types": "workspace:*",
+    "@trs/tax-legacy": "workspace:*",
+    "decimal.js": "catalog:"
+  },
+  "devDependencies": {
+    "@trs/eslint-config": "workspace:*",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

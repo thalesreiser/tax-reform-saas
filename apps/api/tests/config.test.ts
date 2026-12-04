@@ -26,6 +26,8 @@ describe("loadConfig", () => {
       SENTRY_ENVIRONMENT: "development",
       SENTRY_TRACES_SAMPLE_RATE: 0,
       API_KEY_ENVIRONMENT: "test",
+      API_RATE_LIMIT_PER_KEY_PER_MINUTE: 60,
+      API_RATE_LIMIT_PER_OFFICE_PER_MINUTE: 300,
     })
   })
 

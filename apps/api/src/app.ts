@@ -19,8 +19,10 @@ import { createDb } from "./db/client.js"
 import { configOriginPolicy, isAllowedOrigin } from "./origins.js"
 import { errorHandler, problem, sendProblem } from "./problem.js"
 import { registerApiKeyAuth } from "./api-keys/plugin.js"
+import { apiRateLimiter } from "./api-keys/rate-limit.js"
 import { apiKeyRoutes } from "./routes/api-keys.js"
 import { auditRoutes } from "./routes/audit.js"
+import { calculationRoutes, profileDefaults } from "./routes/calculations.js"
 import { clientRoutes } from "./routes/clients.js"
 import { dashboardRoutes } from "./routes/dashboard.js"
 import { dashboardMappingRoutes } from "./routes/dashboard-mapping.js"
@@ -115,12 +117,15 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
   const mailer = deps.mailer ?? new LogMailer(base.log, config.NODE_ENV === "production")
   const auth = createAuth({ config, db, mailer, log: base.log, origins })
   registerAuth(base, { auth, db, baseUrl: config.BETTER_AUTH_URL })
-  // Bearer API keys of the public API (BE-03.1); BE-03.2 plugs rate limit and metering into
-  // `onAuthenticated`.
+  // Bearer API keys of the public API (BE-03.1), rate-limited and metered in Postgres (BE-03.2).
   registerApiKeyAuth(base, {
     db,
     pepper: config.API_KEY_PEPPER,
     environment: config.API_KEY_ENVIRONMENT,
+    onAuthenticated: apiRateLimiter(db, {
+      perKeyPerMinute: config.API_RATE_LIMIT_PER_KEY_PER_MINUTE,
+      perOfficePerMinute: config.API_RATE_LIMIT_PER_OFFICE_PER_MINUTE,
+    }),
   })
 
   const app = base.withTypeProvider<ZodTypeProvider>()
@@ -138,6 +143,7 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
         { name: "office", description: "The signed-in user's office: settings, logo, members" },
         { name: "reference", description: "Reference data of the official engines (cached)" },
         { name: "clients", description: "Client companies of the office and CNPJ lookup" },
+        { name: "calculations", description: "Public API: CBS, IBS and IS of an invoice" },
       ],
       components: {
         securitySchemes: {
@@ -160,6 +166,14 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
     engineUrl: config.ENGINE_REGIME_REGULAR_URL,
     timeoutMs: config.ENGINE_TIMEOUT_MS,
     ttlSeconds: config.REFERENCE_CACHE_TTL_SECONDS,
+  })
+
+  await app.register(calculationRoutes, {
+    prefix: "/v1/calculations",
+    authenticate: [app.requireApiKey("calculations:write")],
+    loadDefaults: profileDefaults(db),
+    engineUrl: config.ENGINE_REGIME_REGULAR_URL,
+    timeoutMs: config.ENGINE_TIMEOUT_MS,
   })
 
   await app.register(clientRoutes, {
