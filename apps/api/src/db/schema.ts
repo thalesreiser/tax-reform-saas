@@ -157,6 +157,21 @@ export const PURCHASE_CATEGORIES = [
   "other",
 ] as const
 
+/**
+ * Lucro Presumido activity groups of Lei 9.249/1995 art. 15 (and art. 20 for CSLL). Classification
+ * only: the presumption percentages live in packages/tax-legacy (MOT-02.8).
+ */
+export const PRESUMPTION_ACTIVITIES = [
+  "fuel_resale",
+  "goods_and_industry",
+  "hospital_services",
+  "cargo_transport",
+  "passenger_transport",
+  "small_services",
+  "financial",
+  "services",
+] as const
+
 /** R$ amounts: numeric(15, 2), read and written as decimal strings (never JS numbers). */
 const amount = (name: string) => numeric(name, { precision: 15, scale: 2 })
 const inList = (values: readonly string[]) => sql.raw(values.map((v) => `'${v}'`).join(", "))
@@ -202,6 +217,30 @@ export const clientFiscalProfiles = pgTable(
     revenue12m: amount("revenue_12m"),
     /** Payroll of the last 12 months (factor R), optional. */
     payroll12m: amount("payroll_12m"),
+    /*
+     * BE-02.3b (ADR 012): payroll inputs of CPP, Lucro Presumido activity and Lucro Real profit.
+     * All 12-month totals in R$; every field is optional while the accountant fills the profile.
+     */
+    proLabore12m: amount("pro_labore_12m"),
+    /** Payments to individual contributors (contribuintes individuais, e.g. self-employed). */
+    individualContributors12m: amount("individual_contributors_12m"),
+    /** RAT/GILRAT percent (Lei 8.212/1991 art. 22, II). */
+    ratPercent: numeric("rat_percent", { precision: 7, scale: 4 }),
+    /** FAP multiplier, 0.5000 to 2.0000 (Decreto 3.048/1999 art. 202-A). */
+    fap: numeric("fap", { precision: 5, scale: 4 }),
+    fpasCode: char("fpas_code", { length: 3 }),
+    /** CPRB (Lei 12.546/2011) chosen instead of CPP on payroll; null when not informed. */
+    cprbOption: boolean("cprb_option"),
+    presumptionActivity: text("presumption_activity"),
+    /** Lucro Real: accounting profit before IRPJ/CSLL (negative for a loss). */
+    accountingProfit12m: amount("accounting_profit_12m"),
+    irpjAdditions12m: amount("irpj_additions_12m"),
+    irpjExclusions12m: amount("irpj_exclusions_12m"),
+    irpjPriorLosses: amount("irpj_prior_losses"),
+    csllAdditions12m: amount("csll_additions_12m"),
+    csllExclusions12m: amount("csll_exclusions_12m"),
+    /** CSLL negative base of prior periods. */
+    csllPriorLosses: amount("csll_prior_losses"),
     confirmedBy: uuid("confirmed_by"),
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
     version: integer("version").notNull().default(1),
@@ -213,6 +252,11 @@ export const clientFiscalProfiles = pgTable(
     check(
       "client_fiscal_profiles_municipality_code_check",
       sql`${t.municipalityCode} ~ '^[0-9]{7}$'`,
+    ),
+    check("client_fiscal_profiles_fpas_code_check", sql`${t.fpasCode} ~ '^[0-9]{3}$'`),
+    check(
+      "client_fiscal_profiles_presumption_activity_check",
+      sql`${t.presumptionActivity} in (${inList(PRESUMPTION_ACTIVITIES)})`,
     ),
   ],
 )
@@ -274,6 +318,53 @@ export const clientCreditablePurchases = pgTable(
       "client_creditable_purchases_category_check",
       sql`${t.category} in (${inList(PURCHASE_CATEGORIES)})`,
     ),
+  ],
+)
+
+/** Product under ICMS-ST (RF-22, ADR 012): NCM, CEST and its share of sales. */
+export const clientStProducts = pgTable(
+  "client_st_products",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    officeId: uuid("office_id")
+      .notNull()
+      .references(() => offices.id),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => clientFiscalProfiles.clientId, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    ncm: text("ncm").notNull(),
+    cest: text("cest"),
+    description: text("description"),
+    /** Percent of the client's sales, 4 places. */
+    sharePercent: numeric("share_percent", { precision: 7, scale: 4 }).notNull(),
+  },
+  (t) => [
+    index("client_st_products_client_id_idx").on(t.clientId),
+    clientOfficeFk("client_st_products", t),
+  ],
+)
+
+/** State tax benefit declared by the accountant (RF-22, ADR 012); applying it is MOT-02.13. */
+export const clientStateBenefits = pgTable(
+  "client_state_benefits",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    officeId: uuid("office_id")
+      .notNull()
+      .references(() => offices.id),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => clientFiscalProfiles.clientId, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    uf: char("uf", { length: 2 }).notNull(),
+    code: text("code"),
+    description: text("description").notNull(),
+    legalReference: text("legal_reference").notNull(),
+  },
+  (t) => [
+    index("client_state_benefits_client_id_idx").on(t.clientId),
+    clientOfficeFk("client_state_benefits", t),
   ],
 )
 
