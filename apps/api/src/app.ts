@@ -27,6 +27,7 @@ import { clientRoutes } from "./routes/clients.js"
 import { dashboardRoutes } from "./routes/dashboard.js"
 import { dashboardMappingRoutes } from "./routes/dashboard-mapping.js"
 import { dashboardUploadRoutes } from "./routes/dashboard-uploads.js"
+import { docsRoutes } from "./routes/docs.js"
 import { fiscalProfileRoutes } from "./routes/fiscal-profile.js"
 import { healthRoutes } from "./routes/health.js"
 import { memberRoutes } from "./routes/members.js"
@@ -43,6 +44,20 @@ const REDACTED = [
   'req.headers["x-api-key"]',
   'res.headers["set-cookie"]',
 ]
+
+/** Introduction of the public reference (/docs); the policy lives in docs/api/versioning-policy.md. */
+const API_DESCRIPTION = [
+  "CBS, IBS and IS calculation for accounting offices and their clients.",
+  "",
+  "**Authentication.** Public routes take an API key of a client company as a bearer token.",
+  "**Rate limits.** 60 requests per minute per key and 300 per minute per office (provisional);",
+  "over the limit the API answers 429 with a `Retry-After` header in seconds.",
+  "**Errors.** Every error is `application/problem+json` (RFC 9457) with a `requestId`.",
+  "**Versioning.** The major version is in the path (`/v1`). Additive changes ship without notice;",
+  "breaking changes go to a new major version, and a deprecated version keeps working for at",
+  "least 12 months after `Deprecation` and `Sunset` headers announce it.",
+  "Amounts are decimal text and results are estimates while reference rates are provisional.",
+].join("\n")
 
 /**
  * Request log line: the route pattern (e.g. `/v1/clients/:id`) instead of the URL, so ids and query
@@ -135,7 +150,7 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
       openapi: "3.1.0",
       info: {
         title: "Tax reform API",
-        description: "CBS, IBS and IS calculation for accounting offices and their clients.",
+        description: API_DESCRIPTION,
         version: config.APP_VERSION,
       },
       tags: [
@@ -143,12 +158,21 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
         { name: "office", description: "The signed-in user's office: settings, logo, members" },
         { name: "reference", description: "Reference data of the official engines (cached)" },
         { name: "clients", description: "Client companies of the office and CNPJ lookup" },
-        { name: "calculations", description: "Public API: CBS, IBS and IS of an invoice" },
+        {
+          name: "calculations",
+          description: "Public API (API key): CBS, IBS and IS of an invoice by the official engine",
+        },
       ],
       components: {
         securitySchemes: {
           // Public API (BE-03.1): `trs_live_…` / `trs_test_…` keys of one client company.
-          apiKey: { type: "http", scheme: "bearer", description: "API key of a client company" },
+          apiKey: {
+            type: "http",
+            scheme: "bearer",
+            description:
+              "API key of one client company, created by its office: `Authorization: Bearer " +
+              "trs_live_…` (production) or `trs_test_…` (sandbox). Scopes limit the routes.",
+          },
         },
       },
     },
@@ -205,6 +229,7 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
   await app.register(dashboardRoutes, { db, authenticate: [app.requireOffice] })
 
   app.get("/openapi.json", { schema: { hide: true } }, () => app.swagger())
+  await app.register(docsRoutes)
 
   return app
 }
