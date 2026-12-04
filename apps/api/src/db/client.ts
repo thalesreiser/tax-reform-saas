@@ -74,8 +74,9 @@ const apiKeyLookupRowSchema = z.object({
   environment: z.string(),
   secret_hash: z.string(),
   scopes: z.array(z.string()),
-  expires_at: z.date().nullable(),
-  revoked_at: z.date().nullable(),
+  // drizzle's node-postgres session returns timestamptz as text, so coerce.
+  expires_at: z.coerce.date().nullable(),
+  revoked_at: z.coerce.date().nullable(),
 })
 export type ApiKeyLookupRow = z.output<typeof apiKeyLookupRowSchema>
 
