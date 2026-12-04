@@ -306,7 +306,7 @@ basis (`regime = caixa`), and the REL module shows both bases. Target: January 2
 
 | ID | Task | Req. | Prio. | Est. | Depends on |
 |---|---|---|---|---|---|
-| PNL-04.1 | Per-office add-on billing: flat price per module (dashboard, reports) linked to the entitlement flags | RF-17 | S | 3 h | BE-04.1, BE-04.3 |
+| PNL-04.1 | Per-office add-on billing: flat price per module (dashboard, reports, bundle; ADR 015) linked to the entitlement flags | RF-17 | S | 3 h | BE-04.1, BE-04.3 |
 | PNL-04.2 | Data processing terms cover uploaded files | — | M | 1 h | NEG-01.3 |
 | PNL-04.3 | Demo office with fictional data; retire the Astro demo | — | M | 2 h | PNL-03.2 |
 
@@ -322,7 +322,8 @@ basis (`regime = caixa`), and the REL module shows both bases. Target: January 2
   line), falling back to the Aurora violet when it is below 3:1 against the page background of the
   current colour mode.
 - **PNL-04.1:** rewritten on 2026-12-04 ([ADR 013](adr/013-core-and-add-on-modules.md)): add-ons are
-  billed per office, not per end client; prices stay open under Q-02.
+  billed per office, not per end client. Prices decided on 2026-12-04 as fractions of the minimum
+  wage ([ADR 015](adr/015-pricing.md)); the extra band price is still open under Q-02.
 - **PNL-03.6:** from INT-02.1 (RF-10) of `painel-clientes`. Needs a transactional e-mail provider,
   which is Thales's decision.
 
@@ -449,7 +450,7 @@ confirmation (Q-09), design and build are not.
 | ID | Task | Req. | Prio. | Est. | Depends on |
 |---|---|---|---|---|---|
 | NEG-01.1 | Product name and domain (manual, Thales) | — | M | 1 h | Q-01 |
-| NEG-01.2 | Pricing model (manual, Thales) | RF-17 | M | 2 h | Q-02 |
+| NEG-01.2 | Pricing model (manual, Thales): base prices decided ([ADR 015](adr/015-pricing.md)); extra band price and annual discount open | RF-17 | M | 2 h | Q-02 |
 | NEG-01.3 | Terms of use, privacy policy and disclaimer review (manual) | RF-19 | M | 3 h | NEG-01.1 |
 | NEG-01.4 | Beta with 2-3 accounting offices | — | M | 6 h | FE-03.4, BE-03.7, EXT-01.4 |
 | NEG-01.5 | Go-live | — | M | 2 h | NEG-01.4, EST-03.4, BE-05.2, all M tasks |

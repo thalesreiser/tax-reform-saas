@@ -8,7 +8,7 @@ ends in an ADR.
 | ID | Question | Recommendation | Blocks |
 |---|---|---|---|
 | Q-01 | Product name and domain | — | NEG-01.1, FE-01.2, EXT-01.6 |
-| Q-02 | Pricing: per client company, per API call, or tiers combining both | Tiers by number of client companies, API calls included with overage. Add-on modules are a flat price per office ([ADR 013](adr/013-core-and-add-on-modules.md)); their prices are still open | NEG-01.2, BE-04.1, PNL-04.1 |
+| Q-02 | Pricing: price of an extra fair-use band of 50 end clients per add-on, and whether an annual plan has a discount | Base prices decided ([ADR 015](adr/015-pricing.md)): band price as a fraction of the minimum wage, annual discount to be checked with the beta offices | NEG-01.2, NEG-01.4, BE-04.1, PNL-04.1 |
 | Q-03 | How many hours per week are available for the project | — | Schedule |
 | Q-06 | Partner accountant: availability per week, how golden cases are delivered, compensation | Spreadsheet of cases per regime, one review session per week | MOT-02.7, MOT-03.3 |
 | DEC-06 | Public API versioning and deprecation policy ([proposal](api/versioning-policy.md)); reference UI at `/docs` loaded from a CDN | Path major, 12-month window with Deprecation/Sunset headers; Scalar from jsDelivr pinned | BE-03.6, BE-03.7 |
@@ -41,3 +41,4 @@ ends in an ADR.
 | RN-01 (Q-02 of `painel-clientes`) | Cash or accrual basis: the dashboard keeps the cash basis (`regime = caixa`); the Relatórios financeiros module shows the DRE by competência and the realised cash flow side by side | 2026-12-04 | [013](adr/013-core-and-add-on-modules.md) |
 | — | Add-on data from both Conta Azul and Domínio (local connector), chosen per end client | 2026-12-04 | [014](adr/014-dominio-local-connector.md) |
 | Q-10 | Domínio Web offices: the connector reads the downloaded backup (.dom) locally, plus import of Domínio report exports as a no-install fallback; RPA rejected | 2026-12-04 | [014](adr/014-dominio-local-connector.md) |
+| Q-02 (base prices) | Monthly, per office, as fractions of the minimum wage in force: core 100%, Painel por cliente 30%, Relatórios financeiros 25%, both add-ons 45%; fair-use limit of ADR 013 unchanged | 2026-12-04 | [015](adr/015-pricing.md) |
