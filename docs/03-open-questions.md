@@ -11,6 +11,7 @@ ends in an ADR.
 | Q-02 | Pricing: per client company, per API call, or tiers combining both | Tiers by number of client companies, API calls included with overage | NEG-01.2, BE-04.1 |
 | Q-03 | How many hours per week are available for the project | — | Schedule |
 | Q-06 | Partner accountant: availability per week, how golden cases are delivered, compensation | Spreadsheet of cases per regime, one review session per week | MOT-02.7, MOT-03.3 |
+| DEC-06 | Public API versioning and deprecation policy ([proposal](api/versioning-policy.md)); reference UI at `/docs` loaded from a CDN | Path major, 12-month window with Deprecation/Sunset headers; Scalar from jsDelivr pinned | BE-03.6, BE-03.7 |
 
 ## Answered
 

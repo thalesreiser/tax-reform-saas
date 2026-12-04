@@ -24,6 +24,7 @@ const profile: SimulationProfile = {
     csll: { additions: dec("0"), exclusions: dec("0"), lossBalance: dec("0") },
   },
   payroll: { employeePayroll: dec("240000"), rat: { riskLevel: 1, fap: "1" }, fpas: "515" },
+  reform: { municipalityCode: "4314902", sales: [] },
 }
 
 /** Fake engine: fixed CBS/IBS amounts, so the tests check the orchestration, not the rates. */

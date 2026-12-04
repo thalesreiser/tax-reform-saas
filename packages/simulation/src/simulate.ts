@@ -51,6 +51,18 @@ export interface SimulationProfile {
   lucroReal: { accountingProfit: Decimal; irpj: BaseAdjustments; csll: BaseAdjustments }
   /** Annual payroll; CPRB is not simulated yet (its phase-out changes by year, see the PR). */
   payroll: Omit<CppPayrollInput, "date"> & { fpas: FpasCode }
+  /** What the official engine needs: the IBGE municipality and the annual sales mix (RF-03). */
+  reform: { municipalityCode: string; sales: ReformSale[] }
+}
+
+/** One line of the annual sales mix, classified for CBS/IBS. Goods carry `ncm`, services `nbs`. */
+export interface ReformSale {
+  ncm?: string
+  nbs?: string
+  cst: string
+  cClassTrib: string
+  /** Annual sales of the line (CBS/IBS base). */
+  amount: Decimal
 }
 
 export type EngineRegime = "REGULAR" | "SIMPLES_NACIONAL"

@@ -85,6 +85,16 @@ export function profileDefaults(db: Db): CalculationOptions["loadDefaults"] {
   }
 }
 
+const CALCULATION_DESCRIPTION = [
+  "Sends the invoice to the official Receita Federal engine and returns its totals and the",
+  "calculation memory of each item. Regime, UF and municipality default to the client's fiscal",
+  "profile. Results are estimates while reference rates are provisional.",
+  "",
+  "Errors: 400 invalid body (`errors` lists each field), 401 missing or invalid key, 403 key",
+  "without the `calculations:write` scope, 422 business rule (`code`), 429 rate limit (see the",
+  "`Retry-After` header), 502/504 engine failure or timeout, 503 engine not configured.",
+].join("\n")
+
 /** POST /v1/calculations: CBS, IBS and IS of one invoice by the official engine (RF-11). */
 export const calculationRoutes: FastifyPluginAsyncZod<CalculationOptions> = (app, options) => {
   const engine =
@@ -112,6 +122,7 @@ export const calculationRoutes: FastifyPluginAsyncZod<CalculationOptions> = (app
       schema: {
         tags: ["calculations"],
         summary: "Calculate CBS, IBS and IS of an invoice with the official engine",
+        description: CALCULATION_DESCRIPTION,
         security: [{ apiKey: [] }],
         body: invoiceSchema,
         response: {

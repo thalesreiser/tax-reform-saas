@@ -7,24 +7,38 @@ import { captureServerError } from "./sentry.js"
 export const PROBLEM_CONTENT_TYPE = "application/problem+json"
 
 /** Problem details (RFC 9457), the body of every error response. */
-export const problemSchema = z.object({
-  type: z.string(),
-  title: z.string(),
-  status: z.number().int(),
-  detail: z.string().optional(),
-  /** Machine-readable reason (e.g. better-auth's `INVALID_EMAIL_OR_PASSWORD`). */
-  code: z.string().optional(),
-  requestId: z.string(),
-  errors: z
-    .array(
-      z.object({
-        location: z.string(),
-        pointer: z.string(),
-        detail: z.string(),
-      }),
-    )
-    .optional(),
-})
+export const problemSchema = z
+  .object({
+    type: z.string(),
+    title: z.string(),
+    status: z.number().int(),
+    detail: z.string().optional(),
+    /** Machine-readable reason (e.g. better-auth's `INVALID_EMAIL_OR_PASSWORD`). */
+    code: z.string().optional(),
+    requestId: z.string(),
+    errors: z
+      .array(
+        z.object({
+          location: z.string(),
+          pointer: z.string(),
+          detail: z.string(),
+        }),
+      )
+      .optional(),
+  })
+  .meta({
+    description: "Problem details (RFC 9457), served as application/problem+json",
+    examples: [
+      {
+        type: "about:blank",
+        title: "Unprocessable Entity",
+        status: 422,
+        code: "LOCATION_MISSING",
+        detail: "Send uf and municipalityCode or set them in the client's fiscal profile.",
+        requestId: "0b8f9a52-3c1e-4d7a-9f2b-6e4c1a2d3b4c",
+      },
+    ],
+  })
 
 export type Problem = z.output<typeof problemSchema>
 
