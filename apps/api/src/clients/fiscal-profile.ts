@@ -66,7 +66,11 @@ const fap = z
 const issRate = z
   .string()
   .regex(/^\d(\.\d{1,4})?$/, "ISS rate: decimal as text")
-  .refine((v) => dec(v).gte(dec("2")) && dec(v).lte(dec("5")), "ISS rate between 2 and 5")
+  // Zod runs refinements after a failed regex, so the range check skips malformed text.
+  .refine(
+    (v) => !/^\d(\.\d{1,4})?$/.test(v) || (dec(v).gte(dec("2")) && dec(v).lte(dec("5"))),
+    "ISS rate between 2 and 5",
+  )
 const optional = <T extends z.ZodType>(schema: T) => schema.nullable().default(null)
 
 export const salesMixLineSchema = z
