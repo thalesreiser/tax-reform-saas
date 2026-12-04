@@ -12,6 +12,12 @@ ends in an ADR.
 | Q-03 | How many hours per week are available for the project | — | Schedule |
 | Q-06 | Partner accountant: availability per week, how golden cases are delivered, compensation | Spreadsheet of cases per regime, one review session per week | MOT-02.7, MOT-03.3 |
 | DEC-06 | Public API versioning and deprecation policy ([proposal](api/versioning-policy.md)); reference UI at `/docs` loaded from a CDN | Path major, 12-month window with Deprecation/Sunset headers; Scalar from jsDelivr pinned | BE-03.6, BE-03.7 |
+| DEC-08 | Domínio connector stack and distribution; code-signing certificate (about USD 200-500/year) | Single Windows service binary in .NET 8 or Go, signed MSI with auto-update ([ADR 014](adr/014-dominio-local-connector.md)) | DOM-02.1, DOM-05.1 |
+| DEC-09 | Does the Domínio connector live in this public repository or in a separate one | — | DOM-02.1 |
+| DEC-10 | Support model for offices using the Domínio connector: who installs, who answers failures, response times | — | DOM-06.1, DOM-06.3 |
+| Q-09 | Thomson Reuters (partner registration, Integração com ERP): is commercial use of the Domínio external user by a third party allowed, which tables does it see, is reading the Domínio Web backup for this purpose allowed, and does a Domínio Web read API exist or is one planned | Ask before schema discovery ends; blocks shipping, not design | DOM-01.1, DOM-06.3 |
+| Q-12 | Sample Domínio report exports (balancete, DRE, razão) with fictional data, for the fixed-layout parser | — | DOM-04.3 |
+| Q-11 | Access to a test Domínio installation with fictional data for schema discovery | — | DOM-01.2 |
 
 ## Answered
 
@@ -33,3 +39,5 @@ ends in an ADR.
 | DEC-04 | Copy-paste helper first, then assisted fill of steps 2-3 without submit; official API only for XSD validation | 2026-12-04 | [009](adr/009-nfse-extension-approach.md) |
 | DEC-07 | Core system (tax calculator) plus two paid add-ons, Painel por cliente and Relatórios financeiros, billed per office with a flat price each | 2026-12-04 | [013](adr/013-core-and-add-on-modules.md) |
 | RN-01 (Q-02 of `painel-clientes`) | Cash or accrual basis: the dashboard keeps the cash basis (`regime = caixa`); the Relatórios financeiros module shows the DRE by competência and the realised cash flow side by side | 2026-12-04 | [013](adr/013-core-and-add-on-modules.md) |
+| — | Add-on data from both Conta Azul and Domínio (local connector), chosen per end client | 2026-12-04 | [014](adr/014-dominio-local-connector.md) |
+| Q-10 | Domínio Web offices: the connector reads the downloaded backup (.dom) locally, plus import of Domínio report exports as a no-install fallback; RPA rejected | 2026-12-04 | [014](adr/014-dominio-local-connector.md) |
