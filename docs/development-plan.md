@@ -10,15 +10,15 @@ repository, one pull request. Estimates are hours of focused work. The stack is 
 | Track | Tasks | Total | Needed for launch (M) |
 |---|---|---|---|
 | Structural | 10 | 33 h | 33 h |
-| Tax engines | 15 | 63 h | 61 h |
-| API | 22 | 90 h | 85 h |
-| Web | 17 | 72 h | 72 h |
+| Tax engines | 22 | 109 h | 103 h |
+| API | 23 | 93 h | 88 h |
+| Web | 17 | 74 h | 74 h |
 | Extension | 6 | 29 h | 29 h |
 | Financial dashboard | 15 | 54 h | 44 h |
 | Business | 5 | 14 h | 14 h |
-| **Total** | **90** | **355 h** | **338 h** |
+| **Total** | **98** | **406 h** | **385 h** |
 
-At 25 h per week the M scope takes about 13.5 weeks; at 20 h per week, 17 weeks (Q-03). The PNL track adds 44 h of M work.
+At 25 h per week the M scope takes about 15.5 weeks; at 20 h per week, 19.5 weeks (Q-03). The PNL track adds 44 h of M work. The wider comparison scope of [ADR 012](adr/012-wider-comparison-scope.md) (IRPJ, CSLL, CPP, and ICMS-ST, DIFAL and state benefits for RS and SP) added 47 h of M work on 2026-12-04.
 
 ## Process
 - **Definition of Ready:** requirement and acceptance criterion written, dependencies done (tasks,
@@ -38,7 +38,7 @@ At 25 h per week the M scope takes about 13.5 weeks; at 20 h per week, 17 weeks 
 |---|---|---|
 | 1-2 | Foundation: monorepo, CI, official engines running in staging | EST-01, EST-02, MOT-01.1-01.3, BE-01 |
 | 3-5 | Accountant dashboard on real data | BE-02.1-02.3, FE-01, FE-02.1-02.3 |
-| 4-8 | Current-tax engine and simulator, validated by the accountant | MOT-02, MOT-03, BE-02.4-02.6, FE-03 |
+| 4-10 | Current-tax engine (consumption, income and payroll; ICMS-ST, DIFAL and benefits for RS and SP) and simulator, validated by the accountant | MOT-02, MOT-03, BE-02.4-02.6, FE-03 |
 | 8-10 | Public API and SDK | BE-03, MOT-01.4-01.5 |
 | 10-12 | Extension, billing, beta and go-live | EXT-01, BE-04, BE-05, FE-04, NEG-01 |
 
@@ -99,35 +99,49 @@ At 25 h per week the M scope takes about 13.5 weeks; at 20 h per week, 17 weeks 
 - **MOT-01.4** Weekly workflow checks new tags and opens a bump PR with the changelog
 - **MOT-01.5** Upstream examples (`docs/exemplos.md`) as fixtures · run in CI with the engine containers
 
-### MOT-02 - Current-tax engine (29 h)
+### MOT-02 - Current-tax engine (71 h)
 
 | ID | Task | Req. | Prio. | Est. | Depends on |
 |---|---|---|---|---|---|
 | MOT-02.1 | Domain model and versioned rule tables | RNF-04, RNF-05 | M | 3 h | EST-01.2 |
-| MOT-02.2 | Simples Nacional | RF-04 | M | 6 h | MOT-02.1, Q-04 |
+| MOT-02.2 | Simples Nacional | RF-04, RF-23 | M | 7 h | MOT-02.1 |
 | MOT-02.3 | PIS and Cofins | RF-04 | M | 5 h | MOT-02.1 |
-| MOT-02.4 | ICMS | RF-04 | M | 5 h | MOT-02.1, Q-05 |
+| MOT-02.4 | ICMS | RF-04 | M | 5 h | MOT-02.1 |
 | MOT-02.5 | ISS | RF-04 | M | 2 h | MOT-02.1 |
 | MOT-02.6 | IPI | RF-21 | S | 2 h | MOT-02.1 |
-| MOT-02.7 | Validation with the accountant (validation) | RNF-06 | M | 6 h | MOT-02.2-02.5, Q-06 |
+| MOT-02.7 | Validation with the accountant (validation) | RNF-06 | M | 10 h | MOT-02.2-02.5, MOT-02.8-02.13, Q-06 |
+| MOT-02.8 | IRPJ and CSLL - Lucro Presumido | RF-23 | M | 5 h | MOT-02.1 |
+| MOT-02.9 | IRPJ and CSLL - Lucro Real | RF-23 | M | 6 h | MOT-02.1 |
+| MOT-02.10 | CPP on payroll | RF-23 | M | 4 h | MOT-02.1 |
+| MOT-02.11 | ICMS-ST for RS and SP | RF-22 | M | 8 h | MOT-02.4 |
+| MOT-02.12 | DIFAL for RS and SP | RF-22 | M | 4 h | MOT-02.4 |
+| MOT-02.13 | State benefits for RS and SP | RF-22 | M | 6 h | MOT-02.4 |
+| MOT-02.14 | ICMS-ST, DIFAL and benefits for the next UF (one card per UF) | RF-22 | S | 4 h | MOT-02.11-02.13 |
 
 - **MOT-02.1** `packages/tax-legacy` · decimal.js · tables keyed by validity date · ADR on the model
-- **MOT-02.2** Annexes I-V · brackets and effective rate · factor R · DAS split by tax
+- **MOT-02.2** Annexes I-V · brackets and effective rate · factor R · DAS split by tax, keeping the IRPJ, CSLL and CPP shares for the comparison · CPP outside the DAS for annex IV
 - **MOT-02.3** Cumulative (Presumido) and non-cumulative (Real) with credits on purchases
-- **MOT-02.4** Internal rate per UF · interstate 4/7/12% · notice when ST or DIFAL would apply
+- **MOT-02.4** Internal rate per UF · interstate 4/7/12% · notice when ST, DIFAL or a benefit applies in a UF not yet covered
 - **MOT-02.5** Municipal rate informed, bounded 2-5%
-- **MOT-02.7** Golden cases spreadsheet per regime · cases turned into tests · review session · fixes
+- **MOT-02.7** Golden cases spreadsheet per regime · cases turned into tests · review session · fixes · includes IRPJ/CSLL/CPP and the RS and SP ICMS-ST, DIFAL and benefit cases
+- **MOT-02.8** Presumption percentages by activity · IRPJ 15% plus 10% surcharge over R$ 60 thousand per quarter · CSLL 9% · quarterly calculation
+- **MOT-02.9** Accounting profit informed with additions and exclusions · IRPJ 15% plus 10% surcharge · CSLL 9% (other rates for financial institutions recorded, not computed) · loss carryforward limited to 30% · annual estimate and quarterly · no LALUR bookkeeping
+- **MOT-02.10** CPP 20% on payroll · RAT 1-3% with FAP · third-party contributions by FPAS · payroll tax relief (CPRB) where the law still allows it, with its phase-out
+- **MOT-02.11** RS and SP ST product lists by NCM/CEST · MVA (original and adjusted for interstate) · ST base and amount · source of each table recorded and versioned
+- **MOT-02.12** EC 87/2015 · sales to non-contributors (rate split) and contributor use and consumption · RS and SP as origin or destination · FCP where it applies
+- **MOT-02.13** Catalogue of the main RS and SP benefits: reduced base, presumed credit, exemption · applied when the fiscal profile declares the benefit · legal reference per benefit
+- **MOT-02.14** Same as MOT-02.11-02.13 for one more UF, in the order the beta offices need
 
-### MOT-03 - Transition and simulation (16 h)
+### MOT-03 - Transition and simulation (20 h)
 
 | ID | Task | Req. | Prio. | Est. | Depends on |
 |---|---|---|---|---|---|
 | MOT-03.1 | Transition schedule 2026-2033 | RF-04, RNF-05 | M | 4 h | MOT-02.1 |
-| MOT-03.2 | Simulation orchestrator | RF-04, RF-05, RF-06 | M | 8 h | MOT-03.1, MOT-01.3, MOT-02.2-02.5 |
-| MOT-03.3 | Simulator validation with the accountant (validation) | RNF-06 | M | 4 h | MOT-03.2, MOT-02.7 |
+| MOT-03.2 | Simulation orchestrator | RF-04, RF-05, RF-06, RF-23 | M | 10 h | MOT-03.1, MOT-01.3, MOT-02.2-02.5, MOT-02.8-02.13 |
+| MOT-03.3 | Simulator validation with the accountant (validation) | RNF-06 | M | 6 h | MOT-03.2, MOT-02.7 |
 
 - **MOT-03.1** CBS/IBS test rates 2026 · CBS from 2027 and end of PIS/Cofins · ICMS/ISS reduction 2029-2032 · full IBS 2033 · source of each number recorded
-- **MOT-03.2** `packages/simulation` · profile → yearly scenarios · current taxes + official engine · Simples vs regular vs Simples with IBS/CBS outside the DAS · credits for the buyer
+- **MOT-03.2** `packages/simulation` · profile → yearly scenarios · current taxes + official engine · Simples vs Lucro Presumido vs Lucro Real vs Simples with IBS/CBS outside the DAS · consumption, income and payroll taxes shown separately and in total · credits for the buyer
 - **MOT-03.3** Three reference companies simulated with the accountant · differences explained or fixed
 
 ## API
@@ -144,14 +158,15 @@ At 25 h per week the M scope takes about 13.5 weeks; at 20 h per week, 17 weeks 
 - **BE-01.2** Drizzle schema and migrations · RLS by office · test helpers
 - **BE-01.3** better-auth organizations · owner and accountant roles · invitation e-mail · rate-limited login
 
-### BE-02 - Accountant domain (27 h)
+### BE-02 - Accountant domain (30 h)
 
 | ID | Task | Req. | Prio. | Est. | Depends on |
 |---|---|---|---|---|---|
 | BE-02.1 | Office settings and members | RF-01 | M | 3 h | BE-01.3 |
 | BE-02.2 | Clients with CNPJ lookup | RF-02 | M | 4 h | BE-01.3 |
 | BE-02.3 | Fiscal profile | RF-03 | M | 5 h | BE-02.2 |
-| BE-02.4 | Simulations: run, store, compare | RF-04-RF-07 | M | 5 h | BE-02.3, MOT-03.2 |
+| BE-02.3b | Fiscal profile: payroll, profit, ST and benefits | RF-03, RF-22, RF-23 | M | 3 h | BE-02.3 |
+| BE-02.4 | Simulations: run, store, compare | RF-04-RF-07 | M | 5 h | BE-02.3b, MOT-03.2 |
 | BE-02.5 | PDF report with office branding | RF-08 | M | 5 h | BE-02.4 |
 | BE-02.6 | Share link for the business owner | RF-09 | M | 3 h | BE-02.4 |
 | BE-02.7 | Audit log | RF-18 | M | 2 h | BE-01.2 |
@@ -197,13 +212,13 @@ At 25 h per week the M scope takes about 13.5 weeks; at 20 h per week, 17 weeks 
 | FE-01.2 | Visual direction (decision, Thales) | RNF-07 | M | 4 h | FE-01.1, DEC-03 |
 | FE-01.3 | Auth screens | RF-01 | M | 5 h | FE-01.2, BE-01.3 |
 
-### FE-02 - Accountant dashboard (23 h)
+### FE-02 - Accountant dashboard (25 h)
 
 | ID | Task | Req. | Prio. | Est. | Depends on |
 |---|---|---|---|---|---|
 | FE-02.1 | Dashboard home | — | M | 5 h | FE-01.3 |
 | FE-02.2 | Client list and creation with CNPJ autofill | RF-02 | M | 4 h | FE-02.1, BE-02.2 |
-| FE-02.3 | Fiscal profile wizard | RF-03 | M | 6 h | FE-02.2, BE-02.3 |
+| FE-02.3 | Fiscal profile wizard | RF-03 | M | 8 h | FE-02.2, BE-02.3, BE-02.3b |
 | FE-02.4 | Office settings, members, branding and API keys | RF-01, RF-10 | M | 5 h | FE-02.1, BE-03.1 |
 | FE-02.5 | Billing pages | RF-17 | M | 3 h | FE-02.4, BE-04.1 |
 
