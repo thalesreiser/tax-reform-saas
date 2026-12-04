@@ -522,7 +522,9 @@
       "revenue": "Faturamento",
       "profit": "Lucro e ajustes (IRPJ/CSLL)",
       "payroll": "Folha de pagamento",
-      "sales": "Mix de vendas"
+      "sales": "Mix de vendas",
+      "purchases": "Compras",
+      "icms": "ICMS-ST e benefícios"
     },
     "help": {
       "regime": "Escolha o regime do cliente. As próximas etapas dependem dele.",
@@ -544,7 +546,11 @@
       "ncm": "8 dígitos. Digite o código ou parte da descrição e clique em Buscar.",
       "nbs": "9 dígitos (ex.: 1.0101.10.00). Digite o código ou parte da descrição e clique em Buscar.",
       "cClassTrib": "6 dígitos. Busque pelo código ou pela descrição.",
-      "cst": "CST {cst}."
+      "cst": "CST {cst}.",
+      "purchases": "Compras dos últimos 12 meses por categoria. Se não houver, deixe a lista vazia.",
+      "icms": "Produtos sujeitos à substituição tributária e benefícios fiscais estaduais. Opcional.",
+      "cest": "7 dígitos, se houver.",
+      "legalReference": "Norma que concede o benefício, por exemplo o decreto estadual."
     },
     "fields": {
       "regime": "Regime tributário",
@@ -579,7 +585,11 @@
       "description": "Descrição",
       "sharePercent": "Participação nas vendas (%)",
       "amount": "Valor vendido nos últimos 12 meses (R$)",
-      "cClassTrib": "Classificação tributária (cClassTrib)"
+      "cClassTrib": "Classificação tributária (cClassTrib)",
+      "category": "Categoria",
+      "cest": "CEST",
+      "benefitCode": "Código do benefício",
+      "legalReference": "Base legal"
     },
     "regimes": {
       "simples_nacional": "Simples Nacional",
@@ -608,7 +618,11 @@
       "amount": "Informe um valor com até 2 casas decimais, por exemplo 1.234,56.",
       "cClassTrib": "A cClassTrib tem 6 dígitos.",
       "goodsOrServicesCode": "O NCM tem 8 dígitos e a NBS tem 9.",
-      "sharesTotal": "Os percentuais do mix precisam somar 100%."
+      "sharesTotal": "Os percentuais do mix precisam somar 100%.",
+      "tooLong": "Use até {max} caracteres.",
+      "ncm": "O NCM tem 8 dígitos.",
+      "cest": "O CEST tem 7 dígitos.",
+      "stTotal": "Os percentuais dos produtos com ICMS-ST somam mais de 100%."
     },
     "errors": {
       "stale": "O perfil foi alterado em outra sessão. Recarregue a página para ver a versão atual.",
@@ -650,6 +664,27 @@
       "button": "Buscar",
       "none": "Nenhum código encontrado.",
       "failed": "Não foi possível buscar os códigos. Tente novamente ou digite o código."
+    },
+    "categories": {
+      "goods_for_resale": "Mercadorias para revenda",
+      "inputs": "Insumos",
+      "services": "Serviços",
+      "energy": "Energia elétrica",
+      "rent": "Aluguéis",
+      "freight": "Fretes",
+      "fixed_assets": "Ativo imobilizado",
+      "other": "Outras"
+    },
+    "lists": {
+      "purchase": "Compra {n}",
+      "addPurchase": "Adicionar compra",
+      "stTitle": "Produtos com ICMS-ST",
+      "stProduct": "Produto {n}",
+      "addStProduct": "Adicionar produto",
+      "benefitsTitle": "Benefícios fiscais estaduais",
+      "benefit": "Benefício {n}",
+      "addBenefit": "Adicionar benefício",
+      "remove": "Remover"
     }
   },
   "office": {

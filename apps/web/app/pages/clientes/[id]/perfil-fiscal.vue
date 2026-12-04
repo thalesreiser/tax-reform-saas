@@ -15,6 +15,16 @@ import {
   type MixState,
 } from "~/utils/fiscal-mix"
 import {
+  PURCHASE_CATEGORIES,
+  emptyBenefit,
+  emptyPurchase,
+  emptyStProduct,
+  listsSchema,
+  toListLines,
+  toListsState,
+  type ListsState,
+} from "~/utils/fiscal-lists"
+import {
   DECIMAL_FIELDS,
   FISCAL_REGIMES,
   PRESUMPTION_ACTIVITIES,
@@ -66,6 +76,7 @@ function toState(p: FiscalProfile): FiscalStepState {
 }
 
 const state = reactive<FiscalStepState>(toState(profile.value ?? ({} as FiscalProfile)))
+const EMPTY_LISTS = { creditablePurchases: [], stProducts: [], stateBenefits: [] }
 const toMix = (p: FiscalProfile | null): MixState => ({
   mixBasis: mixBasis(p?.salesMix ?? []),
   salesMix: toRows(p?.salesMix ?? []),
@@ -73,6 +84,16 @@ const toMix = (p: FiscalProfile | null): MixState => ({
 const mix = reactive<MixState>(toMix(profile.value ?? null))
 const stepSchema = fiscalStepSchema(t)
 const salesSchema = mixSchema(t)
+const lists = reactive<ListsState>(toListsState(profile.value ?? EMPTY_LISTS))
+const listSchema = listsSchema(t)
+/** Each step validates only its own state; the lists share one schema. */
+const form = computed(() => {
+  if (step.value === "sales") return { key: "sales", schema: salesSchema, state: mix }
+  if (step.value === "purchases" || step.value === "icms") {
+    return { key: "lists", schema: listSchema, state: lists }
+  }
+  return { key: "fields", schema: stepSchema, state }
+})
 const regime = computed(() => (state.regime === "" ? null : (state.regime as FiscalRegime)))
 const simples = computed(() => regime.value === "simples_nacional" || regime.value === "mei")
 const steps = computed(() => stepsFor(regime.value))
@@ -153,11 +174,13 @@ async function onSubmit() {
     cprbOption: cprbValue(s.cprbOption),
     ...Object.fromEntries(DECIMAL_FIELDS.map((k) => [k, parseDecimal(s[k])])),
     salesMix: toLines(mix.salesMix, mix.mixBasis),
+    ...toListLines(lists),
   }
   try {
     profile.value = await saveFiscalProfile(id, profileBody(next), profile.value.version)
     Object.assign(state, toState(profile.value))
     Object.assign(mix, toMix(profile.value))
+    Object.assign(lists, toListsState(profile.value))
     const following = steps.value[index.value + 1]
     if (following && stepEnabled(following, regime.value)) await goTo(following)
     else notice.value = t(following ? "fiscal.savedChooseRegime" : "fiscal.saved")
@@ -242,9 +265,9 @@ async function onSubmit() {
       />
 
       <UForm
-        :key="step === 'sales' ? 'sales' : 'fields'"
-        :schema="step === 'sales' ? salesSchema : stepSchema"
-        :state="step === 'sales' ? mix : state"
+        :key="form.key"
+        :schema="form.schema"
+        :state="form.state"
         class="mt-6 space-y-5"
         @submit="onSubmit"
       >
@@ -445,6 +468,159 @@ async function onSubmit() {
             @click="mix.salesMix.push(emptyRow())"
           >
             {{ t("fiscal.mix.add") }}
+          </UButton>
+        </template>
+
+        <template v-else-if="step === 'purchases'">
+          <fieldset
+            v-for="(row, i) in lists.creditablePurchases"
+            :key="i"
+            class="grid gap-4 rounded-md border border-default p-4 sm:grid-cols-3"
+          >
+            <legend class="px-1 text-sm font-semibold">
+              {{ t("fiscal.lists.purchase", { n: i + 1 }) }}
+            </legend>
+            <UFormField :label="f('category')" :name="`creditablePurchases.${i}.category`">
+              <USelect
+                v-model="row.category"
+                :items="options(PURCHASE_CATEGORIES, 'categories')"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField :label="f('description')" :name="`creditablePurchases.${i}.description`">
+              <UInput v-model="row.description" class="w-full" />
+            </UFormField>
+            <UFormField
+              :label="f('amount')"
+              :name="`creditablePurchases.${i}.amount`"
+              :help="t('fiscal.help.amount')"
+            >
+              <UInput v-model="row.amount" inputmode="decimal" class="w-full" />
+            </UFormField>
+            <UButton
+              color="neutral"
+              variant="ghost"
+              size="sm"
+              class="sm:col-span-3 justify-self-start"
+              @click="lists.creditablePurchases.splice(i, 1)"
+            >
+              {{ t("fiscal.lists.remove") }}
+            </UButton>
+          </fieldset>
+          <UButton
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-plus"
+            :disabled="lists.creditablePurchases.length >= 50"
+            @click="lists.creditablePurchases.push(emptyPurchase())"
+          >
+            {{ t("fiscal.lists.addPurchase") }}
+          </UButton>
+        </template>
+
+        <template v-else-if="step === 'icms'">
+          <h3 class="font-semibold text-highlighted">{{ t("fiscal.lists.stTitle") }}</h3>
+          <UFormField name="stProducts" />
+          <fieldset
+            v-for="(row, i) in lists.stProducts"
+            :key="`st${i}`"
+            class="grid gap-4 rounded-md border border-default p-4 sm:grid-cols-2"
+          >
+            <legend class="px-1 text-sm font-semibold">
+              {{ t("fiscal.lists.stProduct", { n: i + 1 }) }}
+            </legend>
+            <ClientsCodeSearch
+              v-model="row.ncm"
+              :name="`stProducts.${i}.ncm`"
+              :label="f('ncm')"
+              :help="t('fiscal.help.ncm')"
+              :search="(q: string) => searchCodes('ncm', q)"
+            />
+            <UFormField
+              :label="f('cest')"
+              :name="`stProducts.${i}.cest`"
+              :help="t('fiscal.help.cest')"
+            >
+              <UInput v-model="row.cest" inputmode="numeric" class="w-full" />
+            </UFormField>
+            <UFormField :label="f('description')" :name="`stProducts.${i}.description`">
+              <UInput v-model="row.description" class="w-full" />
+            </UFormField>
+            <UFormField
+              :label="f('sharePercent')"
+              :name="`stProducts.${i}.sharePercent`"
+              :help="t('fiscal.help.percent')"
+            >
+              <UInput v-model="row.sharePercent" inputmode="decimal" class="w-full" />
+            </UFormField>
+            <UButton
+              color="neutral"
+              variant="ghost"
+              size="sm"
+              class="justify-self-start"
+              @click="lists.stProducts.splice(i, 1)"
+            >
+              {{ t("fiscal.lists.remove") }}
+            </UButton>
+          </fieldset>
+          <UButton
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-plus"
+            :disabled="lists.stProducts.length >= 500"
+            @click="lists.stProducts.push(emptyStProduct())"
+          >
+            {{ t("fiscal.lists.addStProduct") }}
+          </UButton>
+
+          <h3 class="pt-4 font-semibold text-highlighted">{{ t("fiscal.lists.benefitsTitle") }}</h3>
+          <fieldset
+            v-for="(row, i) in lists.stateBenefits"
+            :key="`b${i}`"
+            class="grid gap-4 rounded-md border border-default p-4 sm:grid-cols-2"
+          >
+            <legend class="px-1 text-sm font-semibold">
+              {{ t("fiscal.lists.benefit", { n: i + 1 }) }}
+            </legend>
+            <UFormField :label="f('uf')" :name="`stateBenefits.${i}.uf`">
+              <USelect
+                v-model="row.uf"
+                :items="ufItems"
+                :placeholder="t('fiscal.choose')"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField :label="f('benefitCode')" :name="`stateBenefits.${i}.code`">
+              <UInput v-model="row.code" class="w-full" />
+            </UFormField>
+            <UFormField :label="f('description')" :name="`stateBenefits.${i}.description`">
+              <UInput v-model="row.description" class="w-full" />
+            </UFormField>
+            <UFormField
+              :label="f('legalReference')"
+              :name="`stateBenefits.${i}.legalReference`"
+              :help="t('fiscal.help.legalReference')"
+            >
+              <UInput v-model="row.legalReference" class="w-full" />
+            </UFormField>
+            <UButton
+              color="neutral"
+              variant="ghost"
+              size="sm"
+              class="justify-self-start"
+              @click="lists.stateBenefits.splice(i, 1)"
+            >
+              {{ t("fiscal.lists.remove") }}
+            </UButton>
+          </fieldset>
+          <UButton
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-plus"
+            :disabled="lists.stateBenefits.length >= 50"
+            @click="lists.stateBenefits.push(emptyBenefit())"
+          >
+            {{ t("fiscal.lists.addBenefit") }}
           </UButton>
         </template>
 
