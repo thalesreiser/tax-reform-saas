@@ -72,11 +72,11 @@ describe("fiscal profile step list", () => {
   it("lists the following steps as disabled until a regime is chosen", async () => {
     const w = await mountSuspended(PerfilFiscalPage, { route: ROUTE })
     const buttons = w.findAll("#fiscal-steps button")
-    expect(buttons).toHaveLength(5)
+    expect(buttons).toHaveLength(7)
     expect(buttons[0]?.attributes("aria-current")).toBe("step")
     expect(buttons[0]?.attributes("disabled")).toBeUndefined()
     for (const b of buttons.slice(1)) expect(b.attributes("disabled")).toBeDefined()
-    expect(w.find("#fiscal-step-title").text()).toContain("Etapa 1 de 5")
+    expect(w.find("#fiscal-step-title").text()).toContain("Etapa 1 de 7")
     expect(w.find('button[type="submit"]').text()).toContain("Salvar e continuar")
   })
 

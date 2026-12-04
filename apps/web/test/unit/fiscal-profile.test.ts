@@ -51,7 +51,8 @@ const DRAFT: FiscalProfile = {
 
 describe("fiscal profile steps", () => {
   it("shows only the regime step until a regime is chosen", () => {
-    expect(stepsFor(null)).toEqual(["regime", "activity", "revenue", "payroll", "sales"])
+    const generic = ["regime", "activity", "revenue", "payroll", "sales", "purchases", "icms"]
+    expect(stepsFor(null)).toEqual(generic)
     expect(stepsFor("lucro_real")).toEqual([
       "regime",
       "activity",

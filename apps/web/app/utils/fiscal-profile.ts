@@ -65,14 +65,7 @@ export function profileBody(p: FiscalProfile): Record<string, unknown> {
 }
 
 export type StepId =
-  | "regime"
-  | "activity"
-  | "revenue"
-  | "profit"
-  | "payroll"
-  | "sales"
-  | "purchases"
-  | "icms"
+  "regime" | "activity" | "revenue" | "profit" | "payroll" | "sales" | "purchases" | "icms"
 
 /** Steps every regime shows; regime-specific steps are added once a regime is chosen. */
 export const GENERIC_STEPS: readonly StepId[] = [
@@ -81,6 +74,8 @@ export const GENERIC_STEPS: readonly StepId[] = [
   "revenue",
   "payroll",
   "sales",
+  "purchases",
+  "icms",
 ]
 
 /** Steps listed for a regime. Without a regime the generic steps are listed (see `stepEnabled`). */
