@@ -1,11 +1,7 @@
 import { createRegimeRegularClient, type RegimeGeralInput } from "@trs/engine-client"
 import { dec } from "@trs/tax-legacy"
 import { describe, expect, it, vi } from "vitest"
-import {
-  createReformEngine,
-  type ReformRequest,
-  type SimulationProfile,
-} from "../src/index.js"
+import { createReformEngine, type ReformRequest, type SimulationProfile } from "../src/index.js"
 
 // Fictional company in Porto Alegre (RS): one product line and one service line.
 const profile = {
