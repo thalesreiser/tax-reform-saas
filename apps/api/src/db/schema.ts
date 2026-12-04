@@ -627,10 +627,13 @@ export const AUDIT_ACTIONS = [
   "client.regime_confirmed",
   "client.dashboard_mapping_updated",
   "client.dashboard_file_uploaded",
+  "api_key.created",
+  "api_key.rotated",
+  "api_key.revoked",
 ] as const
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
 
-export const AUDIT_RESOURCE_TYPES = ["office", "invitation", "member", "client"] as const
+export const AUDIT_RESOURCE_TYPES = ["office", "invitation", "member", "client", "api_key"] as const
 export type AuditResourceType = (typeof AUDIT_RESOURCE_TYPES)[number]
 
 export const auditAction = pgEnum("audit_action", AUDIT_ACTIONS)
@@ -674,6 +677,60 @@ export const auditEvents = pgTable(
     check(
       "audit_events_metadata_check",
       sql`jsonb_typeof(${t.metadata}) = 'object' and octet_length(${t.metadata}::text) <= 1024`,
+    ),
+  ],
+)
+
+/**
+ * Scopes an API key may carry (RF-10, BE-03.1). Extensible: a new scope is a new value here plus
+ * a migration that widens `api_keys_scopes_check`.
+ */
+export const API_KEY_SCOPES = ["calculations:write", "xml:write", "reference:read"] as const
+export type ApiKeyScope = (typeof API_KEY_SCOPES)[number]
+export const API_KEY_ENVIRONMENTS = ["live", "test"] as const
+export type ApiKeyEnvironment = (typeof API_KEY_ENVIRONMENTS)[number]
+
+/**
+ * API key of one client company, created by its office (Q-08, BE-03.1). Only an HMAC-SHA-256 of
+ * the secret is stored (`secret_hash`, hex); `lookup_id` is the public part of the key, used to find
+ * the row before the constant-time comparison. Keys are revoked, never deleted by the API
+ * (0019_api_keys.sql); they go away with their client.
+ */
+export const apiKeys = pgTable(
+  "api_keys",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    officeId: uuid("office_id")
+      .notNull()
+      .references(() => offices.id),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => clients.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    environment: text("environment").$type<ApiKeyEnvironment>().notNull(),
+    lookupId: char("lookup_id", { length: 12 }).notNull(),
+    secretHash: text("secret_hash").notNull(),
+    scopes: text("scopes").array().$type<ApiKeyScope[]>().notNull(),
+    createdBy: uuid("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    revokedBy: uuid("revoked_by"),
+    /** The key this one replaced (rotation); no foreign key, like `audit_events.actor_user_id`. */
+    rotatedFromId: uuid("rotated_from_id"),
+  },
+  (t) => [
+    unique("api_keys_lookup_id_key").on(t.lookupId),
+    index("api_keys_client_id_idx").on(t.clientId),
+    clientOfficeFk("api_keys", t),
+    check("api_keys_name_check", sql`char_length(${t.name}) between 1 and 100`),
+    check("api_keys_environment_check", sql`${t.environment} in (${inList(API_KEY_ENVIRONMENTS)})`),
+    check("api_keys_lookup_id_check", sql`${t.lookupId} ~ '^[0-9a-f]{12}$'`),
+    check("api_keys_secret_hash_check", sql`${t.secretHash} ~ '^[0-9a-f]{64}$'`),
+    check(
+      "api_keys_scopes_check",
+      sql`cardinality(${t.scopes}) > 0 and ${t.scopes} <@ array[${inList(API_KEY_SCOPES)}]::text[]`,
     ),
   ],
 )

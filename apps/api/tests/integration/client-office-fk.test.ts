@@ -46,6 +46,10 @@ const TABLES: Record<string, { columns: string; values: string }> = {
     values: ", 'ficticio/a.xlsx', 'a.xlsx', 1, now()",
   },
   dashboard_refresh_runs: { columns: ", source", values: ", 'upload'" },
+  api_keys: {
+    columns: ", name, environment, lookup_id, secret_hash, scopes",
+    values: ", 'x', 'test', substr(md5(random()::text), 1, 12), repeat('0', 64), '{xml:write}'",
+  },
   dashboard_monthly_results: {
     columns: ", refresh_run_id, dt_inicio_mes, vl_receita, vl_despesa, vl_resultado",
     values: ", $3, '2026-10-01', '1.00', '0.00', '1.00'",
