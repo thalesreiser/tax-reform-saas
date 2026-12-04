@@ -22,8 +22,15 @@ export interface MappingIssue {
   problem: "missing" | "invalid" | "unsupported"
 }
 
-type Mapped = { ok: true; profile: SimulationProfile }
-export type MappingResult = Mapped | { ok: false; issues: MappingIssue[] }
+interface Mapped {
+  ok: true
+  profile: SimulationProfile
+}
+interface Unmapped {
+  ok: false
+  issues: MappingIssue[]
+}
+export type MappingResult = Mapped | Unmapped
 
 /** Profile activities that tax-legacy's Lucro Presumido percentages cover. */
 const PRESUMIDO_ACTIVITY: Partial<Record<string, PresumidoActivity>> = {
