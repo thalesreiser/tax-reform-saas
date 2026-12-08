@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Simulation form (FE-03.1, RF-04/RF-05). Only a complete fiscal profile can be simulated; the
-// request goes to the endpoint proposed for BE-02.4 (pending), see `useSimulation`.
+// Simulation form (FE-03.1, RF-04/RF-05). Only a complete fiscal profile can be simulated; a stored
+// simulation opens its result page (FE-03.2).
 import { fiscalErrorKey } from "~/utils/fiscal-profile"
 import {
   SIMULATION_SCENARIOS,
@@ -45,16 +45,14 @@ const yearItems: number[] = [...SIMULATION_YEARS]
 
 const sending = ref(false)
 const error = ref<string | null>(null)
-const notice = ref<string | null>(null)
 
 async function onSubmit() {
   if (!profile.value || !ready.value) return
   sending.value = true
   error.value = null
-  notice.value = null
   try {
-    await run(id, simulationRequest(state, profile.value.version))
-    notice.value = t("simulation.sent")
+    const created = await run(id, simulationRequest(state, profile.value.version))
+    await navigateTo(`/clientes/${id}/simulacoes/${created.id}`)
   } catch (e) {
     error.value = t(simulationErrorKey(e))
   } finally {
@@ -117,14 +115,6 @@ async function onSubmit() {
       <UAlert v-if="error" role="alert" color="error" variant="subtle" class="mt-4">
         <template #description>{{ error }}</template>
       </UAlert>
-      <UAlert
-        v-if="notice"
-        role="status"
-        color="success"
-        variant="subtle"
-        class="mt-4"
-        :description="notice"
-      />
 
       <UForm :schema="schema" :state="state" class="mt-6 space-y-5" @submit="onSubmit">
         <UFormField :label="t('simulation.fields.scenarios')" name="scenarios">

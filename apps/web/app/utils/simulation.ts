@@ -24,10 +24,10 @@ export interface SimulationRequest {
   label: string | null
 }
 
-/** Proposed response: the stored simulation, opened by the results page (FE-03.2). */
+/** Response of the POST: the stored simulation, opened by the results page (FE-03.2). */
 export interface SimulationCreated {
   id: string
-  status: "queued" | "running" | "done" | "failed"
+  status: "done" | "failed"
   createdAt: string
 }
 

@@ -802,7 +802,31 @@
     "completeProfile": "Completar perfil fiscal",
     "optional": "Opcional",
     "submit": "Simular",
-    "sent": "Simulação solicitada.",
+    "result": {
+      "title": "Resultado da simulação",
+      "back": "Nova simulação",
+      "createdAt": "Simulada em {date}",
+      "loadError": "Não foi possível abrir a simulação. Tente novamente em instantes.",
+      "failed": "A simulação não pôde ser calculada com o perfil fiscal atual. Revise o perfil e simule de novo.",
+      "provisional": "Estimativa: os valores usam alíquotas de referência provisórias, sujeitas a resolução do Senado.",
+      "estimate": "Estimativa",
+      "notices": "Avisos",
+      "chart": "Carga tributária total por ano",
+      "breakdown": "Detalhamento por tributo · {scenario}",
+      "tax": "Tributo",
+      "total": "Total",
+      "pending": "Aguardando decisão",
+      "engineError": "Erro no cálculo",
+      "notInTotal": "* Valor do ano de teste de 2026, compensado ou dispensado; não entra no total.",
+      "engineTags": "Versões das calculadoras oficiais",
+      "ruleVersions": "Versões das tabelas de regras",
+      "groups": {
+        "current": "Tributos atuais sobre o consumo",
+        "reform": "Tributos da reforma (CBS, IBS e IS)",
+        "income": "IRPJ e CSLL",
+        "payroll": "Contribuição previdenciária (CPP)"
+      }
+    },
     "fields": {
       "scenarios": "Cenários",
       "fromYear": "De",
