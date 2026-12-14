@@ -639,6 +639,10 @@ export const AUDIT_ACTIONS = [
   "api_key.revoked",
   "simulation.share_link_created",
   "simulation.share_link_revoked",
+  "connector.pairing_code_created",
+  "connector.token_paired",
+  "connector.token_rotated",
+  "connector.token_revoked",
 ] as const
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
 
@@ -649,6 +653,7 @@ export const AUDIT_RESOURCE_TYPES = [
   "client",
   "api_key",
   "simulation_share_link",
+  "connector_token",
 ] as const
 export type AuditResourceType = (typeof AUDIT_RESOURCE_TYPES)[number]
 
@@ -772,6 +777,74 @@ export const apiUsage = pgTable(
     primaryKey({ name: "api_usage_pkey", columns: [t.apiKeyId, t.windowStart] }),
     index("api_usage_office_window_idx").on(t.officeId, t.windowStart),
     check("api_usage_request_count_check", sql`${t.requestCount} >= 0`),
+  ],
+)
+
+/**
+ * Token of a Domínio local connector of an office (ADR 014, DOM-03.1). Issued only by exchanging a
+ * pairing code; only an HMAC-SHA-256 of the token is stored (`secret_hash`, hex), and `lookup_id`
+ * is its public part. Tokens are revoked, never deleted by the API (0025_connector_tokens.sql).
+ */
+export const connectorTokens = pgTable(
+  "connector_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    officeId: uuid("office_id")
+      .notNull()
+      .references(() => offices.id),
+    name: text("name").notNull(),
+    lookupId: char("lookup_id", { length: 12 }).notNull(),
+    secretHash: text("secret_hash").notNull(),
+    /** Connector version that paired, e.g. `1.4.0`. */
+    connectorVersion: text("connector_version").notNull(),
+    createdBy: uuid("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    revokedBy: uuid("revoked_by"),
+    /** The token this one replaced (rotation); no foreign key, like `api_keys.rotated_from_id`. */
+    rotatedFromId: uuid("rotated_from_id"),
+  },
+  (t) => [
+    unique("connector_tokens_lookup_id_key").on(t.lookupId),
+    index("connector_tokens_office_id_idx").on(t.officeId),
+    check("connector_tokens_name_check", sql`char_length(${t.name}) between 1 and 100`),
+    check("connector_tokens_lookup_id_check", sql`${t.lookupId} ~ '^[0-9a-f]{12}$'`),
+    check("connector_tokens_secret_hash_check", sql`${t.secretHash} ~ '^[0-9a-f]{64}$'`),
+    check(
+      "connector_tokens_version_check",
+      sql`${t.connectorVersion} ~ '^[0-9]{1,4}\\.[0-9]{1,4}\\.[0-9]{1,4}$'`,
+    ),
+  ],
+)
+
+/**
+ * Short-lived, single-use pairing code shown in the web app and typed into the connector
+ * (DOM-03.1). Only its HMAC is stored. `replaces_token_id` is set when the code rotates a token:
+ * the exchange revokes that token in the same transaction.
+ */
+export const connectorPairingCodes = pgTable(
+  "connector_pairing_codes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    officeId: uuid("office_id")
+      .notNull()
+      .references(() => offices.id),
+    name: text("name").notNull(),
+    codeHash: text("code_hash").notNull(),
+    replacesTokenId: uuid("replaces_token_id").references(() => connectorTokens.id),
+    createdBy: uuid("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+  },
+  (t) => [
+    unique("connector_pairing_codes_code_hash_key").on(t.codeHash),
+    index("connector_pairing_codes_office_id_idx").on(t.officeId),
+    check("connector_pairing_codes_name_check", sql`char_length(${t.name}) between 1 and 100`),
+    check("connector_pairing_codes_code_hash_check", sql`${t.codeHash} ~ '^[0-9a-f]{64}$'`),
+    check("connector_pairing_codes_expiry_check", sql`${t.expiresAt} > ${t.createdAt}`),
   ],
 )
 

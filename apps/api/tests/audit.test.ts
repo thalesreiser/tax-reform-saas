@@ -42,6 +42,10 @@ const VALID: Record<AuditAction, Record<string, unknown>> = {
   "api_key.revoked": { clientId: ID },
   "simulation.share_link_created": { clientId: ID, simulationId: ID, expiresInDays: 7 },
   "simulation.share_link_revoked": { clientId: ID, simulationId: ID },
+  "connector.pairing_code_created": { expiresInMinutes: 10 },
+  "connector.token_paired": { pairingCodeId: ID },
+  "connector.token_rotated": { pairingCodeId: ID, replacedTokenId: ID },
+  "connector.token_revoked": {},
 }
 
 // Personal or fiscal data that must never reach the log, whatever the action.
