@@ -156,7 +156,7 @@ describe("simulation share links (RF-09)", () => {
   it("no longer opens an expired link (acceptance criterion)", async () => {
     const created = (await links(officeA, doneId, "POST", { expiresInDays: 1 })).json<Created>()
     await db.admin.query(
-      "update simulation_share_links set expires_at = now() - interval '1 second' where id = $1",
+      "update simulation_share_links set created_at = now() - interval '2 days', expires_at = now() - interval '1 second' where id = $1",
       [created.id],
     )
     const view = await open(created.token)
