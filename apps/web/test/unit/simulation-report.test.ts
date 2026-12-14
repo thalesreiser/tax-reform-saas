@@ -17,8 +17,6 @@ describe("reportFileTitle", () => {
   })
 
   it("replaces characters a file name cannot hold", () => {
-    expect(reportFileTitle("Simulação", 'A/B: "C"?', date)).toBe(
-      "Simulação – A B C – 14-12-2026",
-    )
+    expect(reportFileTitle("Simulação", 'A/B: "C"?', date)).toBe("Simulação – A B C – 14-12-2026")
   })
 })
