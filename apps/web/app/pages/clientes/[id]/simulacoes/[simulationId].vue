@@ -64,10 +64,15 @@ const createdAt = computed(() =>
         variant="link"
         size="sm"
         icon="i-lucide-arrow-left"
-        class="-ms-1 mb-3 px-1"
+        class="-ms-1 mb-3 px-1 print:hidden"
       >
         {{ t("simulation.result.back") }}
       </UButton>
+      <SimulationPrintHeader
+        :client-name="client?.legalName ?? null"
+        :client-cnpj="client?.cnpj ?? null"
+        class="mb-4"
+      />
       <p class="text-sm font-semibold text-primary">{{ t("simulation.result.title") }}</p>
       <h1 class="mt-1 text-2xl font-semibold tracking-tight break-words text-highlighted">
         {{ simulation?.label ?? client?.legalName ?? t("simulation.result.title") }}
