@@ -80,6 +80,12 @@ const createdAt = computed(() =>
       <p v-if="simulation" class="mt-1 text-sm text-muted">
         {{ t("simulation.result.createdAt", { date: createdAt }) }}
       </p>
+      <SimulationShareButton
+        v-if="simulation?.status === 'done'"
+        :client-id="id"
+        :simulation-id="simulationId"
+        class="mt-3"
+      />
 
       <UAlert
         v-if="loadError || !simulation"
