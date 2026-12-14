@@ -26,6 +26,7 @@ import { apiRateLimiter } from "./api-keys/rate-limit.js"
 import { apiKeyRoutes } from "./routes/api-keys.js"
 import { auditRoutes } from "./routes/audit.js"
 import { calculationRoutes, profileDefaults } from "./routes/calculations.js"
+import { clientDataRoutes } from "./routes/client-data.js"
 import { clientRoutes } from "./routes/clients.js"
 import { dashboardRoutes } from "./routes/dashboard.js"
 import { dashboardMappingRoutes } from "./routes/dashboard-mapping.js"
@@ -234,6 +235,11 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
       ),
   })
 
+  await app.register(clientDataRoutes, {
+    db,
+    authenticate: [app.requireOffice],
+    storage: deps.uploadStorage ?? supabaseStorage({ url: config.SUPABASE_URL }),
+  })
   await app.register(apiKeyRoutes, {
     db,
     authenticate: [app.requireOffice],
