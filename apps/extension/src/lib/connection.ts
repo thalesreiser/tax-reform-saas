@@ -68,7 +68,6 @@ export async function testConnection(
     if (error instanceof RateLimitError) return withId("rate-limited", error)
     if (error instanceof ApiError) {
       if (error.status === 401) return withId("invalid-key", error)
-      if (error.status === 403) return withId("missing-scope", error)
       return withId("error", error)
     }
     if (error instanceof TimeoutError || error instanceof NetworkError) {
