@@ -142,6 +142,8 @@ describe("simulations (RF-04 to RF-06)", () => {
     expect(presumido?.years).toHaveLength(3)
     expect(typeof presumido?.years[0]?.total).toBe("string")
     expect(hybrid).toMatchObject({ scenario: "simples_hybrid", status: "pending-decision" })
+    const stored = got.json<{ result: { resultFormatVersion: number } }>().result
+    expect(stored.resultFormatVersion).toBe(2)
 
     const again = await call(officeA, "GET", `/simulations/${created.id}`)
     expect(again.json()).toEqual(got.json())

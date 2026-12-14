@@ -28,6 +28,8 @@ import {
   type CppPayrollInput,
   type FpasCode,
   type IsoDate,
+  type LegalSource,
+  type ResolvedRule,
   type PresumidoActivity,
   type SimplesAnnex,
   type TaxAmount,
@@ -84,6 +86,40 @@ export interface ReformTaxes {
   /** Reference rates fixed by Senate resolution are provisional (ADR 005). */
   provisional: boolean
   notices: string[]
+  /** Engine base, rates and calculation memory (MOT-03.2c); absent from older adapters. */
+  memory?: ReformMemory
+}
+
+/** Base and rate of one tax as published by the engine; null when it publishes no single value. */
+export interface EngineTaxMemory {
+  base: Decimal | null
+  rate: Decimal | null
+}
+
+/** One engine item (sale line), copied from the engine's answer; nothing is recomputed. */
+export interface EngineItemMemory {
+  /** `nObj`: number of the item in the operation document. */
+  item: number | null
+  /** `gIBSCBS.vBC`. */
+  base: Decimal | null
+  /** `pCBS`, `pIBSUF`, `pIBSMun`, in percent. */
+  cbsRate: Decimal | null
+  ibsStateRate: Decimal | null
+  ibsMunicipalRate: Decimal | null
+  /** `vBCIS`, `pIS`. */
+  isBase: Decimal | null
+  isRate: Decimal | null
+  /** `IBSCBS.memoriaCalculo` text per tax, as the engine wrote it. */
+  calculation: { cbs?: string; ibsUF?: string; ibsMun?: string } | null
+  /** `IS.memoriaCalculo`. */
+  isCalculation: string | null
+}
+
+export interface ReformMemory {
+  cbs: EngineTaxMemory
+  ibs: EngineTaxMemory
+  is: EngineTaxMemory
+  items: EngineItemMemory[]
 }
 
 /** Port to the official engines; the adapter lives on top of packages/engine-client. */
@@ -99,6 +135,23 @@ export interface TaxLine {
   source: "TAX_LEGACY" | "ENGINE"
   /** False for the 2026 CBS/IBS test amounts, offset or waived (LC 214/2025, art. 348). */
   inTotal: boolean
+  /** Legal sources of the tax-legacy rule tables used (MOT-03.2c); engine lines have none. */
+  sources?: LegalSource[]
+}
+
+/** Simples Nacional DAS of the year, as computed by tax-legacy (MOT-03.2c). */
+export interface SimplesDasDetails {
+  /** Annex applied, after factor R. */
+  annex: SimplesAnnex
+  factorR: Decimal | null
+  /** Bracket (faixa) number, 1-6. */
+  bracket: number
+  rbt12: Decimal
+  base: Decimal
+  /** Published effective rate in percent, 4 places. */
+  effectiveRate: Decimal
+  amount: Decimal
+  sources: LegalSource[]
 }
 
 export type YearStatus = "computed" | "pending-decision" | "engine-error"
@@ -113,6 +166,10 @@ export interface YearResult {
   total: Decimal
   engineTag: string | null
   engineError?: EngineError
+  /** Per-item memory of the official engine, when it returned one (MOT-03.2c). */
+  engineMemory?: EngineItemMemory[]
+  /** Simples Nacional years computed from the DAS. */
+  simplesDas?: SimplesDasDetails
   provisional: boolean
   ruleVersions: string[]
   notices: string[]
@@ -206,6 +263,7 @@ async function simulateYear(
       ...base,
       status: "computed",
       consumption: das.consumption,
+      simplesDas: das.details,
       ruleVersions: unique([...base.ruleVersions, ...das.ruleVersions]),
       notices: [...base.notices, ...das.notices],
     })
@@ -231,10 +289,11 @@ async function simulateYear(
   const inTotal = !(
     cbs.mode === "STATUTORY" && cbs.testYear?.paymentWaivedIfObligationsMet === true
   )
-  const engineLine = (tax: string, amount: Decimal): TaxLine => ({
+  const memory = reform.value.memory
+  const engineLine = (tax: string, amount: Decimal, m?: EngineTaxMemory): TaxLine => ({
     tax,
-    base: null,
-    rate: null,
+    base: m?.base ?? null,
+    rate: m?.rate ?? null,
     amount,
     source: "ENGINE",
     inTotal,
@@ -244,10 +303,11 @@ async function simulateYear(
     status: "computed",
     consumption: [
       ...consumption,
-      engineLine("CBS", reform.value.cbs),
-      engineLine("IBS", reform.value.ibs),
-      engineLine("IS", reform.value.is),
+      engineLine("CBS", reform.value.cbs, memory?.cbs),
+      engineLine("IBS", reform.value.ibs, memory?.ibs),
+      engineLine("IS", reform.value.is, memory?.is),
     ],
+    ...(memory === undefined ? {} : { engineMemory: memory.items }),
     engineTag: reform.value.engineTag,
     provisional: reform.value.provisional,
     ruleVersions,
@@ -265,6 +325,7 @@ const legacyLine = (t: {
   base: Decimal
   rate: Decimal
   amount: Decimal
+  sources: readonly LegalSource[]
 }): TaxLine => ({
   tax: t.tax,
   base: t.base,
@@ -272,6 +333,7 @@ const legacyLine = (t: {
   amount: t.amount,
   source: "TAX_LEGACY",
   inTotal: true,
+  sources: [...t.sources],
 })
 
 /** PIS/Cofins, ICMS and ISS of the year, following the transition tables (ADR 005). */
@@ -303,21 +365,27 @@ function currentConsumption(
   }
   if (rules.icms.value.inForce && !p.goodsRevenue.isZero()) {
     const icms = calculateIcms({ date, origin: p.uf, destination: p.uf, base: p.goodsRevenue })
-    add(scaled(icms, rules.icms.value.rateFactor, rules.icms.versionId))
+    add(scaled(icms, rules.icms.value.rateFactor, rules.icms))
   }
   if (rules.iss.value.inForce && !p.servicesRevenue.isZero()) {
     // The informed rate is checked against the LC 116/2003 limits before the factor applies.
     const iss = calculateIss({ date, base: p.servicesRevenue, rate: p.issRate })
-    add(scaled(iss, rules.iss.value.rateFactor, rules.iss.versionId))
+    add(scaled(iss, rules.iss.value.rateFactor, rules.iss))
   }
   return { lines, ruleVersions: unique(versions), notices: unique(notices) }
 }
 
 /** ICMS/ISS rate × transition factor (LC 214/2025, arts. 501 and 508). */
-function scaled(t: TaxAmount, factor: Decimal, versionId: string): TaxAmount {
+function scaled(t: TaxAmount, factor: Decimal, rule: ResolvedRule<unknown>): TaxAmount {
   if (factor.equals(1)) return t
   const r = calculateTaxAmount({ tax: t.tax, base: t.base, rate: t.rate.times(factor), rules: [] })
-  return { ...t, rate: r.rate, amount: r.amount, ruleVersions: [...t.ruleVersions, versionId] }
+  return {
+    ...t,
+    rate: r.rate,
+    amount: r.amount,
+    ruleVersions: [...t.ruleVersions, rule.versionId],
+    sources: [...t.sources, rule.source],
+  }
 }
 
 function simplesDas(p: SimulationProfile, year: TransitionYear) {
@@ -331,37 +399,57 @@ function simplesDas(p: SimulationProfile, year: TransitionYear) {
   const consumption = das.shares
     .filter((s) => !["IRPJ", "CSLL", "CPP"].includes(s.tax))
     .map((s) =>
-      legacyLine({ tax: s.tax, base: das.base, rate: das.effectiveRate, amount: s.amount }),
+      legacyLine({
+        tax: s.tax,
+        base: das.base,
+        rate: das.effectiveRate,
+        amount: s.amount,
+        sources: das.sources,
+      }),
     )
-  return { das, consumption, ruleVersions: das.ruleVersions, notices: das.notices }
+  const details: SimplesDasDetails = {
+    annex: das.annex,
+    factorR: das.factorR ?? null,
+    bracket: das.bracket,
+    rbt12: p.simples.rbt12,
+    base: das.base,
+    effectiveRate: das.effectiveRate,
+    amount: das.amount,
+    sources: das.sources,
+  }
+  return { das, details, consumption, ruleVersions: das.ruleVersions, notices: das.notices }
 }
 
 /** IRPJ, CSLL and CPP for the base year, shown unchanged every year (ADR 012). */
 function fixedTaxes(regime: Regime, p: SimulationProfile): Fixed {
-  const line = (tax: string, amount: Decimal): TaxLine => ({
+  const line = (tax: string, amount: Decimal, sources: readonly LegalSource[]): TaxLine => ({
     tax,
     base: null,
     rate: null,
     amount,
     source: "TAX_LEGACY",
     inTotal: true,
+    sources: [...sources],
   })
   const payrollInput = { ...p.payroll, date: `${String(BASE_YEAR)}-01-01` }
 
   if (regime === "SIMPLES") {
     const { das } = simplesDas(p, BASE_YEAR)
     const share = (tax: string) => das.shares.find((s) => s.tax === tax)?.amount ?? dec("0")
-    const payroll = [line("CPP", share("CPP"))]
+    const payroll = [line("CPP", share("CPP"), das.sources)]
     const versions = [...das.ruleVersions]
     const notices: string[] = []
     if (das.cppOutsideDas) {
       const cpp = calculateSimplesAnnexIvCpp(payrollInput)
-      payroll.push(line("CPP", cpp.total))
+      payroll.push(line("CPP", cpp.total, cpp.sources))
       versions.push(...cpp.ruleVersions)
       notices.push(...cpp.notices)
     }
     return {
-      income: [line("IRPJ", share("IRPJ")), line("CSLL", share("CSLL"))],
+      income: [
+        line("IRPJ", share("IRPJ"), das.sources),
+        line("CSLL", share("CSLL"), das.sources),
+      ],
       payroll,
       ruleVersions: versions,
       notices,
@@ -369,7 +457,7 @@ function fixedTaxes(regime: Regime, p: SimulationProfile): Fixed {
   }
 
   const cpp = calculateCpp(payrollInput)
-  const payroll = [line("CPP", cpp.total)]
+  const payroll = [line("CPP", cpp.total, cpp.sources)]
   if (regime === "PRESUMIDO") {
     // Annual revenue split in four equal quarters; the last one takes the rounding remainder.
     const revenue = p.goodsRevenue.plus(p.servicesRevenue)
@@ -386,10 +474,11 @@ function fixedTaxes(regime: Regime, p: SimulationProfile): Fixed {
         ],
       }),
     )
+    const sources = uniqueSources(quarters.flatMap((q) => q.sources))
     return {
       income: [
-        line("IRPJ", sum(quarters.map((q) => q.irpj.total))),
-        line("CSLL", sum(quarters.map((q) => q.csll.amount))),
+        line("IRPJ", sum(quarters.map((q) => q.irpj.total)), sources),
+        line("CSLL", sum(quarters.map((q) => q.csll.amount)), sources),
       ],
       payroll,
       ruleVersions: unique([...quarters.flatMap((q) => q.ruleVersions), ...cpp.ruleVersions]),
@@ -405,7 +494,10 @@ function fixedTaxes(regime: Regime, p: SimulationProfile): Fixed {
   })
   if (real.status === "unsupported") throw new RangeError(real.reason)
   return {
-    income: [line("IRPJ", real.irpj.total), line("CSLL", real.csll.total)],
+    income: [
+      line("IRPJ", real.irpj.total, real.sources),
+      line("CSLL", real.csll.total, real.sources),
+    ],
     payroll,
     ruleVersions: unique([...real.ruleVersions, ...cpp.ruleVersions]),
     notices: unique([...real.notices, ...cpp.notices]),
@@ -414,4 +506,14 @@ function fixedTaxes(regime: Regime, p: SimulationProfile): Fixed {
 
 function unique(values: readonly string[]): string[] {
   return [...new Set(values)]
+}
+
+function uniqueSources(sources: readonly LegalSource[]): LegalSource[] {
+  const seen = new Set<string>()
+  return sources.filter((s) => {
+    const key = JSON.stringify(s)
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
 }

@@ -126,6 +126,48 @@ describe("createReformEngine (regime regular)", () => {
     expect(new URL(mun?.url ?? "http://x").searchParams.get("codigoMunicipio")).toBe("4314902")
   })
 
+  it("keeps the engine base, rates and calculation memory as published (MOT-03.2c)", async () => {
+    const memoria = { cbs: "900000.00 x 0.9% = 8100.00", ibsUF: "uf", ibsMun: "mun" }
+    const objetos = [
+      {
+        nObj: 1,
+        tribCalc: {
+          IBSCBS: {
+            gIBSCBS: {
+              vBC: "900000.00",
+              gCBS: { pCBS: "0.9", vCBS: "8100.00" },
+              gIBSUF: { pIBSUF: "0.1", vIBSUF: "900.00" },
+              gIBSMun: { pIBSMun: "0", vIBSMun: "0.00" },
+            },
+            memoriaCalculo: memoria,
+          },
+          IS: { vBCIS: "900000.00", pIS: "0", vIS: "0.00", memoriaCalculo: "is" },
+        },
+      },
+      {
+        nObj: 2,
+        tribCalc: {
+          IBSCBS: { gIBSCBS: { vBC: "300000.00", gCBS: { pCBS: "0.9", vCBS: "2700.00" } } },
+        },
+      },
+    ]
+    const e = engine({
+      "/dados-abertos/versao": () => json(VERSION),
+      "/regime-geral": () => json({ ...result("10800.00", "1200.00"), objetos }),
+    })
+    const r = await e.reform.calculate(request(2026))
+    if (!r.ok) throw new Error(r.error.kind)
+    const m = r.value.memory
+    expect(m?.cbs.base?.toFixed(2)).toBe("1200000.00") // engine total vBCIBSCBS
+    expect(m?.cbs.rate?.toFixed()).toBe("0.9") // same pCBS on every item
+    expect(m?.ibs.base?.toFixed(2)).toBe("1200000.00")
+    expect(m?.ibs.rate).toBeNull() // published split in UF and municipal rates
+    expect(m?.is).toEqual({ base: null, rate: null }) // one IS group for two items
+    expect(m?.items[0]).toMatchObject({ item: 1, calculation: memoria, isCalculation: "is" })
+    expect(m?.items[0]?.ibsStateRate?.toFixed()).toBe("0.1")
+    expect(m?.items[1]).toMatchObject({ item: 2, ibsStateRate: null, calculation: null })
+  })
+
   it("asks the engine version once per adapter", async () => {
     const e = engine({
       "/dados-abertos/versao": () => json(VERSION),
