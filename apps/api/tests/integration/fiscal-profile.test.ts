@@ -191,6 +191,7 @@ describe("fiscal profile (RF-03)", () => {
       cprbOption: false,
       presumptionActivity: "services",
       accountingProfit12m: "-1500.5",
+      issRate: "3.5",
       stProducts: [{ ncm: "22030000", cest: "0302100", sharePercent: "25.5" }],
       stateBenefits: [
         { uf: "RS", description: "Benefício fictício", legalReference: "Referência fictícia" },
@@ -209,6 +210,7 @@ describe("fiscal profile (RF-03)", () => {
       cprbOption: false,
       accountingProfit12m: "-1500.50",
       irpjPriorLosses: null,
+      issRate: "3.5000",
       stProducts: [{ ncm: "22030000", cest: "0302100", sharePercent: "25.5000" }],
       stateBenefits: [{ uf: "RS", code: null, legalReference: "Referência fictícia" }],
     })
@@ -224,7 +226,12 @@ describe("fiscal profile (RF-03)", () => {
       payload: { ...profile, revenue12m: "1400000" },
       ifMatch: '"3"',
     })
-    expect(kept.json()).toMatchObject({ version: 4, fap: "1.0500", stProducts: [{}] })
+    expect(kept.json()).toMatchObject({
+      version: 4,
+      fap: "1.0500",
+      issRate: "3.5000",
+      stProducts: [{}],
+    })
 
     const cleared = await call(officeA, "PUT", "", {
       payload: { ...profile, revenue12m: "1400000", fap: null, stProducts: [] },
@@ -232,6 +239,18 @@ describe("fiscal profile (RF-03)", () => {
     })
     expect(cleared.json()).toMatchObject({ version: 5, fap: null, stProducts: [] })
     expect(cleared.json()).toMatchObject({ stateBenefits: [{ uf: "RS" }] })
+
+    // ISS rate outside 2 % to 5 % (LC 116/2003) is rejected by the schema and the table check.
+    const outOfRange = await call(officeA, "PUT", "", {
+      payload: { ...profile, revenue12m: "1400000", issRate: "5.5" },
+      ifMatch: '"5"',
+    })
+    expect(outOfRange.statusCode).toBe(400)
+    await expect(
+      db.admin.query("update client_fiscal_profiles set iss_rate = 1.5 where client_id = $1", [
+        clientA,
+      ]),
+    ).rejects.toThrow(/iss_rate_check/)
   })
 
   it("rejects shares that do not total 100", async () => {

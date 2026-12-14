@@ -56,6 +56,7 @@ export const PROFILE_FIELDS = [
   "csllAdditions12m",
   "csllExclusions12m",
   "csllPriorLosses",
+  "issRate",
   "stProducts",
   "stateBenefits",
 ] as const
