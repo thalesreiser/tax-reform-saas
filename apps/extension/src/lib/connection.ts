@@ -37,8 +37,8 @@ const REQUIRED_SCOPE = "xml:write"
 export function connectionMessage(result: ConnectionResult): string {
   const text =
     result.status === "connected" && result.client
-    ? `Conectado como ${result.client.name} (CNPJ ${result.client.cnpjMasked}).`
-    : STATUS_MESSAGES[result.status]
+      ? `Conectado como ${result.client.name} (CNPJ ${result.client.cnpjMasked}).`
+      : STATUS_MESSAGES[result.status]
   return result.requestId ? `${text} (código ${result.requestId})` : text
 }
 
