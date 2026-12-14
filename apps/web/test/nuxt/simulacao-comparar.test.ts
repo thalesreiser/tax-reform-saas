@@ -14,6 +14,7 @@ mockNuxtImport("useSimulation", () => () => sim)
 const { ID } = vi.hoisted(() => ({ ID: "7d1f0c2a-1111-4222-8333-444455556666" }))
 mockNuxtImport("useRoute", () => () => ({ params: { id: ID }, query: {} }))
 const ROUTE = `/clientes/${ID}/simulacoes/comparar`
+const text = (w: { text: () => string }) => w.text().replace(/\s/g, " ")
 
 beforeEach(() => {
   clearNuxtData()
@@ -38,7 +39,7 @@ describe("simulation comparison page", () => {
     expect(sim.compare).toHaveBeenCalledWith(ID, [SIMULATION.id, SIMPLES.id])
     const table = w.find("#compare-table")
     expect(table.text()).toContain("Lucro Presumido")
-    expect(table.find('[data-cheapest="true"]').text()).toContain("R$ 41.000,00")
+    expect(text(table.find('[data-cheapest="true"]'))).toContain("R$ 41.000,00")
     expect(table.find('[data-status="engine-error"]').text()).not.toContain("R$")
     expect(table.text()).not.toContain("49.800")
     expect(w.find("#compare-provisional").exists()).toBe(true)
