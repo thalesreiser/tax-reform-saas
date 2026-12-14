@@ -1,0 +1,29 @@
+{
+  "name": "@trs/extension",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser extension for the Emissor Nacional da NFS-e (IBS/CBS helper)",
+  "type": "module",
+  "scripts": {
+    "postinstall": "wxt prepare",
+    "dev": "wxt",
+    "build": "wxt build",
+    "zip": "wxt zip",
+    "typecheck": "wxt prepare && tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@trs/sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@trs/eslint-config": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "globals": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:",
+    "wxt": "catalog:"
+  }
+}
