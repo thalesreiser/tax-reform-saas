@@ -71,7 +71,7 @@ beforeAll(async () => {
   officeB = await createOffice(db.app, "Escritório LGPD B")
   storage.createBucket(officeBucket(officeA))
   storage.createBucket(officeBucket(officeB))
-  app = Fastify({ genReqId: () => randomUUID() })
+  app = Fastify({ genReqId: () => randomUUID(), logger: { level: "error" } })
   app.setValidatorCompiler(validatorCompiler)
   app.setSerializerCompiler(serializerCompiler)
   app.setErrorHandler(errorHandler)
@@ -178,7 +178,7 @@ describe("POST /v1/clients/:id/erasure", () => {
       [target.clientId],
     )
     expect(audit.rows).toEqual([
-      { office_id: officeA, actor_role: "owner", metadata: { erasure: true, storageObjects: 1 } },
+      { office_id: officeA, actor_role: "owner", metadata: { mode: "erasure", storageObjects: 1 } },
     ])
   })
 

@@ -219,7 +219,7 @@ export const clientDataRoutes: FastifyPluginAsyncZod<ClientDataRoutesOptions> = 
         await recordAudit(tx, {
           action: "client.deleted",
           resourceId: row.id,
-          metadata: { erasure: true, storageObjects: found.paths.length },
+          metadata: { mode: "erasure", storageObjects: found.paths.length },
           ...auditContext(request),
         })
         return true

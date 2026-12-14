@@ -80,7 +80,7 @@ export const AUDIT_METADATA = {
   "client.updated": z.strictObject({ fields: z.array(z.enum(CLIENT_FIELDS)).min(1) }),
   /** BE-05.1: an LGPD erasure also removed this many Storage files; no names, no CNPJ. */
   "client.deleted": z.strictObject({
-    erasure: z.literal(true).optional(),
+    mode: z.enum(["erasure"]).optional(),
     storageObjects: z.number().int().min(0).optional(),
   }),
   /** Field names and line counts only; an empty list is the first save of an unchanged draft. */
