@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Opções</title>
+    <meta name="manifest.open_in_tab" content="true" />
+  </head>
+  <body>
+    <main style="max-width: 32rem">
+      <h1>Configurar a extensão</h1>
+      <form id="form" novalidate>
+        <label for="environment">Ambiente</label>
+        <select id="environment" name="environment"></select>
+
+        <label for="apiKey">Chave de API do cliente</label>
+        <input
+          id="apiKey"
+          name="apiKey"
+          type="password"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="trs_test_…"
+          aria-describedby="keyHint"
+        />
+        <p id="keyHint" class="hint">
+          Crie a chave na ficha do cliente, no painel web. Ela fica guardada só neste navegador.
+        </p>
+
+        <div class="actions">
+          <button type="submit">Salvar e testar conexão</button>
+          <button type="button" id="clear">Remover chave</button>
+        </div>
+      </form>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

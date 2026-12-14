@@ -39,6 +39,13 @@ async function onDeleted() {
           <UButton :to="`/clientes/${id}/simulacao`" variant="outline" icon="i-lucide-play">
             {{ t("simulation.open") }}
           </UButton>
+          <UButton
+            :to="`/clientes/${id}/simulacoes/comparar`"
+            variant="outline"
+            icon="i-lucide-git-compare"
+          >
+            {{ t("simulation.compare.open") }}
+          </UButton>
           <template v-if="painel">
             <UButton :to="`/clientes/${id}/painel`" variant="outline" icon="i-lucide-chart-column">
               {{ t("painel.financeiro.abrir") }}

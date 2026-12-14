@@ -142,6 +142,8 @@ describe("simulations (RF-04 to RF-06)", () => {
     expect(presumido?.years).toHaveLength(3)
     expect(typeof presumido?.years[0]?.total).toBe("string")
     expect(hybrid).toMatchObject({ scenario: "simples_hybrid", status: "pending-decision" })
+    const stored = got.json<{ result: { resultFormatVersion: number } }>().result
+    expect(stored.resultFormatVersion).toBe(2)
 
     const again = await call(officeA, "GET", `/simulations/${created.id}`)
     expect(again.json()).toEqual(got.json())
@@ -157,11 +159,14 @@ describe("simulations (RF-04 to RF-06)", () => {
     const ids = items.map((i) => i.id).join(",")
     const cmp = await call(officeA, "GET", `/simulations/compare?ids=${ids}`)
     expect(cmp.statusCode).toBe(200)
-    const rows = cmp.json<{ rows: { scenario: string; year: number; totals: string[] }[] }>().rows
+    const rows = cmp.json<{
+      rows: { scenario: string; year: number; totals: string[]; statuses: string[] }[]
+    }>().rows
     expect(rows.map((r) => r.year)).toEqual([2026, 2027, 2028])
     expect(rows.every((r) => r.scenario === "lucro_presumido" && r.totals[0] === r.totals[1])).toBe(
       true,
     )
+    expect(rows.every((r) => r.statuses.every((s) => s === "computed"))).toBe(true)
   })
 
   it("hides another office's client and simulations (forced RLS)", async () => {

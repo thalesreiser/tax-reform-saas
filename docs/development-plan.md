@@ -144,6 +144,7 @@ and the REL track (28 h, all S, after launch) on 2026-12-04. The Domínio local 
 |---|---|---|---|---|---|
 | MOT-03.1 | Transition schedule 2026-2033 | RF-04, RNF-05 | M | 4 h | MOT-02.1 |
 | MOT-03.2 | Simulation orchestrator | RF-04, RF-05, RF-06, RF-23 | M | 10 h | MOT-03.1, MOT-01.3, MOT-02.2-02.5, MOT-02.8-02.13 |
+| MOT-03.2c | Stored result: engine base, rate and memory, legal source per line, Simples DAS details | RF-07, RNF-05 | M | 5 h | MOT-03.2, BE-02.4 |
 | MOT-03.3 | Simulator validation with the accountant (validation) | RNF-06 | M | 6 h | MOT-03.2, MOT-02.7 |
 
 - **MOT-03.1** CBS/IBS test rates 2026 · CBS from 2027 and end of PIS/Cofins · ICMS/ISS reduction 2029-2032 · full IBS 2033 · source of each number recorded
@@ -174,6 +175,7 @@ and the REL track (28 h, all S, after launch) on 2026-12-04. The Domínio local 
 | BE-02.3b | Fiscal profile: payroll, profit, ST and benefits | RF-03, RF-22, RF-23 | M | 3 h | BE-02.3 |
 | BE-02.3c | Fiscal profile: municipal ISS rate (2-5 %, LC 116/2003) read by the simulation | RF-03, RF-04 | M | 3 h | BE-02.4 |
 | BE-02.4 | Simulations: run, store, compare | RF-04-RF-07 | M | 5 h | BE-02.3b, MOT-03.2 |
+| BE-02.4b | Compare: year status per simulation (additive) | RF-05 | M | 2 h | BE-02.4 |
 | BE-02.5 | PDF report with office branding | RF-08 | M | 5 h | BE-02.4 |
 | BE-02.6 | Share link for the business owner | RF-09 | M | 3 h | BE-02.4 |
 | BE-02.7 | Audit log | RF-18 | M | 2 h | BE-01.2 |

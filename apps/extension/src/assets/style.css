@@ -1,0 +1,49 @@
+/* Placeholder look until the visual identity (ADR 006) is applied to the extension. */
+:root {
+  font-family: system-ui, sans-serif;
+  color: #1f2937;
+  background: #fff;
+}
+body {
+  margin: 0;
+  padding: 16px;
+}
+h1 {
+  font-size: 1.1rem;
+  margin: 0 0 12px;
+}
+label {
+  display: block;
+  margin: 12px 0 4px;
+  font-weight: 600;
+}
+input,
+select,
+button {
+  font: inherit;
+  padding: 6px 8px;
+}
+input,
+select {
+  width: 100%;
+  box-sizing: border-box;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+.status {
+  margin-top: 12px;
+  min-height: 1.5em;
+}
+.status[data-ok="true"] {
+  color: #047857;
+}
+.status[data-ok="false"] {
+  color: #b91c1c;
+}
+.hint {
+  font-size: 0.85rem;
+  color: #4b5563;
+}
