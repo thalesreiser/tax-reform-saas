@@ -827,6 +827,11 @@
         "payroll": "Contribuição previdenciária (CPP)"
       }
     },
+    "report": {
+      "print": "Imprimir / PDF",
+      "client": "Cliente: {name}",
+      "filePrefix": "Simulação"
+    },
     "fields": {
       "scenarios": "Cenários",
       "fromYear": "De",
