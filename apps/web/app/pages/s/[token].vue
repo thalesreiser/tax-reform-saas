@@ -48,6 +48,15 @@ const series = computed(() =>
   result.value ? chartSeries(result.value, years.value, scenarioName) : [],
 )
 const date = (iso: string) => new Date(iso).toLocaleDateString("pt-BR")
+const dates = computed(() =>
+  shared.value
+    ? t("shared.dates", {
+        created: date(shared.value.createdAt),
+        expires: date(shared.value.expiresAt),
+      })
+    : "",
+)
+const list = (items: string[]) => items.join(", ") || "–"
 const blocked = (status: YearSummary["rows"][number]["status"]) =>
   status === "engine-error" ? t("simulation.result.engineError") : t("simulation.result.pending")
 </script>
@@ -136,15 +145,9 @@ const blocked = (status: YearSummary["rows"][number]["status"]) =>
         </section>
 
         <footer id="shared-meta" class="space-y-1 px-1 text-xs text-muted">
-          <p>
-            {{
-              t("shared.dates", { created: date(shared.createdAt), expires: date(shared.expiresAt) })
-            }}
-          </p>
-          <p>{{ t("simulation.result.engineTags") }}: {{ shared.engineTags.join(", ") || "–" }}</p>
-          <p>
-            {{ t("simulation.result.ruleVersions") }}: {{ shared.ruleVersions.join(", ") || "–" }}
-          </p>
+          <p>{{ dates }}</p>
+          <p>{{ t("simulation.result.engineTags") }}: {{ list(shared.engineTags) }}</p>
+          <p>{{ t("simulation.result.ruleVersions") }}: {{ list(shared.ruleVersions) }}</p>
         </footer>
       </template>
     </main>
