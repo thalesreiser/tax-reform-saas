@@ -117,6 +117,18 @@ export const AUDIT_METADATA = {
     expiresInDays: z.number().int().min(1).max(366),
   }),
   "simulation.share_link_revoked": z.strictObject({ clientId: z.uuid(), simulationId: z.uuid() }),
+  /**
+   * DOM-03.1: ids and lifetimes only (the version is on the token row); never a code, a token, their hashes
+   * or the name (free text). The resource of the pairing-code event is the code.
+   */
+  "connector.pairing_code_created": z.strictObject({
+    replacesTokenId: z.uuid().optional(),
+    expiresInMinutes: z.number().int().min(1).max(60),
+  }),
+  "connector.token_paired": z.strictObject({ pairingCodeId: z.uuid() }),
+  /** The new token is the resource; the replaced token is revoked in the same transaction. */
+  "connector.token_rotated": z.strictObject({ pairingCodeId: z.uuid(), replacedTokenId: z.uuid() }),
+  "connector.token_revoked": z.strictObject({}),
 } satisfies Record<AuditAction, z.ZodType>
 
 /** The kind of resource each action is about; `resourceId` is that resource's id. */
@@ -143,6 +155,10 @@ export const AUDIT_RESOURCE_OF = {
   "api_key.revoked": "api_key",
   "simulation.share_link_created": "simulation_share_link",
   "simulation.share_link_revoked": "simulation_share_link",
+  "connector.pairing_code_created": "connector_token",
+  "connector.token_paired": "connector_token",
+  "connector.token_rotated": "connector_token",
+  "connector.token_revoked": "connector_token",
 } as const satisfies Record<AuditAction, AuditResourceType>
 
 const actorSchema = z.object({ userId: z.uuid(), role: role.nullable() }).nullable()

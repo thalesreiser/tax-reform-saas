@@ -79,6 +79,14 @@ const configSchema = z.object({
   /** Marker in issued keys (`trs_live_` / `trs_test_`); only keys of this environment are accepted. */
   API_KEY_ENVIRONMENT: z.enum(["live", "test"]).default("test"),
   /**
+   * Oldest Domínio connector version (MAJOR.MINOR.PATCH) allowed to pair (DOM-03.1, ADR 014).
+   * Raise it to force an update after a security fix.
+   */
+  CONNECTOR_MIN_VERSION: z
+    .string()
+    .regex(/^\d{1,4}\.\d{1,4}\.\d{1,4}$/, "Must be MAJOR.MINOR.PATCH")
+    .default("0.1.0"),
+  /**
    * Public API rate limit (BE-03.2): requests per minute per key and per office. Provisional
    * defaults until plan pricing (Q-02); BE-04.2 replaces them with per-plan limits.
    */

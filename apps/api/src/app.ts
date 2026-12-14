@@ -28,6 +28,7 @@ import { auditRoutes } from "./routes/audit.js"
 import { calculationRoutes, profileDefaults } from "./routes/calculations.js"
 import { clientDataRoutes } from "./routes/client-data.js"
 import { clientRoutes } from "./routes/clients.js"
+import { connectorTokenRoutes } from "./routes/connector-tokens.js"
 import { dashboardRoutes } from "./routes/dashboard.js"
 import { dashboardMappingRoutes } from "./routes/dashboard-mapping.js"
 import { dashboardUploadRoutes } from "./routes/dashboard-uploads.js"
@@ -168,6 +169,7 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
         { name: "reference", description: "Reference data of the official engines (cached)" },
         { name: "clients", description: "Client companies of the office and CNPJ lookup" },
         { name: "shared", description: "Share links opened by the business owner, without login" },
+        { name: "connector", description: "Domínio local connector: pairing and version check" },
         {
           name: "calculations",
           description: "Public API (API key): CBS, IBS and IS of an invoice by the official engine",
@@ -245,6 +247,13 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
     authenticate: [app.requireOffice],
     pepper: config.API_KEY_PEPPER,
     environment: config.API_KEY_ENVIRONMENT,
+  })
+  // Domínio local connector tokens (DOM-03.1); hashed with the API key pepper.
+  await app.register(connectorTokenRoutes, {
+    db,
+    authenticate: [app.requireOffice],
+    pepper: config.API_KEY_PEPPER,
+    minimumVersion: config.CONNECTOR_MIN_VERSION,
   })
   await app.register(fiscalProfileRoutes, { db, authenticate: [app.requireOffice] })
   // Dashboard routes need the `painel` add-on (BE-04.3); reports routes will use

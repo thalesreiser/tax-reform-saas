@@ -130,3 +130,36 @@ export async function findSharedSimulation(
   const row = result.rows[0]
   return row === undefined ? undefined : sharedSimulationRowSchema.parse(row)
 }
+
+/** Row returned by `public.connector_pairing_code_redeem()` (0025_connector_tokens.sql). */
+const redeemedPairingCodeSchema = z.object({
+  id: z.uuid(),
+  office_id: z.uuid(),
+  name: z.string(),
+  replaces_token_id: z.uuid().nullable(),
+})
+export type RedeemedPairingCode = z.output<typeof redeemedPairingCodeSchema>
+
+/**
+ * Consumes the unused, unexpired pairing code with the given hash (DOM-03.1) and, when one exists,
+ * runs `fn` in the same transaction under that code's office. If `fn` throws, the code stays
+ * unused. Answers undefined, without running `fn`, for an unknown, used or expired code.
+ */
+export async function withRedeemedPairingCode<T>(
+  db: Db,
+  codeHash: string,
+  fn: (tx: OfficeTx, code: RedeemedPairingCode) => Promise<T>,
+): Promise<T | undefined> {
+  const handle = handles.get(db)
+  if (handle === undefined) throw new TypeError("Not a database created by createDb().")
+  return await handle.transaction(async (tx) => {
+    const result = await tx.execute<Record<string, unknown>>(
+      sql`select * from public.connector_pairing_code_redeem(${codeHash})`,
+    )
+    const row = result.rows[0]
+    if (row === undefined) return undefined
+    const code = redeemedPairingCodeSchema.parse(row)
+    await tx.execute(sql`select pg_catalog.set_config('app.office_id', ${code.office_id}, true)`)
+    return fn(tx, code)
+  })
+}
