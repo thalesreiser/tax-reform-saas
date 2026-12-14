@@ -67,7 +67,7 @@ const m = (key: string) => t(`simulation.memory.${key}`)
                 <span class="text-muted">· {{ t(`simulation.result.groups.${r.group}`) }}</span>
               </th>
               <td class="px-2 py-1 text-end tabular-nums">
-                {{ r.line.base == null ? "–" : formatMoney(r.line.base) }}
+                {{ r.line.base ? formatMoney(r.line.base) : "–" }}
               </td>
               <td class="px-2 py-1 text-end tabular-nums">{{ formatRate(r.line.rate) }}</td>
               <td class="px-2 py-1 text-end tabular-nums">
