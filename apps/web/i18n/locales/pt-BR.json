@@ -890,6 +890,15 @@
       "stale": "O perfil fiscal mudou. Recarregue a página e simule de novo.",
       "incomplete": "O perfil fiscal está incompleto para simular.",
       "unavailable": "A simulação ainda não está disponível."
+    },
+    "share": {
+      "action": "Compartilhar com o cliente",
+      "label": "Link para o cliente",
+      "copied": "Link copiado.",
+      "copyManually": "Copie o link acima.",
+      "expires": "Válido até {date}; o cliente vê a simulação sem precisar de login.",
+      "conflict": "Esta simulação não pode ser compartilhada agora (não concluída ou com links ativos demais).",
+      "error": "Não foi possível criar o link. Tente novamente em instantes."
     }
   },
   "dev": {
