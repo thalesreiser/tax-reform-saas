@@ -10,6 +10,7 @@ import { profileCompleteness } from "../clients/fiscal-profile.js"
 import { type Db, withOffice } from "../db/client.js"
 import { SIMULATION_SCENARIOS, type SimulationScenario, simulations } from "../db/schema.js"
 import { problem, problemSchema, sendProblem } from "../problem.js"
+import { COMPARE_YEAR_STATUSES, compareRows } from "../simulations/compare.js"
 import { toSimulationProfile } from "../simulations/profile.js"
 import { forCompleteness, load } from "./fiscal-profile.js"
 import type { Authenticate } from "./reference.js"
@@ -71,7 +72,14 @@ const compareSchema = z.object({
       year: z.number().int(),
       totals: z
         .array(z.string().nullable())
-        .describe("Total per simulation, in `simulations` order"),
+        .describe(
+          "Total per simulation, in `simulations` order, as stored: only a `computed` year's total is a full result",
+        ),
+      statuses: z
+        .array(z.enum(COMPARE_YEAR_STATUSES).nullable())
+        .describe(
+          "Year status per simulation, in `simulations` order; null when the year was not simulated or the stored result does not record it",
+        ),
     }),
   ),
 })
@@ -105,11 +113,6 @@ const summary = (r: Row) => ({
   provisional: r.provisional,
   createdAt: r.createdAt.toISOString(),
 })
-
-interface StoredScenario {
-  scenario: SimulationScenario
-  years: { year: number; total: string | null }[]
-}
 
 /**
  * Simulations of a client (RF-04 to RF-07, BE-02.4): run and store, list, reopen and compare.
@@ -286,27 +289,16 @@ export const simulationRoutes: FastifyPluginAsyncZod<SimulationRoutesOptions> = 
     },
     async (request) => {
       const ids = [...new Set(request.query.ids)]
-      const rows = await withOffice(db, currentOffice(request).id, (tx) =>
+      const found = await withOffice(db, currentOffice(request).id, (tx) =>
         tx
           .select()
           .from(simulations)
           .where(and(eq(simulations.clientId, request.params.id), inArray(simulations.id, ids))),
       )
-      if (rows.length !== ids.length) throw httpError(404, "Simulation not found.")
-      const ordered = ids.flatMap((id) => rows.filter((r) => r.id === id))
-      const stored = ordered.map((r) => (r.result?.scenarios as StoredScenario[] | undefined) ?? [])
-      const out: z.output<typeof compareSchema>["rows"] = []
-      for (const scenario of SIMULATION_SCENARIOS) {
-        for (const y of TRANSITION_YEARS) {
-          const totals = stored.map(
-            (list) =>
-              list.find((s) => s.scenario === scenario)?.years.find((v) => v.year === y)?.total ??
-              null,
-          )
-          if (totals.some((t) => t !== null)) out.push({ scenario, year: y, totals })
-        }
-      }
-      return { simulations: ordered.map(summary), rows: out }
+      if (found.length !== ids.length) throw httpError(404, "Simulation not found.")
+      const ordered = ids.flatMap((id) => found.filter((r) => r.id === id))
+      const rows = compareRows(ordered.map((r) => r.result))
+      return { simulations: ordered.map(summary), rows }
     },
   )
 
