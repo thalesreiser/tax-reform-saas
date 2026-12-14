@@ -40,6 +40,8 @@ const VALID: Record<AuditAction, Record<string, unknown>> = {
   "api_key.created": { clientId: ID, scopes: ["calculations:write"] },
   "api_key.rotated": { clientId: ID, replacedKeyId: ID },
   "api_key.revoked": { clientId: ID },
+  "simulation.share_link_created": { clientId: ID, simulationId: ID, expiresInDays: 7 },
+  "simulation.share_link_revoked": { clientId: ID, simulationId: ID },
 }
 
 // Personal or fiscal data that must never reach the log, whatever the action.

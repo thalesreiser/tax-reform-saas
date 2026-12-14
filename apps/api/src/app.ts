@@ -26,6 +26,7 @@ import { apiRateLimiter } from "./api-keys/rate-limit.js"
 import { apiKeyRoutes } from "./routes/api-keys.js"
 import { auditRoutes } from "./routes/audit.js"
 import { calculationRoutes, profileDefaults } from "./routes/calculations.js"
+import { clientDataRoutes } from "./routes/client-data.js"
 import { clientRoutes } from "./routes/clients.js"
 import { dashboardRoutes } from "./routes/dashboard.js"
 import { dashboardMappingRoutes } from "./routes/dashboard-mapping.js"
@@ -37,6 +38,7 @@ import { memberRoutes } from "./routes/members.js"
 import { officeRoutes } from "./routes/office.js"
 import { officeSettingsRoutes } from "./routes/office-settings.js"
 import { referenceRoutes } from "./routes/reference.js"
+import { simulationShareRoutes } from "./routes/simulation-share.js"
 import { simulationRoutes } from "./routes/simulations.js"
 import { xmlRoutes } from "./routes/xml.js"
 
@@ -165,6 +167,7 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
         { name: "office", description: "The signed-in user's office: settings, logo, members" },
         { name: "reference", description: "Reference data of the official engines (cached)" },
         { name: "clients", description: "Client companies of the office and CNPJ lookup" },
+        { name: "shared", description: "Share links opened by the business owner, without login" },
         {
           name: "calculations",
           description: "Public API (API key): CBS, IBS and IS of an invoice by the official engine",
@@ -232,6 +235,11 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
       ),
   })
 
+  await app.register(clientDataRoutes, {
+    db,
+    authenticate: [app.requireOffice],
+    storage: deps.uploadStorage ?? supabaseStorage({ url: config.SUPABASE_URL }),
+  })
   await app.register(apiKeyRoutes, {
     db,
     authenticate: [app.requireOffice],
@@ -264,6 +272,9 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
             }),
           })),
   })
+
+  // Share links (BE-02.6); the public read is rate-limited per IP and needs no login.
+  await app.register(simulationShareRoutes, { db, authenticate: [app.requireOffice] })
 
   app.get("/openapi.json", { schema: { hide: true } }, () => app.swagger())
   await app.register(docsRoutes)
