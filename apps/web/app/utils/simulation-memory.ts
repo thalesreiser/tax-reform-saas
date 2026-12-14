@@ -69,7 +69,7 @@ const DECIMAL = /^-?\d+(\.\d+)?$/
 
 /** "0.65" -> "0,65%"; the text is only reformatted, never converted to a number. */
 export function formatRate(rate: string | null | undefined): string {
-  return rate !== undefined && rate !== null && DECIMAL.test(rate) ? `${rate.replace(".", ",")}%` : "–"
+  return rate && DECIMAL.test(rate) ? `${rate.replace(".", ",")}%` : "–"
 }
 
 /** Short text of an engine error as stored, e.g. "problem 422 · Alíquota inválida". */
