@@ -967,5 +967,24 @@
       "engine": "engine.version e dataVersion mudam quando o motor oficial ou seus dados mudam; isso é mudança de dado tributário, não do contrato.",
       "pending": "Política em proposta, ainda sujeita a aprovação."
     }
+  },
+  "shared": {
+    "title": "Simulação da reforma tributária",
+    "summary": {
+      "winner": "{scenario} tem o menor custo em todos os anos calculados",
+      "mixed": "O regime de menor custo muda ao longo dos anos",
+      "partial": "Entre os cenários já calculados neste ano",
+      "none": "Ainda sem valores para este ano"
+    },
+    "breakdown": "Total de tributos por ano",
+    "dates": "Simulação de {created} · link válido até {expires}",
+    "notFound": {
+      "title": "Link indisponível",
+      "description": "Este link expirou, foi desativado ou não existe. Peça um novo link ao seu contador."
+    },
+    "error": {
+      "title": "Não foi possível abrir a simulação",
+      "description": "Tente novamente em instantes."
+    }
   }
 }

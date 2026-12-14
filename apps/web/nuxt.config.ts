@@ -19,6 +19,18 @@ export default defineNuxtConfig({
     },
   },
 
+  routeRules: {
+    // Shared simulation (FE-03.4): the token in the path is the key to the data, so the page is
+    // never indexed, cached or sent as a referrer.
+    "/s/**": {
+      headers: {
+        "cache-control": "no-store",
+        "referrer-policy": "no-referrer",
+        "x-robots-tag": "noindex, nofollow",
+      },
+    },
+  },
+
   ui: {
     // No external font provider: Outfit is bundled from @fontsource-variable/outfit.
     fonts: false,
