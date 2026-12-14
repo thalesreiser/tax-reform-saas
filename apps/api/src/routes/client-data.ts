@@ -94,7 +94,7 @@ async function collect(tx: OfficeTx, clientId: string) {
   tables.audit_events = await rows(
     tx,
     sql`select id, actor_user_id, actor_role, action, resource_type, resource_id, request_id,
-      metadata, created_at from audit_events
+      metadata, occurred_at from audit_events
       where resource_id = ${clientId} or metadata->>'clientId' = ${clientId}::text`,
   )
   return tables

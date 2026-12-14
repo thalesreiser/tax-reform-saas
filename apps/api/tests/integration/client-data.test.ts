@@ -71,7 +71,7 @@ beforeAll(async () => {
   officeB = await createOffice(db.app, "Escritório LGPD B")
   storage.createBucket(officeBucket(officeA))
   storage.createBucket(officeBucket(officeB))
-  app = Fastify({ genReqId: () => randomUUID(), logger: { level: "error" } })
+  app = Fastify({ genReqId: () => randomUUID() })
   app.setValidatorCompiler(validatorCompiler)
   app.setSerializerCompiler(serializerCompiler)
   app.setErrorHandler(errorHandler)
