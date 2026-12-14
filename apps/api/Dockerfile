@@ -3,7 +3,7 @@
 # The base image is pinned by digest; Dependabot (docker ecosystem) proposes updates.
 
 # node:24.22.3-alpine3.24
-FROM node:24.22.3-alpine3.24@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS build
+FROM node:24.24.0-alpine3.24@sha256:0a86784c21bbebb1d901d01fcfb06659da580c0d7e81a712d93e4fa2fb3a89f0 AS build
 ENV CI=true \
     COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 WORKDIR /repo
@@ -20,7 +20,7 @@ RUN pnpm install --frozen-lockfile --ignore-scripts --filter "@trs/api..." \
  && pnpm --filter @trs/api deploy --prod --legacy --ignore-scripts /prod/api
 
 # node:24.22.3-alpine3.24
-FROM node:24.22.3-alpine3.24@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS runtime
+FROM node:24.24.0-alpine3.24@sha256:0a86784c21bbebb1d901d01fcfb06659da580c0d7e81a712d93e4fa2fb3a89f0 AS runtime
 # The API runs on node alone: removing npm, Corepack and Yarn shrinks the image and the scan surface.
 RUN rm -rf /usr/local/lib/node_modules /opt/yarn-* \
     /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
