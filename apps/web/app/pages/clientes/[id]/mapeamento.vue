@@ -20,7 +20,7 @@ import {
   type RespostaMapeamento,
 } from "~/utils/painel/mapeamento"
 
-definePageMeta({ middleware: "auth", layout: "app" })
+definePageMeta({ middleware: ["auth", "module-painel"], layout: "app" })
 const { t } = useI18n()
 const route = useRoute()
 const id = String(route.params.id)

@@ -22,10 +22,25 @@ export interface Session {
   session: { activeOrganizationId?: string | null }
 }
 
+/** Paid add-on modules (RF-25, ADR 013). */
+export type OfficeModule = "painel" | "relatorios"
+
 export interface Office {
   id: string
   name: string
   role: "owner" | "accountant"
+  /** Add-ons enabled for the office (BE-04.3). */
+  modules: OfficeModule[]
+  /** End clients with an add-on in use against the provisional fair-use limit; reported only. */
+  moduleUsage: { activeClients: number; limit: number }
+}
+
+/** Whether the office has the add-on; no office (or no list) means not enabled. */
+export function hasModule(
+  office: { modules?: OfficeModule[] } | null | undefined,
+  module: OfficeModule,
+): boolean {
+  return office?.modules?.includes(module) === true
 }
 
 export interface Invitation {

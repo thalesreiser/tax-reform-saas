@@ -2,6 +2,298 @@
   "version": "7",
   "dialect": "postgresql",
   "tables": {
+    "public.api_keys": {
+      "name": "api_keys",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "office_id": {
+          "name": "office_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "environment": {
+          "name": "environment",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lookup_id": {
+          "name": "lookup_id",
+          "type": "char(12)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "secret_hash": {
+          "name": "secret_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "scopes": {
+          "name": "scopes",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_used_at": {
+          "name": "last_used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revoked_by": {
+          "name": "revoked_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rotated_from_id": {
+          "name": "rotated_from_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "api_keys_client_id_idx": {
+          "name": "api_keys_client_id_idx",
+          "columns": [
+            {
+              "expression": "client_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "api_keys_office_id_offices_id_fk": {
+          "name": "api_keys_office_id_offices_id_fk",
+          "tableFrom": "api_keys",
+          "tableTo": "offices",
+          "columnsFrom": [
+            "office_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "api_keys_client_id_clients_id_fk": {
+          "name": "api_keys_client_id_clients_id_fk",
+          "tableFrom": "api_keys",
+          "tableTo": "clients",
+          "columnsFrom": [
+            "client_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "api_keys_office_client_fk": {
+          "name": "api_keys_office_client_fk",
+          "tableFrom": "api_keys",
+          "tableTo": "clients",
+          "columnsFrom": [
+            "office_id",
+            "client_id"
+          ],
+          "columnsTo": [
+            "office_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "api_keys_lookup_id_key": {
+          "name": "api_keys_lookup_id_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "lookup_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "api_keys_name_check": {
+          "name": "api_keys_name_check",
+          "value": "char_length(\"api_keys\".\"name\") between 1 and 100"
+        },
+        "api_keys_environment_check": {
+          "name": "api_keys_environment_check",
+          "value": "\"api_keys\".\"environment\" in ('live', 'test')"
+        },
+        "api_keys_lookup_id_check": {
+          "name": "api_keys_lookup_id_check",
+          "value": "\"api_keys\".\"lookup_id\" ~ '^[0-9a-f]{12}$'"
+        },
+        "api_keys_secret_hash_check": {
+          "name": "api_keys_secret_hash_check",
+          "value": "\"api_keys\".\"secret_hash\" ~ '^[0-9a-f]{64}$'"
+        },
+        "api_keys_scopes_check": {
+          "name": "api_keys_scopes_check",
+          "value": "cardinality(\"api_keys\".\"scopes\") > 0 and \"api_keys\".\"scopes\" <@ array['calculations:write', 'xml:write', 'reference:read']::text[]"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.api_usage": {
+      "name": "api_usage",
+      "schema": "",
+      "columns": {
+        "office_id": {
+          "name": "office_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "api_key_id": {
+          "name": "api_key_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "window_start": {
+          "name": "window_start",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "request_count": {
+          "name": "request_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {
+        "api_usage_office_window_idx": {
+          "name": "api_usage_office_window_idx",
+          "columns": [
+            {
+              "expression": "office_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "window_start",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "api_usage_office_id_offices_id_fk": {
+          "name": "api_usage_office_id_offices_id_fk",
+          "tableFrom": "api_usage",
+          "tableTo": "offices",
+          "columnsFrom": [
+            "office_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "api_usage_api_key_id_api_keys_id_fk": {
+          "name": "api_usage_api_key_id_api_keys_id_fk",
+          "tableFrom": "api_usage",
+          "tableTo": "api_keys",
+          "columnsFrom": [
+            "api_key_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "api_usage_pkey": {
+          "name": "api_usage_pkey",
+          "columns": [
+            "api_key_id",
+            "window_start"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "api_usage_request_count_check": {
+          "name": "api_usage_request_count_check",
+          "value": "\"api_usage\".\"request_count\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.audit_events": {
       "name": "audit_events",
       "schema": "",
@@ -1052,12 +1344,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "iss_rate": {
-          "name": "iss_rate",
-          "type": "numeric(5, 4)",
-          "primaryKey": false,
-          "notNull": false
-        },
         "confirmed_by": {
           "name": "confirmed_by",
           "type": "uuid",
@@ -1148,10 +1434,6 @@
         "client_fiscal_profiles_presumption_activity_check": {
           "name": "client_fiscal_profiles_presumption_activity_check",
           "value": "\"client_fiscal_profiles\".\"presumption_activity\" in ('fuel_resale', 'goods_and_industry', 'hospital_services', 'cargo_transport', 'passenger_transport', 'small_services', 'financial', 'services')"
-        },
-        "client_fiscal_profiles_iss_rate_check": {
-          "name": "client_fiscal_profiles_iss_rate_check",
-          "value": "\"client_fiscal_profiles\".\"iss_rate\" between 2 and 5"
         }
       },
       "isRLSEnabled": false
@@ -2964,6 +3246,71 @@
       },
       "isRLSEnabled": false
     },
+    "public.office_modules": {
+      "name": "office_modules",
+      "schema": "",
+      "columns": {
+        "office_id": {
+          "name": "office_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "module": {
+          "name": "module",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "enabled_at": {
+          "name": "enabled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "office_modules_office_id_offices_id_fk": {
+          "name": "office_modules_office_id_offices_id_fk",
+          "tableFrom": "office_modules",
+          "tableTo": "offices",
+          "columnsFrom": [
+            "office_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "office_modules_pkey": {
+          "name": "office_modules_pkey",
+          "columns": [
+            "office_id",
+            "module"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "office_modules_module_check": {
+          "name": "office_modules_module_check",
+          "value": "\"office_modules\".\"module\" in ('painel', 'relatorios')"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.offices": {
       "name": "offices",
       "schema": "",
@@ -3046,298 +3393,6 @@
         "offices_brand_color_check": {
           "name": "offices_brand_color_check",
           "value": "\"offices\".\"brand_color\" ~ '^#[0-9A-F]{6}$'"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.api_keys": {
-      "name": "api_keys",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "office_id": {
-          "name": "office_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "client_id": {
-          "name": "client_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "environment": {
-          "name": "environment",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "lookup_id": {
-          "name": "lookup_id",
-          "type": "char(12)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "secret_hash": {
-          "name": "secret_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "scopes": {
-          "name": "scopes",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_by": {
-          "name": "created_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "last_used_at": {
-          "name": "last_used_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "revoked_at": {
-          "name": "revoked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "revoked_by": {
-          "name": "revoked_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "rotated_from_id": {
-          "name": "rotated_from_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "api_keys_client_id_idx": {
-          "name": "api_keys_client_id_idx",
-          "columns": [
-            {
-              "expression": "client_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "api_keys_office_id_offices_id_fk": {
-          "name": "api_keys_office_id_offices_id_fk",
-          "tableFrom": "api_keys",
-          "tableTo": "offices",
-          "columnsFrom": [
-            "office_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "api_keys_client_id_clients_id_fk": {
-          "name": "api_keys_client_id_clients_id_fk",
-          "tableFrom": "api_keys",
-          "tableTo": "clients",
-          "columnsFrom": [
-            "client_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "api_keys_office_client_fk": {
-          "name": "api_keys_office_client_fk",
-          "tableFrom": "api_keys",
-          "tableTo": "clients",
-          "columnsFrom": [
-            "office_id",
-            "client_id"
-          ],
-          "columnsTo": [
-            "office_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "api_keys_lookup_id_key": {
-          "name": "api_keys_lookup_id_key",
-          "nullsNotDistinct": false,
-          "columns": [
-            "lookup_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "api_keys_name_check": {
-          "name": "api_keys_name_check",
-          "value": "char_length(\"api_keys\".\"name\") between 1 and 100"
-        },
-        "api_keys_environment_check": {
-          "name": "api_keys_environment_check",
-          "value": "\"api_keys\".\"environment\" in ('live', 'test')"
-        },
-        "api_keys_lookup_id_check": {
-          "name": "api_keys_lookup_id_check",
-          "value": "\"api_keys\".\"lookup_id\" ~ '^[0-9a-f]{12}$'"
-        },
-        "api_keys_secret_hash_check": {
-          "name": "api_keys_secret_hash_check",
-          "value": "\"api_keys\".\"secret_hash\" ~ '^[0-9a-f]{64}$'"
-        },
-        "api_keys_scopes_check": {
-          "name": "api_keys_scopes_check",
-          "value": "cardinality(\"api_keys\".\"scopes\") > 0 and \"api_keys\".\"scopes\" <@ array['calculations:write', 'xml:write', 'reference:read']::text[]"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.api_usage": {
-      "name": "api_usage",
-      "schema": "",
-      "columns": {
-        "office_id": {
-          "name": "office_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "api_key_id": {
-          "name": "api_key_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "window_start": {
-          "name": "window_start",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "request_count": {
-          "name": "request_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        }
-      },
-      "indexes": {
-        "api_usage_office_window_idx": {
-          "name": "api_usage_office_window_idx",
-          "columns": [
-            {
-              "expression": "office_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "window_start",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "api_usage_office_id_offices_id_fk": {
-          "name": "api_usage_office_id_offices_id_fk",
-          "tableFrom": "api_usage",
-          "tableTo": "offices",
-          "columnsFrom": [
-            "office_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "api_usage_api_key_id_api_keys_id_fk": {
-          "name": "api_usage_api_key_id_api_keys_id_fk",
-          "tableFrom": "api_usage",
-          "tableTo": "api_keys",
-          "columnsFrom": [
-            "api_key_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "api_usage_pkey": {
-          "name": "api_usage_pkey",
-          "columns": [
-            "api_key_id",
-            "window_start"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "api_usage_request_count_check": {
-          "name": "api_usage_request_count_check",
-          "value": "\"api_usage\".\"request_count\" >= 0"
         }
       },
       "isRLSEnabled": false
@@ -3578,6 +3633,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "9a20b10b-71b9-4e7d-8d29-0283dae1adfe",
+  "id": "045a25da-6fd3-43a7-ad8b-7caf903565a1",
   "prevId": "f98e48cd-aa89-4d57-b2d9-3a51dd06613b"
 }

@@ -321,7 +321,14 @@ describe("offices and invitations (RF-01)", () => {
     expect(await memberRole(officeA, ownerEmail)).toBe("owner")
     const res = await officeOf(owner)
     expect(res.statusCode).toBe(200)
-    expect(res.json()).toEqual({ id: officeA, name: "Escritório Teste A", role: "owner" })
+    // A new office starts with no add-on module (BE-04.3).
+    expect(res.json()).toEqual({
+      id: officeA,
+      name: "Escritório Teste A",
+      role: "owner",
+      modules: [],
+      moduleUsage: { activeClients: 0, limit: 100 },
+    })
   })
 
   it("joins the office with the invited role when the invitation is accepted", async () => {
