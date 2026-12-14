@@ -174,6 +174,7 @@ and the REL track (28 h, all S, after launch) on 2026-12-04. The Domínio local 
 | BE-02.3b | Fiscal profile: payroll, profit, ST and benefits | RF-03, RF-22, RF-23 | M | 3 h | BE-02.3 |
 | BE-02.3c | Fiscal profile: municipal ISS rate (2-5 %, LC 116/2003) read by the simulation | RF-03, RF-04 | M | 3 h | BE-02.4 |
 | BE-02.4 | Simulations: run, store, compare | RF-04-RF-07 | M | 5 h | BE-02.3b, MOT-03.2 |
+| BE-02.4b | Compare: year status per simulation (additive) | RF-05 | M | 2 h | BE-02.4 |
 | BE-02.5 | PDF report with office branding | RF-08 | M | 5 h | BE-02.4 |
 | BE-02.6 | Share link for the business owner | RF-09 | M | 3 h | BE-02.4 |
 | BE-02.7 | Audit log | RF-18 | M | 2 h | BE-01.2 |
