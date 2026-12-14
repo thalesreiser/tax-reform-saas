@@ -37,7 +37,9 @@ useHead({ title: () => t("dev.title") })
         <UButton :to="referenceUrl" target="_blank" external icon="i-lucide-book-open">
           {{ t("dev.reference") }}
         </UButton>
-        <UButton :to="openApiUrl" target="_blank" external variant="outline">OpenAPI (JSON)</UButton>
+        <UButton :to="openApiUrl" target="_blank" external variant="outline"
+          >OpenAPI (JSON)</UButton
+        >
       </div>
       <nav :aria-label="t('dev.toc')" class="mt-6">
         <ul class="flex flex-wrap gap-x-4 gap-y-2 text-sm">
@@ -135,7 +137,12 @@ useHead({ title: () => t("dev.title") })
         </dl>
         <p>{{ t("dev.rotas.decimals") }}</p>
         <p>
-          <a :href="referenceUrl" target="_blank" rel="noopener" class="text-primary hover:underline">
+          <a
+            :href="referenceUrl"
+            target="_blank"
+            rel="noopener"
+            class="text-primary hover:underline"
+          >
             {{ t("dev.rotas.seeReference") }}
           </a>
         </p>
