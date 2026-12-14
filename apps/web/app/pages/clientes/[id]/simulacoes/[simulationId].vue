@@ -213,6 +213,8 @@ const createdAt = computed(() =>
           <dd>{{ simulation.ruleVersions.join(", ") || "–" }}</dd>
         </div>
       </dl>
+
+      <SimulationCalculationMemory :simulation="simulation" />
     </template>
   </section>
 </template>

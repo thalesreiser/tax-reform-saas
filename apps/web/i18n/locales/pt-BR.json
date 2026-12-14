@@ -830,6 +830,21 @@
         "payroll": "Contribuição previdenciária (CPP)"
       }
     },
+    "memory": {
+      "title": "Memória de cálculo e avisos",
+      "intro": "Bases, alíquotas, valores e versões registrados no resultado salvo, por ano e tributo.",
+      "base": "Base de cálculo",
+      "rate": "Alíquota",
+      "amount": "Valor",
+      "source": "Origem",
+      "sources": {
+        "TAX_LEGACY": "Tabelas de tributos atuais",
+        "ENGINE": "Calculadora oficial da Receita"
+      },
+      "engineTag": "Calculadora oficial",
+      "ruleVersions": "Tabelas de regras",
+      "engineError": "Erro da calculadora"
+    },
     "compare": {
       "open": "Comparar simulações",
       "title": "Comparar simulações",

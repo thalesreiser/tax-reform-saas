@@ -36,7 +36,10 @@ describe("simulation result page", () => {
 
   it("breaks each year down by tax and never shows a number for blocked years", async () => {
     const w = await mountSuspended(ResultadoPage, { route: ROUTE })
-    const tables = w.findAll("table:not(.sr-only)")
+    // The calculation memory (FE-03.5) has tables of its own.
+    const tables = w
+      .findAll("table:not(.sr-only)")
+      .filter((t) => t.element.closest("#simulation-memory") === null)
     expect(tables).toHaveLength(2)
     const presumido = tables[1]
     expect(presumido && text(presumido)).toContain("IRPJ e CSLL")
