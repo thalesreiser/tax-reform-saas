@@ -90,7 +90,7 @@ export function compareSeries(
 export function cheapest(series: CompareSeries[], yearIndex: number): number[] {
   const totals = series.flatMap((s, i) => {
     const total = s.cells[yearIndex]?.total
-    return total != null && DECIMAL.test(total) ? [{ i, total }] : []
+    return total !== undefined && total !== null && DECIMAL.test(total) ? [{ i, total }] : []
   })
   if (totals.length < 2) return []
   const min = totals.reduce((m, t) => (compareDecimal(t.total, m.total) < 0 ? t : m))

@@ -174,7 +174,9 @@ const blocked = (c: CompareCell) =>
       <div class="surface-glass overflow-x-auto p-4 sm:p-5">
         <table id="compare-table" class="w-full min-w-max text-sm">
           <caption class="mb-3 text-start text-base font-semibold text-highlighted">
-            {{ t("simulation.compare.table") }}
+            {{
+              t("simulation.compare.table")
+            }}
           </caption>
           <thead>
             <tr class="text-muted">
