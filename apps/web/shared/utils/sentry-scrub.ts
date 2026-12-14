@@ -2,8 +2,9 @@
 // Sentry code is loaded by this file.
 import type { ErrorEvent } from "@sentry/vue"
 
-/** CNPJ and CPF (formatted or digits only) and e-mail addresses. */
+/** Share-link tokens (FE-03.4), CNPJ and CPF (formatted or digits only) and e-mail addresses. */
 const SENSITIVE_TEXT = [
+  /(?<=\/s\/|\/shared\/simulations\/)[\w-]+/g,
   /\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g,
   /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g,
   /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g,

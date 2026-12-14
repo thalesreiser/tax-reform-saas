@@ -51,4 +51,14 @@ describe("scrubSentryEvent", () => {
   it("masks fiscal ids and e-mails in text", () => {
     expect(scrubSentryText(`CPF 123.456.789-09, ${CNPJ}`)).toBe("CPF [redacted], [redacted]")
   })
+
+  it("masks share-link tokens in paths and messages", () => {
+    const token = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE"
+    expect(scrubSentryText(`https://app.example/s/${token}`)).toBe(
+      "https://app.example/s/[redacted]",
+    )
+    expect(scrubSentryText(`GET https://api.example/v1/shared/simulations/${token} 404`)).toBe(
+      "GET https://api.example/v1/shared/simulations/[redacted] 404",
+    )
+  })
 })
