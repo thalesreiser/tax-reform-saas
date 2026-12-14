@@ -13,7 +13,7 @@
 # Build tools: the upstream Maven wrapper (3.2.0) downloads its jar with curl or wget, and the JDK
 # image has neither. Only this build stage gets curl; the runtime image does not.
 # eclipse-temurin:25.0.5.1_2-jdk-noble
-FROM eclipse-temurin:25.0.5.1_2-jdk-noble@sha256:c7eef3dfeb81468533ea48c67bddaa8c7ca916454259e4d0d734d12bcff8e125 AS maven
+FROM eclipse-temurin:25.0.5.1_2-jdk-noble@sha256:e1a6ad3d4280bd8c0e501c240b51c85534caf2322a2ae9156fc64ed263f3892f AS maven
 RUN apt-get update \
  && apt-get install --yes --no-install-recommends curl \
  && rm -rf /var/lib/apt/lists/*
@@ -39,7 +39,7 @@ RUN --mount=type=cache,target=/root/.m2,id=engines-m2,sharing=locked \
  && cp "target/${JAR:?JAR build argument is required}" /engine.jar
 
 # eclipse-temurin:25.0.5.1_2-jre-noble
-FROM eclipse-temurin:25.0.5.1_2-jre-noble@sha256:2ec98aa522c472deadfd2b7c5b39bca680e33ef522a53a72f10789bdf89a6bb5 AS runtime
+FROM eclipse-temurin:25.0.5.1_2-jre-noble@sha256:22979b66470fe2b26bfe2716793388ddcc131cc6965772f1d0383c8154138fdd AS runtime
 ARG HTTP_PORT
 ARG MGMT_PORT
 ARG ENGINE_TAG=unknown
