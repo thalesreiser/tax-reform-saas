@@ -142,9 +142,7 @@ describe("simulate", () => {
       )
       expect(legacy.length).toBeGreaterThan(0)
       for (const l of legacy) expect(l.sources?.length, `${s.regime} ${l.tax}`).toBeGreaterThan(0)
-      expect(y.consumption.filter((l) => l.source === "ENGINE").every((l) => !l.sources)).toBe(
-        true,
-      )
+      expect(y.consumption.filter((l) => l.source === "ENGINE").every((l) => !l.sources)).toBe(true)
     }
   })
 

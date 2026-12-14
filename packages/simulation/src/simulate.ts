@@ -446,10 +446,7 @@ function fixedTaxes(regime: Regime, p: SimulationProfile): Fixed {
       notices.push(...cpp.notices)
     }
     return {
-      income: [
-        line("IRPJ", share("IRPJ"), das.sources),
-        line("CSLL", share("CSLL"), das.sources),
-      ],
+      income: [line("IRPJ", share("IRPJ"), das.sources), line("CSLL", share("CSLL"), das.sources)],
       payroll,
       ruleVersions: versions,
       notices,
