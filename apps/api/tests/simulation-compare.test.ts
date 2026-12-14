@@ -59,9 +59,7 @@ describe("compareRows (BE-02.4b)", () => {
 
   it("reports a scenario pending a decision for every year when it has no years", () => {
     const hybrid = {
-      scenarios: [
-        { scenario: "simples_hybrid", status: "pending-decision", years: [] },
-      ],
+      scenarios: [{ scenario: "simples_hybrid", status: "pending-decision", years: [] }],
     }
     const withTotal = {
       scenarios: [
