@@ -48,12 +48,7 @@ export function regimeKey(regime: string | null): string {
 
 /** Registry fields a refresh may change (`POST /v1/clients/:id/registry-refresh`). */
 export type RegistryField =
-  | "legalName"
-  | "address"
-  | "mainCnae"
-  | "secondaryCnaes"
-  | "registrationStatus"
-  | "taxRegime"
+  "legalName" | "address" | "mainCnae" | "secondaryCnaes" | "registrationStatus" | "taxRegime"
 
 export type ClientAction = "lookup" | "create" | "load" | "save" | "delete"
 
