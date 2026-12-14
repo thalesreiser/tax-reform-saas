@@ -41,7 +41,7 @@ const createBody = z
     fromYear: year,
     toYear: year,
     label: z.string().trim().min(1).max(120).nullable(),
-    /** Municipal ISS rate in percent; the stored profile has no ISS rate yet (see the PR). */
+    /** Municipal ISS rate in percent; overrides the fiscal profile's `issRate` for this run. */
     issRate: z
       .string()
       .regex(/^\d{1,2}(\.\d{1,4})?$/)
@@ -164,7 +164,7 @@ export const simulationRoutes: FastifyPluginAsyncZod<SimulationRoutesOptions> = 
       }
       const completeness = profileCompleteness(forCompleteness(fiscal))
       const issues = Object.values(completeness.needs).flat()
-      const mapped = toSimulationProfile(fiscal, regimes, body.issRate ?? null)
+      const mapped = toSimulationProfile(fiscal, regimes, body.issRate)
       const all = [...issues, ...(mapped.ok ? [] : mapped.issues)]
       if (all.length > 0 || !mapped.ok) {
         const errors = all.map((i) => ({
