@@ -144,6 +144,7 @@ and the REL track (28 h, all S, after launch) on 2026-12-04. The Domínio local 
 |---|---|---|---|---|---|
 | MOT-03.1 | Transition schedule 2026-2033 | RF-04, RNF-05 | M | 4 h | MOT-02.1 |
 | MOT-03.2 | Simulation orchestrator | RF-04, RF-05, RF-06, RF-23 | M | 10 h | MOT-03.1, MOT-01.3, MOT-02.2-02.5, MOT-02.8-02.13 |
+| MOT-03.2c | Stored result: engine base, rate and memory, legal source per line, Simples DAS details | RF-07, RNF-05 | M | 5 h | MOT-03.2, BE-02.4 |
 | MOT-03.3 | Simulator validation with the accountant (validation) | RNF-06 | M | 6 h | MOT-03.2, MOT-02.7 |
 
 - **MOT-03.1** CBS/IBS test rates 2026 · CBS from 2027 and end of PIS/Cofins · ICMS/ISS reduction 2029-2032 · full IBS 2033 · source of each number recorded

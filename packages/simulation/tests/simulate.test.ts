@@ -133,6 +133,73 @@ describe("simulate", () => {
     expect(year(simples.years, 2027).status).toBe("pending-decision")
   })
 
+  it("carries the legal source of every current-tax line (MOT-03.2c)", async () => {
+    const result = await simulate(profile, fakeEngine())
+    for (const s of result.scenarios) {
+      const y = year(s.years, 2026)
+      const legacy = [...y.consumption, ...y.income, ...y.payroll].filter(
+        (l) => l.source === "TAX_LEGACY",
+      )
+      expect(legacy.length).toBeGreaterThan(0)
+      for (const l of legacy) expect(l.sources?.length, `${s.regime} ${l.tax}`).toBeGreaterThan(0)
+      expect(y.consumption.filter((l) => l.source === "ENGINE").every((l) => !l.sources)).toBe(true)
+    }
+  })
+
+  it("stores the Simples DAS details: annex, bracket, RBT12 and effective rate", async () => {
+    const [simples] = (await simulate(profile, fakeEngine())).scenarios
+    if (!simples) throw new Error("missing")
+    const y2026 = year(simples.years, 2026)
+    expect(y2026.simplesDas).toMatchObject({ annex: "I", bracket: 4 })
+    expect(y2026.simplesDas?.rbt12.toFixed(2)).toBe("1200000.00")
+    expect(y2026.simplesDas?.effectiveRate.toFixed(4)).toBe(line(y2026, "ICMS")?.rate?.toFixed(4))
+    expect(y2026.simplesDas?.sources.length).toBeGreaterThan(0)
+    expect(year(simples.years, 2027).simplesDas).toBeUndefined()
+  })
+
+  it("fills engine lines with the engine's base and rate when it publishes them", async () => {
+    const engine = fakeEngine()
+    const items = [
+      {
+        item: 1,
+        base: dec("1200000.00"),
+        cbsRate: dec("0.9"),
+        ibsStateRate: dec("0.1"),
+        ibsMunicipalRate: dec("0"),
+        isBase: null,
+        isRate: null,
+        calculation: null,
+        isCalculation: null,
+      },
+    ]
+    const memory = {
+      cbs: { base: dec("1200000.00"), rate: dec("0.9") },
+      ibs: { base: dec("1200000.00"), rate: null },
+      is: { base: null, rate: null },
+      items,
+    }
+    engine.calculate = (request) =>
+      Promise.resolve({
+        ok: true as const,
+        value: {
+          cbs: dec("10800.00"),
+          ibs: dec("1200.00"),
+          is: dec("0.00"),
+          engineTag: "v1.2.3",
+          provisional: request.year > 2026,
+          notices: [],
+          memory,
+        },
+      })
+    const [presumido] = (await simulate(profile, engine, { regimes: ["PRESUMIDO"] })).scenarios
+    if (!presumido) throw new Error("missing")
+    const y2026 = year(presumido.years, 2026)
+    expect(line(y2026, "CBS")?.base?.toFixed(2)).toBe("1200000.00")
+    expect(line(y2026, "CBS")?.rate?.toFixed()).toBe("0.9")
+    expect(line(y2026, "IBS")?.rate).toBeNull()
+    expect(y2026.engineMemory).toEqual(items)
+  })
+
   it("records an engine failure on the year instead of guessing", async () => {
     const engine: ReformEngine = {
       calculate: () =>

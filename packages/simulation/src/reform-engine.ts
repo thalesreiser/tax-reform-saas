@@ -11,11 +11,19 @@ import type {
   Aliquota,
   EngineResult,
   RegimeGeralInput,
+  RegimeGeralResult,
   RegimeRegularClient,
   SimplesNacionalClient,
 } from "@trs/engine-client"
 import { dec, transitionRules, type TransitionRules } from "@trs/tax-legacy"
-import type { ReformEngine, ReformRequest, ReformTaxes } from "./simulate.js"
+import type {
+  EngineItemMemory,
+  EngineTaxMemory,
+  ReformEngine,
+  ReformMemory,
+  ReformRequest,
+  ReformTaxes,
+} from "./simulate.js"
 
 export interface ReformEngineClients {
   regimeRegular: RegimeRegularClient
@@ -104,10 +112,62 @@ export function createReformEngine(clients: ReformEngineClients): ReformEngine {
           engineTag: version.value,
           provisional: rules.cbs.value.provisional || rules.ibs.value.provisional,
           notices,
+          memory: engineMemory(calculated.value),
         },
       }
     },
   }
+}
+
+/**
+ * The engine's own base, rates and calculation memory, copied as published (MOT-03.2c). A line
+ * rate is kept only when every item publishes the same one; the IBS rate is published split in
+ * state and municipal parts, so its line rate stays null. Nothing is summed or recomputed.
+ */
+export function engineMemory(result: RegimeGeralResult): ReformMemory {
+  const items: EngineItemMemory[] = (result.objetos ?? []).map((o) => {
+    const ibscbs = o.tribCalc?.IBSCBS
+    const g = ibscbs?.gIBSCBS
+    const is = o.tribCalc?.IS
+    const memo = ibscbs?.memoriaCalculo
+    return {
+      item: o.nObj ?? null,
+      base: g?.vBC ?? null,
+      cbsRate: g?.gCBS?.pCBS ?? null,
+      ibsStateRate: g?.gIBSUF?.pIBSUF ?? null,
+      ibsMunicipalRate: g?.gIBSMun?.pIBSMun ?? null,
+      isBase: is?.vBCIS ?? null,
+      isRate: is?.pIS ?? null,
+      calculation:
+        memo === undefined
+          ? null
+          : {
+              ...(memo.cbs === undefined ? {} : { cbs: memo.cbs }),
+              ...(memo.ibsUF === undefined ? {} : { ibsUF: memo.ibsUF }),
+              ...(memo.ibsMun === undefined ? {} : { ibsMun: memo.ibsMun }),
+            },
+      isCalculation: is?.memoriaCalculo ?? null,
+    }
+  })
+  const totalBase = result.total?.tribCalc?.IBSCBSTot?.vBCIBSCBS ?? null
+  const only = items.length === 1 ? items[0] : undefined
+  const is: EngineTaxMemory = {
+    base: only?.isBase ?? null,
+    rate: only === undefined ? null : only.isRate,
+  }
+  return {
+    cbs: { base: totalBase, rate: same(items.map((i) => i.cbsRate)) },
+    ibs: { base: totalBase, rate: null },
+    is,
+    items,
+  }
+}
+
+/** The value every item publishes, or null when any differs or is missing. */
+function same(values: readonly (Decimal | null)[]): Decimal | null {
+  const [first] = values
+  if (first === undefined || first === null) return null
+  return values.every((v) => v !== null && v.equals(first)) ? first : null
 }
 
 async function nominalRates(
