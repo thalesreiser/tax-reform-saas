@@ -199,6 +199,7 @@ describe("payroll, profit, ST and benefits (BE-02.3b, ADR 012)", () => {
     csllAdditions12m: "1000",
     csllExclusions12m: "0",
     csllPriorLosses: "5000",
+    issRate: "2.5",
     stProducts: [{ ncm: "2203.00.00", cest: "03.021.00", sharePercent: "25.5" }],
     stateBenefits: [
       {
@@ -237,6 +238,9 @@ describe("payroll, profit, ST and benefits (BE-02.3b, ADR 012)", () => {
     ["proLabore12m", "-1.00"],
     ["irpjPriorLosses", 5000],
     ["cprbOption", "yes"],
+    ["issRate", "1.9999"],
+    ["issRate", "5.0001"],
+    ["issRate", "3,5"],
   ])("rejects %s = %s", (field, value) => {
     expect(parse({ ...body, ...taxFields, [field]: value }).success).toBe(false)
   })
