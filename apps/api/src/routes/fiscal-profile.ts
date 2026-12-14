@@ -98,6 +98,8 @@ export const fiscalProfileSchema = z.object({
   csllAdditions12m: nullableText,
   csllExclusions12m: nullableText,
   csllPriorLosses: nullableText,
+  /** Municipal ISS rate in percent (2 to 5), BE-02.3c. */
+  issRate: nullableText,
   stProducts: z.array(
     z.object({
       ncm: z.string(),
@@ -155,6 +157,7 @@ function taxScalars(source: TaxScalars | null): TaxScalars {
     csllAdditions12m: v("csllAdditions12m"),
     csllExclusions12m: v("csllExclusions12m"),
     csllPriorLosses: v("csllPriorLosses"),
+    issRate: v("issRate"),
   }
 }
 
@@ -179,6 +182,7 @@ function withStored(input: FiscalProfileInput, before: FiscalProfile): Complete 
     csllAdditions12m: amt(m.csllAdditions12m),
     csllExclusions12m: amt(m.csllExclusions12m),
     csllPriorLosses: amt(m.csllPriorLosses),
+    issRate: toPercentText(m.issRate),
     stProducts: m.stProducts.map((l) => ({ ...l, sharePercent: format(dec(l.sharePercent), 4) })),
   }
 }

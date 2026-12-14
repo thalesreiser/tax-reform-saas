@@ -46,6 +46,7 @@ const EMPTY: FiscalProfile = {
   csllAdditions12m: null,
   csllExclusions12m: null,
   csllPriorLosses: null,
+  issRate: null,
   stProducts: [],
   stateBenefits: [],
   updatedAt: null,

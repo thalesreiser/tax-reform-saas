@@ -162,6 +162,13 @@
       "when": 1795459061459,
       "tag": "0022_office_modules",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795459066459,
+      "tag": "0023_fiscal_profile_iss_rate",
+      "breakpoints": true
     }
   ]
 }

@@ -44,6 +44,7 @@ const DRAFT: FiscalProfile = {
   csllAdditions12m: null,
   csllExclusions12m: null,
   csllPriorLosses: null,
+  issRate: null,
   stProducts: [],
   stateBenefits: [],
   updatedAt: null,
@@ -151,6 +152,7 @@ describe("step validation", () => {
     csllAdditions12m: "",
     csllExclusions12m: "",
     csllPriorLosses: "",
+    issRate: "",
     proLabore12m: "",
     individualContributors12m: "",
     ratPercent: "1,5",
@@ -173,10 +175,16 @@ describe("step validation", () => {
     [{ fap: "0,4999" }],
     [{ fap: "2,0001" }],
     [{ fpasCode: "51" }],
+    [{ issRate: "1,9999" }],
+    [{ issRate: "5,0001" }],
   ])("rejects %o", (patch) => expect(ok(patch)).toBe(false))
   it.each([[{ ratPercent: "100" }], [{ fap: "2" }], [{ fap: "1,2345" }]])("accepts %o", (patch) =>
     expect(ok(patch)).toBe(true),
   )
+  it("accepts the ISS rate limits", () => {
+    expect(ok({ issRate: "2" })).toBe(true)
+    expect(ok({ issRate: "5" })).toBe(true)
+  })
   it("scales decimal text without float math", () => {
     expect(scaled4("0.5")).toBe(5000n)
     expect(scaled4("100")).toBe(1000000n)

@@ -242,6 +242,11 @@ export const clientFiscalProfiles = pgTable(
     csllExclusions12m: amount("csll_exclusions_12m"),
     /** CSLL negative base of prior periods. */
     csllPriorLosses: amount("csll_prior_losses"),
+    /**
+     * BE-02.3c: municipal ISS rate in percent, 2 to 5 (LC 116/2003 art. 8, II, and art. 8-A).
+     * Read by the simulation when the client has services revenue.
+     */
+    issRate: numeric("iss_rate", { precision: 5, scale: 4 }),
     confirmedBy: uuid("confirmed_by"),
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
     version: integer("version").notNull().default(1),
@@ -259,6 +264,7 @@ export const clientFiscalProfiles = pgTable(
       "client_fiscal_profiles_presumption_activity_check",
       sql`${t.presumptionActivity} in (${inList(PRESUMPTION_ACTIVITIES)})`,
     ),
+    check("client_fiscal_profiles_iss_rate_check", sql`${t.issRate} between 2 and 5`),
   ],
 )
 
