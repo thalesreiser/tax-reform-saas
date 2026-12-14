@@ -104,10 +104,7 @@ async function collect(tx: OfficeTx, clientId: string) {
  * LGPD export and erasure of one client company (RF-19, BE-05.1). Owners only; every query runs in
  * `withOffice`, so another office's client answers 404.
  */
-export const clientDataRoutes: FastifyPluginAsyncZod<ClientDataRoutesOptions> = (
-  app,
-  options,
-) => {
+export const clientDataRoutes: FastifyPluginAsyncZod<ClientDataRoutesOptions> = (app, options) => {
   const { db, storage } = options
   const preHandler = options.authenticate
 

@@ -52,7 +52,7 @@ async function seedClient(officeId: string, cnpj: string) {
         name: "ERP fictício",
         environment: "test",
         lookupId: randomBytes(6).toString("hex"),
-        secretHash: "not-a-real-hash",
+        secretHash: "ab".repeat(32),
         scopes: ["calculations:write"],
       })
       .returning({ id: apiKeys.id })
@@ -116,7 +116,7 @@ describe("GET /v1/clients/:id/export", () => {
     expect(body.tables.api_keys).toHaveLength(1)
     expect(body.tables.api_usage).toHaveLength(1)
     expect(body.tables.simulations).toEqual([])
-    expect(JSON.stringify(body)).not.toContain("not-a-real-hash")
+    expect(JSON.stringify(body)).not.toContain("ab".repeat(32))
     expect(JSON.stringify(body.tables.api_keys)).toContain(keyId)
     expect(body.files).toEqual([
       expect.objectContaining({ originalFilename: "extrato.csv", sizeBytes: 11 }),
