@@ -494,6 +494,21 @@
       "saved": "Alterações salvas.",
       "back": "Voltar para a lista"
     },
+    "refresh": {
+      "action": "Atualizar dados cadastrais",
+      "unchanged": "Consulta feita: os dados cadastrais já estavam atualizados.",
+      "updated": "Dados cadastrais atualizados pela Receita: {fields}.",
+      "notFound": "CNPJ não encontrado no cadastro da Receita. Os dados do cliente não foram alterados.",
+      "unavailable": "O serviço de consulta de CNPJ está indisponível no momento. Tente novamente mais tarde.",
+      "fields": {
+        "legalName": "razão social",
+        "address": "endereço",
+        "mainCnae": "CNAE principal",
+        "secondaryCnaes": "CNAEs secundários",
+        "registrationStatus": "situação cadastral",
+        "taxRegime": "regime informado"
+      }
+    },
     "delete": {
       "title": "Excluir cliente",
       "confirm": "Excluir {name}? Esta ação não pode ser desfeita.",

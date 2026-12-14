@@ -74,8 +74,13 @@ async function onDeleted() {
         {{ t("clients.lookup.filled", { at: formatFetchedAt(client.lookup.fetchedAt) }) }}
         · {{ t("clients.fields.regime") }}: {{ t(regimeKey(client.taxRegime)) }}
       </p>
+      <ClientsRegistryRefresh :client="client" class="mt-4" @refreshed="client = $event" />
       <div class="mt-6">
-        <ClientsClientForm :client="client" @saved="client = $event" />
+        <ClientsClientForm
+          :key="client.lookup?.fetchedAt"
+          :client="client"
+          @saved="client = $event"
+        />
       </div>
       <ClientsDeleteDialog v-model:open="deleting" :client="client" @deleted="onDeleted" />
     </template>

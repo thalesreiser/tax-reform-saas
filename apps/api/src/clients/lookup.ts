@@ -189,8 +189,9 @@ export class CnpjLookup {
     this.cache = new LRUCache({ max, ttl: ttlMs })
   }
 
-  async get(cnpj: string): Promise<CnpjRecord> {
-    const hit = this.cache.get(cnpj)
+  /** `fresh` skips the cache (a refresh of a stored client) and stores the new answer. */
+  async get(cnpj: string, { fresh = false }: { fresh?: boolean } = {}): Promise<CnpjRecord> {
+    const hit = fresh ? undefined : this.cache.get(cnpj)
     if (hit !== undefined) return hit
     const record = await this.provider.fetch(cnpj)
     this.cache.set(cnpj, record)

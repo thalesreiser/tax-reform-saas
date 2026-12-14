@@ -100,9 +100,33 @@ export function toClient(row: Row): z.output<typeof clientSchema> {
   }
 }
 
+/** Registry fields a refresh may change; `tradeName` stays as the office edited it. */
+export const REFRESHED_FIELDS = [
+  "legalName",
+  "address",
+  "mainCnae",
+  "secondaryCnaes",
+  "registrationStatus",
+  "taxRegime",
+] as const
+type RefreshedField = (typeof REFRESHED_FIELDS)[number]
+
+/** JSON with sorted object keys: jsonb does not keep the key order it was given. */
+const stable = (value: unknown): string =>
+  JSON.stringify(value, (_key, v: unknown) =>
+    v !== null && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)))
+      : v,
+  )
+
+/** Fields whose stored value differs from the registry's. */
+export function changedRegistryFields(row: Row, record: CnpjRecord): RefreshedField[] {
+  const next = { ...registryFields(record), legalName: record.legalName }
+  return REFRESHED_FIELDS.filter((f) => stable(row[f]) !== stable(next[f]))
+}
+
 function registryFields(record: CnpjRecord) {
   return {
-    tradeName: record.tradeName,
     address: record.address,
     mainCnae: record.mainCnae?.code ?? null,
     secondaryCnaes: record.secondaryCnaes.map((c) => c.code),
@@ -112,6 +136,8 @@ function registryFields(record: CnpjRecord) {
     lookupFetchedAt: new Date(record.fetchedAt),
   }
 }
+
+type RegistryFields = ReturnType<typeof registryFields>
 
 /** True for a unique violation of the office's CNPJ, also when wrapped by Drizzle. */
 function isDuplicateCnpj(error: unknown): boolean {
@@ -161,6 +187,7 @@ export const clientRoutes: FastifyPluginAsyncZod<ClientRoutesOptions> = (app, op
     reply: FastifyReply,
     cnpj: string,
     notFoundStatus: 404 | 422,
+    fresh = false,
   ): Promise<CnpjRecord | undefined> {
     const limit = await perOffice(request)
     if (!limit.isAllowed && limit.isExceeded) {
@@ -172,7 +199,7 @@ export const clientRoutes: FastifyPluginAsyncZod<ClientRoutesOptions> = (app, op
       return undefined
     }
     try {
-      return await lookup.get(cnpj)
+      return await lookup.get(cnpj, { fresh })
     } catch (error) {
       if (!(error instanceof CnpjLookupError)) throw error
       // Kind and status only: never the CNPJ, never the provider's body.
@@ -227,12 +254,12 @@ export const clientRoutes: FastifyPluginAsyncZod<ClientRoutesOptions> = (app, op
     async (request, reply) => {
       const office = currentOffice(request)
       const body = request.body
-      let registry: Partial<ReturnType<typeof registryFields>> = {}
+      let registry: Partial<RegistryFields & { tradeName: string | null }> = {}
       let legalName = body.legalName
       if (body.lookup) {
         const record = await lookUp(request, reply, body.cnpj, 422)
         if (record === undefined) return reply
-        registry = registryFields(record)
+        registry = { ...registryFields(record), tradeName: record.tradeName }
         legalName ??= record.legalName
       }
       if (legalName === undefined) throw httpError(400, "legalName is required without lookup.")
@@ -368,6 +395,64 @@ export const clientRoutes: FastifyPluginAsyncZod<ClientRoutesOptions> = (app, op
       })
       if (row === undefined) throw httpError(404, "Client not found.")
       return toClient(row)
+    },
+  )
+
+  app.post(
+    "/v1/clients/:id/registry-refresh",
+    {
+      preHandler,
+      schema: {
+        tags: ["clients"],
+        summary: "Fetch the CNPJ again and update the client's registry fields",
+        params: idParams,
+        response: {
+          200: z.object({ client: clientSchema, changed: z.array(z.enum(REFRESHED_FIELDS)) }),
+          ...authErrors,
+          404: problemSchema,
+          422: problemSchema,
+          ...lookupErrors,
+        },
+      },
+    },
+    async (request, reply) => {
+      const officeId = currentOffice(request).id
+      const [current] = await withOffice(db, officeId, (tx) =>
+        tx.select().from(clients).where(eq(clients.id, request.params.id)),
+      )
+      if (current === undefined) throw httpError(404, "Client not found.")
+      const record = await lookUp(request, reply, current.cnpj, 422, true)
+      if (record === undefined) return reply
+      const result = await withOffice(db, officeId, async (tx) => {
+        const [row] = await tx
+          .select()
+          .from(clients)
+          .where(eq(clients.id, request.params.id))
+          .for("update")
+        if (row === undefined) return undefined
+        const changed = changedRegistryFields(row, record)
+        const [updated] = await tx
+          .update(clients)
+          .set({
+            ...registryFields(record),
+            legalName: record.legalName,
+            ...(changed.length > 0 ? { updatedAt: new Date() } : {}),
+          })
+          .where(eq(clients.id, row.id))
+          .returning()
+        if (updated === undefined) return undefined
+        if (changed.length > 0) {
+          await recordAudit(tx, {
+            action: "client.updated",
+            resourceId: updated.id,
+            metadata: { fields: changed, source: "registry" },
+            ...auditContext(request),
+          })
+        }
+        return { client: toClient(updated), changed }
+      })
+      if (result === undefined) throw httpError(404, "Client not found.")
+      return reply.send(result)
     },
   )
 

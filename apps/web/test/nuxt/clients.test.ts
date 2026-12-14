@@ -4,6 +4,7 @@ import { flushPromises } from "@vue/test-utils"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import ClientForm from "../../app/components/clients/ClientForm.vue"
 import DeleteDialog from "../../app/components/clients/DeleteDialog.vue"
+import RegistryRefresh from "../../app/components/clients/RegistryRefresh.vue"
 import type { Client, CnpjRecord } from "../../app/utils/clients"
 
 const api = vi.hoisted(() => ({
@@ -13,6 +14,7 @@ const api = vi.hoisted(() => ({
   create: vi.fn(),
   update: vi.fn(),
   remove: vi.fn(),
+  refreshRegistry: vi.fn(),
 }))
 mockNuxtImport("useClients", () => () => api)
 
@@ -182,5 +184,38 @@ describe("delete dialog", () => {
       "Algo deu errado",
     )
     expect(w.emitted("deleted")).toBeUndefined()
+  })
+})
+
+describe("registry refresh", () => {
+  it("refreshes the client and names the changed fields", async () => {
+    const updated = { ...CLIENT, registrationStatus: "BAIXADA" }
+    api.refreshRegistry.mockResolvedValue({
+      client: updated,
+      changed: ["registrationStatus", "address"],
+    })
+    const w = await mountSuspended(RegistryRefresh, { props: { client: CLIENT } })
+    await w.find("button").trigger("click")
+    await settle()
+    expect(api.refreshRegistry).toHaveBeenCalledWith(CLIENT.id)
+    expect(w.emitted("refreshed")).toEqual([[updated]])
+    expect(w.find("[role=status]").text()).toContain("situação cadastral, endereço")
+  })
+
+  it("says when nothing changed", async () => {
+    api.refreshRegistry.mockResolvedValue({ client: CLIENT, changed: [] })
+    const w = await mountSuspended(RegistryRefresh, { props: { client: CLIENT } })
+    await w.find("button").trigger("click")
+    await settle()
+    expect(w.find("[role=status]").text()).toContain("já estavam atualizados")
+  })
+
+  it("keeps the data and explains a registry failure", async () => {
+    api.refreshRegistry.mockRejectedValue(fail(504))
+    const w = await mountSuspended(RegistryRefresh, { props: { client: CLIENT } })
+    await w.find("button").trigger("click")
+    await settle()
+    expect(w.emitted("refreshed")).toBeUndefined()
+    expect(w.find("[role=alert]").text()).toContain("indisponível")
   })
 })
