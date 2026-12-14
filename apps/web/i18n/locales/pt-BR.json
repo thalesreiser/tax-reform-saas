@@ -827,6 +827,24 @@
         "payroll": "Contribuição previdenciária (CPP)"
       }
     },
+    "compare": {
+      "open": "Comparar simulações",
+      "title": "Comparar simulações",
+      "intro": "Escolha de 2 a 5 simulações salvas para ver os totais por ano lado a lado.",
+      "empty": "Nenhuma simulação concluída para este cliente ainda.",
+      "loadError": "Não foi possível carregar as simulações. Tente novamente em instantes.",
+      "compareError": "Não foi possível comparar as simulações selecionadas. Tente novamente.",
+      "pick": "Simulações salvas",
+      "selection": "{count} de 5 selecionadas",
+      "submit": "Comparar",
+      "untitled": "Simulação de {date}",
+      "chart": "Carga tributária total por ano e cenário",
+      "table": "Total por ano",
+      "series": "Simulação · cenário",
+      "cheapest": "Menor total do ano",
+      "cheapestKey": "Em verde:",
+      "outOfRange": "Fora do período"
+    },
     "fields": {
       "scenarios": "Cenários",
       "fromYear": "De",
