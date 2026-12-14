@@ -54,6 +54,9 @@ useHead({
 
     <UFooter class="border-t border-default">
       <p class="text-sm text-muted tabular-nums">{{ t("layout.footer", { appName, year }) }}</p>
+      <template #right>
+        <ULink to="/desenvolvedores" class="text-sm">{{ t("layout.developers") }}</ULink>
+      </template>
     </UFooter>
   </div>
 </template>

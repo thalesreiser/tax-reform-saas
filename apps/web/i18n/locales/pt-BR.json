@@ -3,7 +3,8 @@
     "skipToContent": "Pular para o conteúdo principal",
     "footer": "© {year} {appName}",
     "signIn": "Entrar",
-    "signUp": "Criar conta"
+    "signUp": "Criar conta",
+    "developers": "Desenvolvedores"
   },
   "appShell": {
     "navLabel": "Navegação principal",
@@ -856,6 +857,73 @@
       "stale": "O perfil fiscal mudou. Recarregue a página e simule de novo.",
       "incomplete": "O perfil fiscal está incompleto para simular.",
       "unavailable": "A simulação ainda não está disponível."
+    }
+  },
+  "dev": {
+    "eyebrow": "API pública · v1",
+    "title": "Portal do desenvolvedor",
+    "description": "Calcule CBS, IBS e IS de uma nota pelo motor oficial da Receita Federal e gere o grupo IBSCBS do XML, direto do seu sistema.",
+    "reference": "Referência completa da API",
+    "toc": "Nesta página",
+    "inicio": {
+      "title": "Primeiros passos",
+      "step1": "No app, abra o cliente (empresa) que vai usar a API e crie uma chave de API para ele, com o escopo calculations:write. A chave completa aparece uma única vez: copie e guarde em local seguro.",
+      "step2": "Salve a chave na variável de ambiente TRS_API_KEY. Para testes, use uma chave de teste (trs_test_).",
+      "step3": "Faça o primeiro cálculo com curl ou com o SDK, usando o exemplo abaixo (dados fictícios).",
+      "keysPending": "A tela de chaves de API do app ainda está em construção (menu \"Chaves de API\", em breve). Até lá, peça uma chave de teste ao suporte.",
+      "sdkPending": "O SDK {pkg} ainda não está publicado no npm; o nome e o registro do pacote não são definitivos. Enquanto isso, use curl ou qualquer cliente HTTP.",
+      "result": "A resposta traz os valores por item e os totais, a versão do motor oficial (engine.version) e dataVersion. Os resultados são estimativas enquanto as alíquotas de referência forem provisórias (estimate: true)."
+    },
+    "autenticacao": {
+      "title": "Autenticação",
+      "body": "Toda chamada às rotas /v1 públicas envia a chave no cabeçalho Authorization, no formato Bearer:",
+      "environments": "Cada chave pertence a um cliente do escritório e tem escopos (calculations:write, xml:write, reference:read) e validade. As chaves trs_live_ são de produção; as trs_test_, de teste.",
+      "secret": "Nunca coloque a chave em código de navegador, aplicativo móvel ou repositório. Se ela vazar, gire ou revogue a chave no app."
+    },
+    "limites": {
+      "title": "Limites de uso",
+      "perKey": "60 requisições por minuto por chave.",
+      "perOffice": "300 requisições por minuto por escritório, somando todas as chaves.",
+      "body": "Acima do limite a API responde 429 com o cabeçalho Retry-After (segundos até a próxima janela de um minuto) e o code RATE_LIMIT_KEY ou RATE_LIMIT_OFFICE. Espere o tempo indicado antes de repetir; o SDK faz isso sozinho.",
+      "provisional": "Valores provisórios: os limites definitivos vão depender do plano contratado."
+    },
+    "erros": {
+      "title": "Erros",
+      "body": "Todo erro vem como problem details (RFC 9457), com Content-Type application/problem+json. Use o campo code para tratar o erro no seu sistema e informe o requestId ao pedir suporte.",
+      "status": "Status",
+      "meaning": "Significado",
+      "codes": {
+        "API_KEY_MISSING": "O cabeçalho Authorization não foi enviado.",
+        "API_KEY_INVALID": "A chave não existe ou está mal formada.",
+        "API_KEY_REVOKED": "A chave foi revogada.",
+        "API_KEY_EXPIRED": "A chave venceu.",
+        "API_KEY_SCOPE": "A chave não tem o escopo exigido pela rota.",
+        "REGIME_MISSING": "O perfil fiscal do cliente não informa o regime tributário.",
+        "REGIME_NOT_SUPPORTED": "O regime do cliente ainda não é atendido por esta rota.",
+        "LOCATION_MISSING": "Faltam uf e municipalityCode, e o perfil fiscal do cliente não os informa.",
+        "LOCATION_MISMATCH": "O municipalityCode não pertence à uf enviada.",
+        "ENGINE_REJECTED": "O motor oficial recusou os dados da nota; veja o detail.",
+        "RATE_LIMIT_KEY": "Limite por chave atingido; espere o Retry-After.",
+        "RATE_LIMIT_OFFICE": "Limite do escritório atingido; espere o Retry-After."
+      },
+      "other": "Um 400 lista cada campo inválido em errors. Um 503 indica que o motor de cálculo está indisponível no momento: tente de novo mais tarde. Novos codes podem surgir dentro dos status já documentados."
+    },
+    "rotas": {
+      "title": "Rotas públicas",
+      "calculations": "Calcula CBS, IBS e IS de uma nota pelo motor oficial. uf, municipalityCode e regime vêm do perfil fiscal do cliente quando não enviados.",
+      "xmlGenerate": "Gera o grupo IBSCBS do XML da NF-e, NFC-e ou NFS-e (documentType) e já devolve a validação.",
+      "xmlValidate": "Valida um grupo IBSCBS no motor oficial.",
+      "decimals": "Valores e alíquotas são texto decimal (\"1000.00\") na ida e na volta, nunca números JSON. Ignore campos desconhecidos na resposta: novos campos podem aparecer a qualquer momento.",
+      "seeReference": "Ver payloads, exemplos e respostas de cada rota na referência completa"
+    },
+    "versoes": {
+      "title": "Versões",
+      "path": "A versão principal fica no caminho (/v1). Só mudanças incompatíveis criam uma nova versão.",
+      "additive": "Novas rotas, campos opcionais, campos de resposta e codes de erro entram na v1 sem aviso.",
+      "breaking": "Remover ou renomear rota, campo ou valor, ou tornar um campo obrigatório, exige nova versão.",
+      "deprecation": "Uma versão descontinuada responde com os cabeçalhos Deprecation e Sunset e continua no ar por no mínimo 12 meses após o anúncio; os escritórios que a usam são avisados por e-mail.",
+      "engine": "engine.version e dataVersion mudam quando o motor oficial ou seus dados mudam; isso é mudança de dado tributário, não do contrato.",
+      "pending": "Política em proposta, ainda sujeita a aprovação."
     }
   }
 }
