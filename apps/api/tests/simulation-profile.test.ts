@@ -41,6 +41,7 @@ const base: FiscalProfile = {
   csllAdditions12m: null,
   csllExclusions12m: null,
   csllPriorLosses: null,
+  issRate: null,
   stProducts: [],
   stateBenefits: [],
   updatedAt: null,
@@ -70,6 +71,14 @@ describe("toSimulationProfile", () => {
     expect(r.ok ? [] : r.issues).toEqual([{ field: "issRate", problem: "missing" }])
     const goodsOnly = { ...base, salesMix: base.salesMix.slice(0, 1) }
     expect(toSimulationProfile(goodsOnly, ["PRESUMIDO"], null).ok).toBe(true)
+  })
+
+  it("reads the ISS rate from the profile; the request value overrides it", () => {
+    const stored = { ...base, issRate: "3.0000" }
+    const r = toSimulationProfile(stored, ["PRESUMIDO"])
+    expect(r.ok ? r.profile.issRate : null).toBe("3.0000")
+    const o = toSimulationProfile(stored, ["PRESUMIDO"], "5")
+    expect(o.ok ? o.profile.issRate : null).toBe("5")
   })
 
   it("asks only for the fields of the requested regimes", () => {
