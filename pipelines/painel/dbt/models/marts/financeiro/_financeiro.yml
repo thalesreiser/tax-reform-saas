@@ -211,3 +211,79 @@ models:
       - name: nr_contas
         description: Number of accounts summed.
         data_tests: [not_null]
+
+  - name: fct_fluxo_caixa_mensal
+    description: >
+      Realised monthly cash flow by category and account (REL-01.3, RF-24). Grain one row per
+      month (`dt_inicio_mes`), category (`id_categoria`) and account (`id_conta`) with paid
+      entries. Realised = `dt_pagamento` filled, same rule as `fct_fluxo_caixa_diario`; always on
+      a cash basis, regardless of var `regime`.
+    columns:
+      - name: id_fluxo_caixa_mensal
+        description: Hash of month, category and account.
+        data_tests: [not_null, unique]
+      - name: dt_inicio_mes
+        description: First day of the payment month.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_data')
+                field: dt_inicio_mes
+      - name: id_categoria
+        description: Key to `dim_categoria`.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_categoria')
+                field: id_categoria
+      - name: id_conta
+        description: Key to `dim_conta`.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_conta')
+                field: id_conta
+      - name: tp_lancamento
+        description: '`RECEITA` (inflow) or `DESPESA` (outflow); fixed by the category.'
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['RECEITA', 'DESPESA']
+      - name: vl_entrada
+        description: Revenue received in the month (>= 0).
+        data_tests: [not_null]
+      - name: vl_saida
+        description: Expenses paid in the month (>= 0).
+        data_tests: [not_null]
+      - name: vl_movimento
+        description: Inflows minus outflows.
+        data_tests: [not_null]
+      - name: nr_lancamentos
+        description: Paid entries summed in the row.
+        data_tests: [not_null]
+
+unit_tests:
+  - name: fct_fluxo_caixa_mensal_agrega_por_mes_categoria_conta
+    description: >
+      Fictional entries: paid ones are summed by payment month, category and account; open
+      entries are left out; inflows minus outflows equals the movement.
+    model: fct_fluxo_caixa_mensal
+    given:
+      - input: ref('int_lancamento__enriquecido')
+        rows:
+          - {id_lancamento: 'L1', id_categoria: 'cat_vendas', id_conta: 'conta_a', tp_lancamento: 'RECEITA', vl_lancamento: 100.00, dt_pagamento: '2026-01-10'}
+          - {id_lancamento: 'L2', id_categoria: 'cat_vendas', id_conta: 'conta_a', tp_lancamento: 'RECEITA', vl_lancamento: 50.50, dt_pagamento: '2026-01-31'}
+          - {id_lancamento: 'L3', id_categoria: 'cat_vendas', id_conta: 'conta_b', tp_lancamento: 'RECEITA', vl_lancamento: 30.00, dt_pagamento: '2026-01-15'}
+          - {id_lancamento: 'L4', id_categoria: 'cat_aluguel', id_conta: 'conta_a', tp_lancamento: 'DESPESA', vl_lancamento: 80.00, dt_pagamento: '2026-01-05'}
+          - {id_lancamento: 'L5', id_categoria: 'cat_aluguel', id_conta: 'conta_a', tp_lancamento: 'DESPESA', vl_lancamento: 80.00, dt_pagamento: '2026-02-05'}
+          - {id_lancamento: 'L6', id_categoria: 'cat_vendas', id_conta: 'conta_a', tp_lancamento: 'RECEITA', vl_lancamento: 999.00, dt_pagamento: null}
+    expect:
+      rows:
+        - {dt_inicio_mes: '2026-01-01', id_categoria: 'cat_vendas', id_conta: 'conta_a', tp_lancamento: 'RECEITA', vl_entrada: 150.50, vl_saida: 0.00, vl_movimento: 150.50, nr_lancamentos: 2}
+        - {dt_inicio_mes: '2026-01-01', id_categoria: 'cat_vendas', id_conta: 'conta_b', tp_lancamento: 'RECEITA', vl_entrada: 30.00, vl_saida: 0.00, vl_movimento: 30.00, nr_lancamentos: 1}
+        - {dt_inicio_mes: '2026-01-01', id_categoria: 'cat_aluguel', id_conta: 'conta_a', tp_lancamento: 'DESPESA', vl_entrada: 0.00, vl_saida: 80.00, vl_movimento: -80.00, nr_lancamentos: 1}
+        - {dt_inicio_mes: '2026-02-01', id_categoria: 'cat_aluguel', id_conta: 'conta_a', tp_lancamento: 'DESPESA', vl_entrada: 0.00, vl_saida: 80.00, vl_movimento: -80.00, nr_lancamentos: 1}
