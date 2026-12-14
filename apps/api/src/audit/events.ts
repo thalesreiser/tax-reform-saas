@@ -91,7 +91,7 @@ export const AUDIT_METADATA = {
   "client.updated": z.strictObject({
     fields: z.array(z.enum(CLIENT_FIELDS)).min(1),
     /** `registry` when the change came from a CNPJ registry refresh (BE-02.2b). */
-    source: z.literal("registry").optional(),
+    source: z.enum(["registry"]).optional(),
   }),
   /** BE-05.1: an LGPD erasure also removed this many Storage files; no names, no CNPJ. */
   "client.deleted": z.strictObject({
