@@ -1,5 +1,5 @@
 import "~/assets/style.css"
-import { testConnection, STATUS_MESSAGES } from "~/lib/connection"
+import { connectionMessage, testConnection } from "~/lib/connection"
 import { ENVIRONMENTS, ENVIRONMENT_LABELS, type Environment } from "~/lib/environments"
 import { apiUrls, localStore } from "~/lib/runtime"
 import { clearSettings, loadSettings, saveSettings, validateSettings } from "~/lib/settings"
@@ -51,8 +51,7 @@ form.addEventListener("submit", (event) => {
     await saveSettings(localStore, settings)
     showStatus("Testando conexão…")
     const result = await testConnection(settings, apiUrls)
-    const suffix = result.requestId ? ` (código ${result.requestId})` : ""
-    showStatus(STATUS_MESSAGES[result.status] + suffix, result.status === "connected")
+    showStatus(connectionMessage(result), result.status === "connected")
   })()
 })
 

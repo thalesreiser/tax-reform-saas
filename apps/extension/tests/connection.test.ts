@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest"
-import { testConnection } from "../src/lib/connection"
+import { connectionMessage, testConnection } from "../src/lib/connection"
 
 const settings = { environment: "test", apiKey: `trs_test_0123456789ab_${"a".repeat(43)}` } as const
 const urls = { test: "https://api.example.com", live: undefined }
+// Fictional client; the CNPJ is a masked test value.
+const client = { name: "Empresa Fictícia", cnpjMasked: "TE.***.***/****-01" }
+const me = (scopes: string[]) => ({
+  key: { prefix: "trs_test_0123456789ab", environment: "test", scopes },
+  client,
+})
 
 function answer(status: number, body: unknown = {}): typeof fetch {
   return () =>
@@ -19,16 +25,32 @@ describe("testConnection", () => {
     let seen: Request | undefined
     const spy: typeof fetch = (input, init) => {
       seen = new Request(input, init)
-      return answer(200, { valid: false })(input, init)
+      return answer(200, me(["xml:write"]))(input, init)
     }
-    expect(await testConnection(settings, urls, spy)).toEqual({ status: "connected" })
-    expect(seen?.url).toBe("https://api.example.com/v1/xml/validate")
+    const result = await testConnection(settings, urls, spy)
+    expect(result).toEqual({ status: "connected", client })
+    expect(connectionMessage(result)).toBe(
+      "Conectado como Empresa Fictícia (CNPJ TE.***.***/****-01).",
+    )
+    expect(seen?.method).toBe("GET")
+    expect(seen?.url).toBe("https://api.example.com/v1/me")
     expect(seen?.headers.get("authorization")).toBe(`Bearer ${settings.apiKey}`)
+  })
+
+  it("flags a key without the xml:write scope", async () => {
+    const result = await testConnection(settings, urls, answer(200, me(["reference:read"])))
+    expect(result).toEqual({ status: "missing-scope", client })
+  })
+
+  it("quotes the request id after an error", () => {
+    expect(connectionMessage({ status: "invalid-key", requestId: "req-1" })).toBe(
+      "Chave inválida, revogada ou de outro ambiente. (código req-1)",
+    )
   })
 
   it.each([
     [401, "invalid-key"],
-    [403, "missing-scope"],
+    [403, "error"],
     [429, "rate-limited"],
     [500, "error"],
   ])("maps HTTP %i to %s", async (status, expected) => {
