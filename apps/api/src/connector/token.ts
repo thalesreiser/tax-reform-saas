@@ -32,11 +32,7 @@ export interface IssuedConnectorToken {
  * (O to 0, I and L to 1). Undefined when it cannot be a code.
  */
 export function normalizePairingCode(input: string): string | undefined {
-  const code = input
-    .toUpperCase()
-    .replace(/[\s-]/g, "")
-    .replace(/O/g, "0")
-    .replace(/[IL]/g, "1")
+  const code = input.toUpperCase().replace(/[\s-]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1")
   if (code.length !== CODE_LENGTH) return undefined
   return [...code].every((c) => CROCKFORD.includes(c)) ? code : undefined
 }
@@ -74,8 +70,7 @@ function versionParts(version: string): [number, number, number] | undefined {
   return [Number(match[1]), Number(match[2]), Number(match[3])]
 }
 
-export const isConnectorVersion = (version: string): boolean =>
-  versionParts(version) !== undefined
+export const isConnectorVersion = (version: string): boolean => versionParts(version) !== undefined
 
 /** True when `version` (MAJOR.MINOR.PATCH) is at least `minimum`; false when malformed. */
 export function meetsMinimumVersion(version: string, minimum: string): boolean {
