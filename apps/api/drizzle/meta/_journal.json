@@ -169,6 +169,13 @@
       "when": 1795459066459,
       "tag": "0023_fiscal_profile_iss_rate",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795459071459,
+      "tag": "0024_simulation_share_links",
+      "breakpoints": true
     }
   ]
 }

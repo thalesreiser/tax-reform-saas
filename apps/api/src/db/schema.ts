@@ -637,10 +637,19 @@ export const AUDIT_ACTIONS = [
   "api_key.created",
   "api_key.rotated",
   "api_key.revoked",
+  "simulation.share_link_created",
+  "simulation.share_link_revoked",
 ] as const
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
 
-export const AUDIT_RESOURCE_TYPES = ["office", "invitation", "member", "client", "api_key"] as const
+export const AUDIT_RESOURCE_TYPES = [
+  "office",
+  "invitation",
+  "member",
+  "client",
+  "api_key",
+  "simulation_share_link",
+] as const
 export type AuditResourceType = (typeof AUDIT_RESOURCE_TYPES)[number]
 
 export const auditAction = pgEnum("audit_action", AUDIT_ACTIONS)
@@ -817,6 +826,41 @@ export const simulations = pgTable(
       sql`cardinality(${t.scenarios}) > 0 and ${t.scenarios} <@ array[${inList(SIMULATION_SCENARIOS)}]::text[]`,
     ),
     check("simulations_status_check", sql`${t.status} in (${inList(SIMULATION_STATUSES)})`),
+  ],
+)
+
+/**
+ * Read-only link to one stored simulation for the business owner (RF-09, BE-02.6). Only the
+ * SHA-256 of the random token is stored; the public read goes through
+ * `public.simulation_by_share_token()` (0024_simulation_share_links.sql), which ignores expired and
+ * revoked links. Links are revoked, never deleted by the API; they go away with their simulation.
+ */
+export const simulationShareLinks = pgTable(
+  "simulation_share_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    officeId: uuid("office_id")
+      .notNull()
+      .references(() => offices.id),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => clients.id, { onDelete: "cascade" }),
+    simulationId: uuid("simulation_id")
+      .notNull()
+      .references(() => simulations.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    createdBy: uuid("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    revokedBy: uuid("revoked_by"),
+  },
+  (t) => [
+    unique("simulation_share_links_token_hash_key").on(t.tokenHash),
+    index("simulation_share_links_simulation_id_idx").on(t.simulationId),
+    clientOfficeFk("simulation_share_links", t),
+    check("simulation_share_links_token_hash_check", sql`${t.tokenHash} ~ '^[0-9a-f]{64}$'`),
+    check("simulation_share_links_expiry_check", sql`${t.expiresAt} > ${t.createdAt}`),
   ],
 )
 

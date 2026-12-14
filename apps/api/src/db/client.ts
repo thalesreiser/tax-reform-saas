@@ -97,3 +97,36 @@ export async function findApiKeyByLookupId(
   const row = result.rows[0]
   return row === undefined ? undefined : apiKeyLookupRowSchema.parse(row)
 }
+
+/** Row returned by `public.simulation_by_share_token()` (0024_simulation_share_links.sql). */
+const sharedSimulationRowSchema = z.object({
+  label: z.string().nullable(),
+  scenarios: z.array(z.enum(schema.SIMULATION_SCENARIOS)),
+  from_year: z.number().int(),
+  to_year: z.number().int(),
+  result: z.record(z.string(), z.unknown()),
+  engine_tags: z.array(z.string()),
+  rule_versions: z.array(z.string()),
+  provisional: z.boolean(),
+  created_at: z.coerce.date(),
+  expires_at: z.coerce.date(),
+})
+export type SharedSimulationRow = z.output<typeof sharedSimulationRowSchema>
+
+/**
+ * The finished simulation behind an active share link (BE-02.6), read without any office. Goes
+ * through the SECURITY DEFINER function, which returns one row at most and checks expiry and
+ * revocation; every other read of `simulations` stays under row-level security.
+ */
+export async function findSharedSimulation(
+  db: Db,
+  tokenHash: string,
+): Promise<SharedSimulationRow | undefined> {
+  const handle = handles.get(db)
+  if (handle === undefined) throw new TypeError("Not a database created by createDb().")
+  const result = await handle.execute<Record<string, unknown>>(
+    sql`select * from public.simulation_by_share_token(${tokenHash})`,
+  )
+  const row = result.rows[0]
+  return row === undefined ? undefined : sharedSimulationRowSchema.parse(row)
+}

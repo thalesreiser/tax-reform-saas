@@ -106,6 +106,13 @@ export const AUDIT_METADATA = {
   /** The new key is the resource; the replaced key is revoked in the same transaction. */
   "api_key.rotated": z.strictObject({ clientId: z.uuid(), replacedKeyId: z.uuid() }),
   "api_key.revoked": z.strictObject({ clientId: z.uuid() }),
+  /** BE-02.6: ids and the lifetime only; never the token or its hash. */
+  "simulation.share_link_created": z.strictObject({
+    clientId: z.uuid(),
+    simulationId: z.uuid(),
+    expiresInDays: z.number().int().min(1).max(366),
+  }),
+  "simulation.share_link_revoked": z.strictObject({ clientId: z.uuid(), simulationId: z.uuid() }),
 } satisfies Record<AuditAction, z.ZodType>
 
 /** The kind of resource each action is about; `resourceId` is that resource's id. */
@@ -130,6 +137,8 @@ export const AUDIT_RESOURCE_OF = {
   "api_key.created": "api_key",
   "api_key.rotated": "api_key",
   "api_key.revoked": "api_key",
+  "simulation.share_link_created": "simulation_share_link",
+  "simulation.share_link_revoked": "simulation_share_link",
 } as const satisfies Record<AuditAction, AuditResourceType>
 
 const actorSchema = z.object({ userId: z.uuid(), role: role.nullable() }).nullable()
