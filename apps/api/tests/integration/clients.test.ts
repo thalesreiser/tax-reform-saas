@@ -20,8 +20,9 @@ let app: FastifyInstance
 let officeA: string
 let officeB: string
 const user = randomUUID()
+let fetches = 0
 
-const registry = {
+let registry: Record<string, unknown> = {
   cnpj: CNPJ_ALPHA,
   razao_social: "EMPRESA ALFANUMERICA FICTICIA LTDA",
   nome_fantasia: "ALFA EXEMPLO",
@@ -57,7 +58,10 @@ beforeAll(async () => {
   }
   const lookup = new CnpjLookup({
     name: "fake",
-    fetch: () => Promise.resolve(fromBrasilApi(registry, new Date())),
+    fetch: () => {
+      fetches += 1
+      return Promise.resolve(fromBrasilApi(registry, new Date()))
+    },
   })
   await app.register(clientRoutes, { db: db.app, lookup, authenticate: [authenticate] })
   await app.ready()
@@ -185,6 +189,73 @@ describe("clients CRUD (RF-02)", () => {
       "client.updated",
       "client.deleted",
     ])
+  })
+})
+
+describe("registry refresh (BE-02.2b)", () => {
+  let id: string
+  const original = registry
+
+  afterAll(() => {
+    registry = original
+  })
+
+  it("is a no-op without audit when the registry did not change", async () => {
+    const created = await call(officeA, "POST", "/v1/clients", { cnpj: CNPJ_ALPHA, lookup: true })
+    expect(created.statusCode).toBe(201)
+    id = created.json<{ id: string }>().id
+    const before = fetches
+    const res = await call(officeA, "POST", `/v1/clients/${id}/registry-refresh`)
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toMatchObject({ changed: [] })
+    // The refresh bypasses the lookup cache.
+    expect(fetches).toBe(before + 1)
+    expect((await events(id)).map((e) => e.action)).toEqual(["client.created"])
+  })
+
+  it("updates the registry fields, keeps the trade name and audits the field names", async () => {
+    await call(officeA, "PATCH", `/v1/clients/${id}`, { tradeName: "Nome do Escritório" })
+    registry = {
+      ...original,
+      razao_social: "EMPRESA ALFANUMERICA RENOMEADA LTDA",
+      nome_fantasia: "OUTRO NOME",
+      municipio: "OUTRA CIDADE",
+      cnaes_secundarios: [],
+      descricao_situacao_cadastral: "BAIXADA",
+    }
+    const res = await call(
+      officeA,
+      "POST",
+      `/v1/clients/${id}/registry-refresh`,
+      undefined,
+      "accountant",
+    )
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toMatchObject({
+      changed: ["legalName", "address", "secondaryCnaes", "registrationStatus"],
+      client: {
+        legalName: "EMPRESA ALFANUMERICA RENOMEADA LTDA",
+        tradeName: "Nome do Escritório",
+        address: { city: "OUTRA CIDADE" },
+        secondaryCnaes: [],
+        registrationStatus: "BAIXADA",
+      },
+    })
+    expect((await events(id)).at(-1)).toEqual({
+      action: "client.updated",
+      metadata: {
+        fields: ["legalName", "address", "secondaryCnaes", "registrationStatus"],
+        source: "registry",
+      },
+      office_id: officeA,
+    })
+  })
+
+  it("returns 404 for another office's client without calling the registry", async () => {
+    const before = fetches
+    const res = await call(officeB, "POST", `/v1/clients/${id}/registry-refresh`)
+    expect(res.statusCode).toBe(404)
+    expect(fetches).toBe(before)
   })
 })
 

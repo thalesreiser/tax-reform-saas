@@ -1,5 +1,5 @@
 import type { ClientDashboard, DashboardMappingInput } from "@trs/shared-types"
-import type { Client, ClientPage, CnpjRecord } from "~/utils/clients"
+import type { Client, ClientPage, CnpjRecord, RegistryField } from "~/utils/clients"
 import type { CodeItem } from "~/utils/fiscal-mix"
 import type { FiscalProfile } from "~/utils/fiscal-profile"
 import type { RespostaMapeamento } from "~/utils/painel/mapeamento"
@@ -32,6 +32,12 @@ export function useClients() {
       id: string,
       body: { legalName: string; tradeName: string | null; notes: string | null },
     ) => api<Client>(`/v1/clients/${encodeURIComponent(id)}`, { method: "PATCH", body }),
+    /** Fetches the CNPJ again and updates the registry fields; `changed` lists what moved. */
+    refreshRegistry: (id: string) =>
+      api<{ client: Client; changed: RegistryField[] }>(
+        `/v1/clients/${encodeURIComponent(id)}/registry-refresh`,
+        { method: "POST" },
+      ),
     /** Financial dashboard data; null (204) while the client has no successful load yet. */
     dashboard: async (id: string) =>
       (await api<ClientDashboard | null>(`/v1/clients/${encodeURIComponent(id)}/dashboard`)) ??

@@ -46,6 +46,15 @@ export function regimeKey(regime: string | null): string {
     : "clients.regimes.unknown"
 }
 
+/** Registry fields a refresh may change (`POST /v1/clients/:id/registry-refresh`). */
+export type RegistryField =
+  | "legalName"
+  | "address"
+  | "mainCnae"
+  | "secondaryCnaes"
+  | "registrationStatus"
+  | "taxRegime"
+
 export type ClientAction = "lookup" | "create" | "load" | "save" | "delete"
 
 /** Message key for a failed clients or CNPJ call (problem details from the API). */

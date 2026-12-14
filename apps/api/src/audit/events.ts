@@ -27,7 +27,17 @@ export const OFFICE_FIELDS = [
   "brandColor",
 ] as const
 /** Client fields a `client.updated` event may name. */
-export const CLIENT_FIELDS = ["cnpj", "legalName", "tradeName", "notes"] as const
+export const CLIENT_FIELDS = [
+  "cnpj",
+  "legalName",
+  "tradeName",
+  "notes",
+  "address",
+  "mainCnae",
+  "secondaryCnaes",
+  "registrationStatus",
+  "taxRegime",
+] as const
 /** Fiscal profile fields a `client.fiscal_profile_updated` event may name (BE-02.3). */
 export const PROFILE_FIELDS = [
   "regime",
@@ -78,7 +88,11 @@ export const AUDIT_METADATA = {
   "member.removed": z.strictObject({ role }),
   "member.left": z.strictObject({ role }),
   "client.created": z.strictObject({}),
-  "client.updated": z.strictObject({ fields: z.array(z.enum(CLIENT_FIELDS)).min(1) }),
+  "client.updated": z.strictObject({
+    fields: z.array(z.enum(CLIENT_FIELDS)).min(1),
+    /** `registry` when the change came from a CNPJ registry refresh (BE-02.2b). */
+    source: z.literal("registry").optional(),
+  }),
   /** BE-05.1: an LGPD erasure also removed this many Storage files; no names, no CNPJ. */
   "client.deleted": z.strictObject({
     mode: z.enum(["erasure"]).optional(),
