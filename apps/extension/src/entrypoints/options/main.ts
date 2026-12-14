@@ -6,7 +6,8 @@ import { clearSettings, loadSettings, saveSettings, validateSettings } from "~/l
 
 const SETTINGS_ERRORS = {
   "invalid-key": "Formato de chave inválido. Cole a chave completa (trs_test_… ou trs_live_…).",
-  "environment-mismatch": "A chave não é deste ambiente: use trs_test_ em Teste e trs_live_ em Produção.",
+  "environment-mismatch":
+    "A chave não é deste ambiente: use trs_test_ em Teste e trs_live_ em Produção.",
 } as const
 
 function element<T extends HTMLElement>(id: string): T {
