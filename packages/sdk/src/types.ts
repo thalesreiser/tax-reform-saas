@@ -143,3 +143,19 @@ export interface Problem {
   requestId: string
   errors?: { location: string; pointer: string; detail: string }[]
 }
+
+/** 200 response of GET /v1/me: the API key and the client company it belongs to. */
+export interface Me {
+  key: {
+    /** Public, non-secret part of the key, e.g. trs_live_0123456789ab. */
+    prefix: string
+    environment: "test" | "live"
+    scopes: string[]
+  }
+  client: {
+    /** Trade name, or the legal name when there is none. */
+    name: string
+    /** CNPJ with all but the first and last two characters hidden. */
+    cnpjMasked: string
+  }
+}

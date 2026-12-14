@@ -18,6 +18,7 @@ ends in an ADR.
 | Q-09 | Thomson Reuters (partner registration, Integração com ERP): is commercial use of the Domínio external user by a third party allowed, which tables does it see, is reading the Domínio Web backup for this purpose allowed, and does a Domínio Web read API exist or is one planned | Ask before schema discovery ends; blocks shipping, not design | DOM-01.1, DOM-06.3 |
 | Q-12 | Sample Domínio report exports (balancete, DRE, razão) with fictional data, for the fixed-layout parser | — | DOM-04.3 |
 | Q-11 | Access to a test Domínio installation with fictional data for schema discovery | — | DOM-01.2 |
+| DEC-11 | How much client data `GET /v1/me` returns to an API key holder | Display name (trade name, else legal name) and CNPJ masked to its first and last two characters; no office, ids, fiscal profile or full CNPJ | BE-03.9, EXT-01.2 |
 
 ## Answered
 

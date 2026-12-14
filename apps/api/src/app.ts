@@ -34,6 +34,7 @@ import { dashboardUploadRoutes } from "./routes/dashboard-uploads.js"
 import { docsRoutes } from "./routes/docs.js"
 import { fiscalProfileRoutes } from "./routes/fiscal-profile.js"
 import { healthRoutes } from "./routes/health.js"
+import { clientLoader, meRoutes } from "./routes/me.js"
 import { memberRoutes } from "./routes/members.js"
 import { officeRoutes } from "./routes/office.js"
 import { officeSettingsRoutes } from "./routes/office-settings.js"
@@ -173,6 +174,10 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
           description: "Public API (API key): CBS, IBS and IS of an invoice by the official engine",
         },
         {
+          name: "me",
+          description: "Public API (API key): the key and the client company it belongs to",
+        },
+        {
           name: "xml",
           description:
             "Public API (API key): IBS/CBS XML group of an invoice by the official engine",
@@ -213,6 +218,11 @@ export async function buildApp(config: Config, deps: AppDeps = {}) {
     loadDefaults: profileDefaults(db),
     engineUrl: config.ENGINE_REGIME_REGULAR_URL,
     timeoutMs: config.ENGINE_TIMEOUT_MS,
+  })
+  await app.register(meRoutes, {
+    prefix: "/v1/me",
+    authenticate: [app.requireApiKey()],
+    loadClient: clientLoader(db),
   })
   await app.register(xmlRoutes, {
     prefix: "/v1/xml",

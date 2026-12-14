@@ -1,6 +1,6 @@
 import { browser } from "wxt/browser"
 import "~/assets/style.css"
-import { STATUS_MESSAGES, testConnection } from "~/lib/connection"
+import { connectionMessage, testConnection } from "~/lib/connection"
 import { ENVIRONMENT_LABELS, keyPrefix } from "~/lib/environments"
 import { apiUrls, localStore } from "~/lib/runtime"
 import { loadSettings } from "~/lib/settings"
@@ -22,7 +22,7 @@ async function render(): Promise<void> {
   const label = ENVIRONMENT_LABELS[settings.environment]
   environmentLine.textContent = `${label} · ${keyPrefix(settings.apiKey)}`
   const result = await testConnection(settings, apiUrls)
-  statusLine.textContent = STATUS_MESSAGES[result.status]
+  statusLine.textContent = connectionMessage(result)
   statusLine.dataset.ok = String(result.status === "connected")
 }
 

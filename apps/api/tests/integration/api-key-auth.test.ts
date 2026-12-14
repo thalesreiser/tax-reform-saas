@@ -7,6 +7,7 @@ import { withOffice } from "../../src/db/client.js"
 import { clients } from "../../src/db/schema.js"
 import { errorHandler } from "../../src/problem.js"
 import { apiKeyRoutes } from "../../src/routes/api-keys.js"
+import { clientLoader, meRoutes } from "../../src/routes/me.js"
 import { type TestDatabase, createClient, createOffice, setupTestDatabase } from "./database.js"
 
 // Fictional companies, generated CNPJs and a placeholder pepper only.
@@ -54,6 +55,11 @@ beforeAll(async () => {
       tx.select({ id: clients.id }).from(clients),
     )
     return { ...key, visible: visible.map((c) => c.id) }
+  })
+  await app.register(meRoutes, {
+    prefix: "/v1/me",
+    authenticate: [app.requireApiKey()],
+    loadClient: clientLoader(db.app),
   })
   await app.ready()
 })
@@ -128,6 +134,22 @@ describe("Bearer authentication", () => {
   it("answers 403 without the scope", async () => {
     const key = await newKey(["xml:write"])
     expect((await probe(key.key)).json()).toMatchObject({ status: 403, code: "API_KEY_SCOPE" })
+  })
+
+  it("GET /v1/me accepts a key of any scope and shows its own client only", async () => {
+    const key = await newKey(["xml:write"])
+    const res = await app.inject({
+      method: "GET",
+      url: "/v1/me",
+      headers: { authorization: `Bearer ${key.key}` },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toEqual({
+      key: { prefix: key.key.slice(0, 21), environment: "test", scopes: ["xml:write"] },
+      client: { name: "Empresa Chaves Fictícia A", cnpjMasked: "TE.***.***/****-01" },
+    })
+    const none = await app.inject({ method: "GET", url: "/v1/me" })
+    expect(none.statusCode).toBe(401)
   })
 
   it("answers 401 for a wrong secret with a valid lookup id", async () => {

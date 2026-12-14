@@ -15,6 +15,8 @@ export interface ConnectionResult {
   status: ConnectionStatus
   /** Request id to quote to support, when the API sent one. */
   requestId?: string
+  /** The client company behind the key (GET /v1/me), when the key was accepted. */
+  client?: { name: string; cnpjMasked: string }
 }
 
 /** pt-BR text for each status. */
@@ -28,12 +30,21 @@ export const STATUS_MESSAGES: Record<ConnectionStatus, string> = {
   error: "A API respondeu com um erro inesperado.",
 }
 
-/** An empty IBSCBS group: the API answers with a validation result, nothing is stored. */
-const PROBE = { documentType: "nfse", xml: "<IBSCBS/>" } as const
+/** The scope the extension needs for its XML calls (EXT-01.3). */
+const REQUIRED_SCOPE = "xml:write"
+
+/** pt-BR status line, naming the connected client when there is one. */
+export function connectionMessage(result: ConnectionResult): string {
+  const text =
+    result.status === "connected" && result.client
+      ? `Conectado como ${result.client.name} (CNPJ ${result.client.cnpjMasked}).`
+      : STATUS_MESSAGES[result.status]
+  return result.requestId ? `${text} (código ${result.requestId})` : text
+}
 
 /**
- * Checks the key with one authenticated call. The public API has no "who am I" route yet, so it
- * validates a tiny XML; any 2xx proves the key works.
+ * Checks the key with GET /v1/me (BE-03.9), which any valid key may call and which names the
+ * client company behind it; nothing is stored.
  */
 export async function testConnection(
   settings: Settings,
@@ -50,13 +61,13 @@ export async function testConnection(
     ...(fetchImpl ? { fetch: fetchImpl } : {}),
   })
   try {
-    await client.validateXml(PROBE)
-    return { status: "connected" }
+    const me = await client.me()
+    const status = me.key.scopes.includes(REQUIRED_SCOPE) ? "connected" : "missing-scope"
+    return { status, client: me.client }
   } catch (error) {
     if (error instanceof RateLimitError) return withId("rate-limited", error)
     if (error instanceof ApiError) {
       if (error.status === 401) return withId("invalid-key", error)
-      if (error.status === 403) return withId("missing-scope", error)
       return withId("error", error)
     }
     if (error instanceof TimeoutError || error instanceof NetworkError) {

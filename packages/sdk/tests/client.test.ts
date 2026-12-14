@@ -82,6 +82,25 @@ describe("TaxReformClient", () => {
     expect(init?.body).toContain('"taxBase":"1000.00"')
   })
 
+  it("gets the key and its client with me(), without a body", async () => {
+    const me = {
+      key: { prefix: "trs_test_0123456789ab", environment: "test", scopes: ["xml:write"] },
+      client: { name: "Empresa Fictícia", cnpjMasked: "TE.***.***/****-01" },
+    }
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(json(200, me))
+    await expect(client(fetch).me()).resolves.toEqual(me)
+    const [url, init] = fetch.mock.calls[0] ?? []
+    expect(url).toBe("https://api.test/v1/me")
+    expect(init?.method).toBe("GET")
+    expect(init?.body).toBeUndefined()
+    expect(init?.headers as Record<string, string>).not.toHaveProperty("content-type")
+  })
+
+  it("throws ApiError from me() on 401", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(json(401, problem(401)))
+    await expect(client(fetch).me()).rejects.toBeInstanceOf(ApiError)
+  })
+
   it("posts to the XML routes", async () => {
     const fetch = vi
       .fn<typeof globalThis.fetch>()
