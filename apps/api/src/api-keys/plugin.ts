@@ -23,8 +23,9 @@ declare module "fastify" {
     /**
      * preHandler for the public API: 401 without a valid, active key, 403 without `scope`. Routes
      * then call `withOffice(db, currentApiKey(request).officeId, …)` and scope reads to the client.
+     * Without `scope`, any valid key passes (GET /v1/me).
      */
-    requireApiKey: (scope: ApiKeyScope) => PreHandler
+    requireApiKey: (scope?: ApiKeyScope) => PreHandler
   }
   interface FastifyRequest {
     apiKey: ApiKeyContext | null
@@ -80,7 +81,7 @@ export function registerApiKeyAuth(app: FastifyInstance, options: ApiKeyAuthOpti
         ),
     )
 
-  app.decorate("requireApiKey", (scope: ApiKeyScope): PreHandler => {
+  app.decorate("requireApiKey", (scope?: ApiKeyScope): PreHandler => {
     return async (request, reply) => {
       if (pepper === undefined) {
         return sendProblem(reply, problem(request, 503, { detail: "API keys are not configured." }))
@@ -105,7 +106,7 @@ export function registerApiKeyAuth(app: FastifyInstance, options: ApiKeyAuthOpti
         return unauthorized(request, reply, "API_KEY_EXPIRED", "The API key has expired.")
       }
       const scopes = row.scopes as ApiKeyScope[]
-      if (!scopes.includes(scope)) {
+      if (scope !== undefined && !scopes.includes(scope)) {
         return sendProblem(
           reply,
           problem(request, 403, {

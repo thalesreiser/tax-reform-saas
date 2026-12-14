@@ -192,10 +192,12 @@ and the REL track (28 h, all S, after launch) on 2026-12-04. The Domínio local 
 | BE-03.6 | Public docs and versioning policy | RNF-10 | M | 2 h | BE-03.3 |
 | BE-03.7 | TypeScript SDK | RF-15 | M | 4 h | BE-03.6 |
 | BE-03.8 | PHP SDK | RF-20 | S | 5 h | BE-03.7 |
+| BE-03.9 | `GET /v1/me`: client and scopes of the API key | RF-10, RF-16 | M | 3 h | BE-03.1 |
 
 - **BE-03.1** Hashed keys · scopes (calculate, xml, reference) · rotation and revocation
 - **BE-03.3** `POST /v1/calculations` · defaults from the profile · engine selection by regime · calculation memory in the response · p95 measured
 - **BE-03.7** Generated from OpenAPI · published to npm · examples
+- **BE-03.9** Any valid key, no scope · key prefix, environment, scopes · client display name and masked CNPJ only (privacy decision pending) · used by the extension connection test (EXT-01.2) · SDK `me()`
 
 ### BE-04 - Billing (14 h)
 

@@ -4,6 +4,7 @@ import type {
   GenerateXmlRequest,
   GeneratedXml,
   Invoice,
+  Me,
   Problem,
   ValidateXmlRequest,
   XmlValidation,
@@ -84,6 +85,11 @@ export class TaxReformClient {
     this.#fetch = options.fetch ?? globalThis.fetch.bind(globalThis)
   }
 
+  /** The API key (prefix, environment, scopes) and the client company it belongs to. */
+  me(options?: RequestOptions): Promise<Me> {
+    return this.#request("GET", "/v1/me", undefined, options)
+  }
+
   /** CBS, IBS and IS of one invoice by the official engine. */
   calculate(invoice: Invoice, options?: RequestOptions): Promise<Calculation> {
     return this.#post("/v1/calculations", invoice, options)
@@ -99,10 +105,18 @@ export class TaxReformClient {
     return this.#post("/v1/xml/validate", body, options)
   }
 
-  async #post<T>(path: string, body: unknown, options: RequestOptions = {}): Promise<T> {
-    const payload = JSON.stringify(body)
+  #post<T>(path: string, body: unknown, options?: RequestOptions): Promise<T> {
+    return this.#request("POST", path, JSON.stringify(body), options)
+  }
+
+  async #request<T>(
+    method: "GET" | "POST",
+    path: string,
+    payload: string | undefined,
+    options: RequestOptions = {},
+  ): Promise<T> {
     for (let attempt = 0; ; attempt++) {
-      const response = await this.#send(path, payload, options.signal)
+      const response = await this.#send(method, path, payload, options.signal)
       if (response.ok) return (await response.json()) as T
 
       const requestId = response.headers.get("x-request-id") ?? undefined
@@ -121,20 +135,25 @@ export class TaxReformClient {
     }
   }
 
-  async #send(path: string, payload: string, signal: AbortSignal | undefined): Promise<Response> {
+  async #send(
+    method: "GET" | "POST",
+    path: string,
+    payload: string | undefined,
+    signal: AbortSignal | undefined,
+  ): Promise<Response> {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), this.#timeoutMs)
     const onAbort = () => controller.abort(signal?.reason)
     signal?.addEventListener("abort", onAbort, { once: true })
     try {
       return await this.#fetch(`${this.#baseUrl}${path}`, {
-        method: "POST",
+        method,
         headers: {
           authorization: `Bearer ${this.#apiKey}`,
-          "content-type": "application/json",
+          ...(payload === undefined ? {} : { "content-type": "application/json" }),
           accept: "application/json, application/problem+json",
         },
-        body: payload,
+        ...(payload === undefined ? {} : { body: payload }),
         signal: controller.signal,
       })
     } catch (error) {
