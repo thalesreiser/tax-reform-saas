@@ -39,7 +39,7 @@ catalog:
   lru-cache: 11.6.0
   nuxt: 4.7.1
   openapi-fetch: 0.17.0
-  openapi-types: 12.1.3
+  openapi-types: 13.0.1
   openapi-typescript: 7.13.0
   pg: 8.23.1
   prettier: 3.10.2
